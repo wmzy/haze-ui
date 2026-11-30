@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795519580439,
+  "lastUpdate": 1796051554121,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -832,6 +832,88 @@ window.BENCHMARK_DATA = {
             "value": 543.75,
             "unit": "ops/s",
             "extra": "±8.49 ops/s (rme 1.56%, n=518)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "wmzy",
+            "username": "wmzy",
+            "email": "1256573276@qq.com"
+          },
+          "committer": {
+            "name": "wmzy",
+            "username": "wmzy",
+            "email": "1256573276@qq.com"
+          },
+          "id": "9e22819501599a2bb2d8a81532abf053f3036057",
+          "message": "refactor: unify generators, decompose DataTable, extract shared skins",
+          "timestamp": "2026-11-24T11:21:49Z",
+          "url": "https://github.com/wmzy/haze-ui/commit/9e22819501599a2bb2d8a81532abf053f3036057"
+        },
+        "date": 1796051553200,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 175.858156,
+            "unit": "ms",
+            "extra": "±7.874976 ms (rme 4.48%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 5.72,
+            "unit": "ops/s",
+            "extra": "±0.26 ops/s (rme 4.48%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 102.298606,
+            "unit": "ms",
+            "extra": "±6.60854 ms (rme 6.46%, n=20)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 9.92,
+            "unit": "ops/s",
+            "extra": "±0.54 ops/s (rme 5.39%, n=20)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.343615,
+            "unit": "ms",
+            "extra": "±0.00602 ms (rme 1.75%, n=2911)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 3113.15,
+            "unit": "ops/s",
+            "extra": "±21.48 ops/s (rme 0.69%, n=2911)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 0.927082,
+            "unit": "ms",
+            "extra": "±0.038811 ms (rme 4.19%, n=1079)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 1218.77,
+            "unit": "ops/s",
+            "extra": "±17.68 ops/s (rme 1.45%, n=1079)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.074124,
+            "unit": "ms",
+            "extra": "±0.016055 ms (rme 1.49%, n=931)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 960.7,
+            "unit": "ops/s",
+            "extra": "±8.67 ops/s (rme 0.90%, n=931)"
           }
         ]
       }
