@@ -114,7 +114,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install
-      - run: npx playwright install --with-deps chromium firefox webkit
+      # Use pnpm exec, not npx: npm 11.21+ escapes quoted executable names for
+      # cmd.exe, which breaks local Windows .bin shims.
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -166,7 +168,7 @@ jobs:
         run: npx -y @guidepup/setup setup --ci
       - name: Install guidepup screen reader assets
         run: npx -y @guidepup/setup install
-      - run: npx playwright install chromium
+      - run: pnpm exec playwright install chromium
       - run: PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 pnpm exec playwright test screen-reader --config e2e/playwright.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -214,7 +216,7 @@ jobs:
         run: npx -y @guidepup/setup setup --ci
       - name: Install guidepup screen reader assets
         run: npx -y @guidepup/setup install
-      - run: npx playwright install chromium
+      - run: pnpm exec playwright install chromium
       - run: pnpm exec playwright test screen-reader-nvda --config e2e/playwright.config.ts
         env:
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
