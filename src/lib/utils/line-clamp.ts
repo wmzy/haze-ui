@@ -14,6 +14,9 @@ import type { CSSProperties } from 'react';
  */
 export const lineClampStyle = (lines: number): CSSProperties => ({
   display: '-webkit-box',
+  // csstype marks the legacy -webkit property deprecated, but `-webkit-line-clamp`
+  // still requires `-webkit-box-orient: vertical` in Chromium/Safari.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   WebkitBoxOrient: 'vertical',
   WebkitLineClamp: lines,
   overflow: 'hidden',

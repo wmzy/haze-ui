@@ -309,6 +309,10 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'mcp/**/*.test.mjs'],
     setupFiles: ['./src/test-setup.ts'],
     css: false,
+    // wyw-in-js (Linaria) registers each module's extracted `*.wyw-in-js.css`
+    // only while transforming it. A disk-cached transform skips the plugin on
+    // reruns, leaving the CSS import unresolved — keep Vitest's fs cache off.
+    fsModuleCache: false,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

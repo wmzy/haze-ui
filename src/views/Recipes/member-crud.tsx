@@ -131,7 +131,7 @@ const validateEmail: FieldValidator<MemberFormValues, 'email'> = zodResolver(
   z.email('Enter a valid email address')
 );
 const validateRole: FieldValidator<MemberFormValues, 'role'> = zodResolver(
-  z.enum(['admin', 'editor', 'viewer'], { message: 'Pick a role' })
+  z.enum(['admin', 'editor', 'viewer'], { error: 'Pick a role' })
 );
 
 function roleBadge(role: MemberRole) {

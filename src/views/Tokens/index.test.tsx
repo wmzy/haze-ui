@@ -29,10 +29,8 @@ function installPrefersScheme() {
       onchange: null,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined,
       dispatchEvent: () => true,
-    };
+    } as unknown as MediaQueryList;
   });
 }
 

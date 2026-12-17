@@ -82,7 +82,11 @@ describe('cachedNumberFormat', () => {
     expect(zeroDigits.format(1234.567)).toBe('1,235');
     expect(oneDigit.format(1234.567)).toBe('1,234.6');
     expect(ungrouped.format(1234.567)).toBe('1234.567');
-    expect(compact.format(1234.567)).toBe('1.2K');
+    // CLDR casing differs across ICU versions (en-GB: "1.2k" vs "1.2K"),
+    // so pin the compact formatter by comparing against a fresh instance.
+    expect(compact.format(1234.567)).toBe(
+      new Intl.NumberFormat('en-GB', { notation: 'compact' }).format(1234.567)
+    );
     expect(plain.format(1234.567)).toBe('1,234.567');
   });
 

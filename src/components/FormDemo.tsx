@@ -357,7 +357,7 @@ const passwordSchema = z
   })
   .refine((values) => values.password === values.confirm, {
     path: ['confirm'],
-    message: 'Passwords do not match',
+    error: 'Passwords do not match',
   });
 
 /**

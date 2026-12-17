@@ -270,8 +270,7 @@ export function renderDataTableRow<TData extends RowData>(
             : false;
           const canEdit = editor !== false;
           const isEditing =
-            editingCell !== null &&
-            editingCell.rowId === row.id &&
+            editingCell?.rowId === row.id &&
             editingCell.columnId === cell.column.id;
           const commitEdit = (next: unknown) => {
             setEditingCell(null);

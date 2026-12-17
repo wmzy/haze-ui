@@ -6,16 +6,15 @@ import CountUp from './CountUp';
 // usePrefersReducedMotion（useMediaQuery 已有缺失守卫，这里只为给它
 // 一个可控的查询结果）。
 function installReducedMotion(matches: boolean) {
-  window.matchMedia = (query: string) => ({
-    matches,
-    media: query,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => true,
-  });
+  window.matchMedia = (query: string) =>
+    ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => true,
+    }) as unknown as MediaQueryList;
   return () => {
     Reflect.deleteProperty(window, 'matchMedia');
   };

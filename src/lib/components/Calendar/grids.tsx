@@ -156,8 +156,7 @@ export function renderMonthPane(
         );
         const rowSelected =
           weekMode &&
-          weekValue !== null &&
-          weekValue.year === rowWeek.year &&
+          weekValue?.year === rowWeek.year &&
           weekValue.week === rowWeek.week;
         return (
           <div role='row' key={weekIndex} x-class={[rowContents]}>

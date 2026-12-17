@@ -130,7 +130,7 @@ const INITIAL_PIPELINES: Pipeline[] = [
 const pipelineSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   owner: z.email('Enter a valid email address'),
-  schedule: z.enum(['15m', 'hourly', 'daily'], { message: 'Pick a schedule' }),
+  schedule: z.enum(['15m', 'hourly', 'daily'], { error: 'Pick a schedule' }),
 });
 
 const pipelineValidator =

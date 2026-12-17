@@ -2680,7 +2680,7 @@ describe('DataTable enterprise tree, virtualization and summary', () => {
     const tables = document.querySelectorAll('table');
     // header + 5 row tables (all rows fit the window) + the summary table
     expect(tables).toHaveLength(7);
-    expect(tables[0]?.contains(tfoot as Node)).toBe(false);
+    expect(tables[0]?.contains(tfoot)).toBe(false);
     expect(tables[6]).toContainElement(tfoot);
   });
 });
