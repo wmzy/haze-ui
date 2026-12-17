@@ -1,0 +1,1 @@
+import{G as e,dt as t}from"./index-C6Y8p3UP.js";import{t as n}from"./sr-only-DfJzEaRa.js";var r=t();function i({className:t,...i}){return(0,r.jsx)(`span`,{"data-slot":`visually-hidden`,...i,className:e([n,t])})}var a=`haze-citation-skin__citationIndexBadge`,o=`haze-citation-skin__citationLink`;export{o as n,i as r,a as t};

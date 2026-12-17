@@ -1,0 +1,1 @@
+import{a as e}from"./styles-DBn9Gwwz.js";import{n as t,t as n}from"./guide-content-DX2V7GKT.js";import{dt as r}from"./index-C6Y8p3UP.js";var i=r();function a(){let r=t(`deprecationPolicy`);return(0,i.jsxs)(`div`,{className:e,children:[(0,i.jsx)(`h1`,{children:r.title}),(0,i.jsx)(n,{doc:r})]})}export{a as default};

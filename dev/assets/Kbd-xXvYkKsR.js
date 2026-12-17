@@ -1,0 +1,1 @@
+import{G as e,dt as t}from"./index-C6Y8p3UP.js";var n=`haze-state-option-skin__stateOptionRow`,r=t(),i=`haze-Kbd__base`,a={sm:`haze-Kbd__sm`,md:`haze-Kbd__md`};function o({size:t=`md`,className:n,ref:o,...s}){return(0,r.jsx)(`kbd`,{ref:o,"data-slot":`kbd`,...s,className:e([i,a[t],n])})}export{n,o as t};
