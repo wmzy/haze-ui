@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.2](https://github.com/wmzy/haze-ui/compare/v1.35.1...v1.35.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **examples:** repair copilotkit-recipe type errors in weekly CI ([db7c0e6](https://github.com/wmzy/haze-ui/commit/db7c0e6110394743d7b25d3a2929fc1af5c3facb))
+
 ## [1.35.1](https://github.com/wmzy/haze-ui/compare/v1.35.0...v1.35.1) (2026-11-16)
 
 
