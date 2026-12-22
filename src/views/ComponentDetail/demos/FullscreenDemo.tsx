@@ -12,7 +12,6 @@ import {
 } from './shared';
 
 
-// ─── Fullscreen ─────────────────────────────────────────────────
 const box = css`
   display: flex;
   flex-direction: column;
@@ -37,8 +36,6 @@ const mirror = css`
 `;
 
 export default function FullscreenDemo() {
-  // Control object: the trigger click, an Esc press and this read-out all
-  // share one state (SidebarDemo pattern — never useState + bare boolean).
   const [fullscreen, , fullscreenCtrl] = useControl(undefined, false);
   const boxRef = useRef<HTMLDivElement>(null);
 

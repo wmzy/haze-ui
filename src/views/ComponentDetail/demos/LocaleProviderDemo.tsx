@@ -15,7 +15,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── LocaleProvider ────────────────────────────────────────────
 export default function LocaleProviderDemo() {
   const [zh, setZh] = useState(true);
   const [page, , pageCtrl] = useControl(undefined, 3);

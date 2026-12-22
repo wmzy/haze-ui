@@ -1,14 +1,5 @@
 import {css} from '@linaria/core';
 
-/**
- * Shared TimeGrid skin — the slot-picker chrome (group grid and the
- * per-slot button in its idle and selected states) the `TimeGrid`
- * component wears. Living in its own module keeps the component file
- * free of style internals (react-refresh boundary); split-css groups
- * the emitted CSS into `haze-ui/css/time-grid.css`. The grid's column
- * count is layout data (the `columns` prop) and rides the root as an
- * inline `grid-template-columns`, not a class.
- */
 
 export const timeGridBase = css`
   display: grid;
@@ -26,7 +17,6 @@ export const timeGridButton = css`
   font-weight: var(--haze-weight-medium);
   font-variant-numeric: tabular-nums;
   padding: var(--haze-space-1) var(--haze-space-2);
-  /* WCAG 2.5.8 target-size floor. */
   min-height: var(--haze-space-6);
   min-width: var(--haze-space-16);
   cursor: pointer;
@@ -51,10 +41,6 @@ export const timeGridButton = css`
     box-shadow: 0 0 0 2px var(--haze-color-focus-ring);
   }
 
-  /* Forced-colors: subtle-on-subtle squares flatten onto Canvas. The
-     Windows-native Highlight chip renders the selection; an inset
-     CanvasText hairline bounds the rest, and keyboard focus upgrades
-     to the Highlight ring. */
   @media (forced-colors: active) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
@@ -66,7 +52,6 @@ export const timeGridButton = css`
   }
 `;
 
-/** The checked slot — must follow `timeGridButton` in the class list. */
 export const timeGridButtonSelected = css`
   background: var(--haze-color-primary);
   border-color: var(--haze-color-primary);

@@ -1,16 +1,3 @@
-/**
- * Keyboard-critical harness for the engine-extended e2e spec
- * (e2e/keyboard-critical.spec.ts): the three keyboard-heavy surfaces
- * whose interaction contracts must hold on every engine —
- *   - Tree: APG tree keyboard roving (Tab entry, arrows, Enter select);
- *   - Combobox multiple: keyboard open + highlight + Enter chip toggles
- *     + Backspace chip drop, all without closing the panel;
- *   - Calendar picker='month': grid roving, PageUp/Down year hops and
- *     Enter committing "YYYY-MM".
- *
- * The Tree and Calendar pick their results into <output> elements so the
- * spec can assert the committed values without reading component state.
- */
 import { useState } from 'react';
 
 import Calendar from '../../../src/lib/components/Calendar/Calendar';

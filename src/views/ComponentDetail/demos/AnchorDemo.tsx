@@ -25,7 +25,6 @@ const ITEMS = [
   { id: 'anchor-control', label: 'Controlled highlight' },
 ];
 
-// ─── Anchor ─────────────────────────────────────────────────────
 const layout = css`
   display: flex;
   gap: var(--haze-space-6);
@@ -69,8 +68,6 @@ const mirror = css`
 `;
 
 export default function AnchorDemo() {
-  // Controlled via a control object: clicks and scroll-spy inside <Anchor>
-  // write straight back into this state (SidebarDemo pattern).
   const [activeId, , activeIdCtrl] = useControl(undefined, 'anchor-basics');
   const scrollRef = useRef<HTMLDivElement>(null);
 

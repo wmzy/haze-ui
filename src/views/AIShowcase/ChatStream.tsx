@@ -21,8 +21,6 @@ import {
 } from '@/lib';
 
 
-// Deterministic fake clock — stable timestamps keep the demo (and its
-// smoke test) reproducible without dragging Date into the render.
 function fakeTime(id: number): string {
   return `09:${String(40 + (id % 20)).padStart(2, '0')}`;
 }
@@ -32,8 +30,6 @@ const textBody = css`
   overflow-wrap: anywhere;
 `;
 
-// MarkdownRenderer styles every block it parses but has no table pass of
-// its own — demo-side styles for the embedded HTML table in the answer.
 const mdAnswer = css`
   & table {
     margin: 0 0 var(--haze-space-3);
@@ -73,8 +69,6 @@ const reasoningBody = css`
   max-width: 62ch;
 `;
 
-// CollapsibleTrigger renders its own <button>, so the affordance is styled
-// here (no nested button) — ghost-like inline trigger.
 const thoughtTrigger = css`
   display: inline-flex;
   align-items: center;
@@ -147,7 +141,6 @@ const decisionTitle = css`
   font-weight: var(--haze-weight-medium);
 `;
 
-/** Thinking → collapsible reasoning transcript. */
 function ReasoningBlock({
   label,
   reasoning,
@@ -155,8 +148,6 @@ function ReasoningBlock({
   label: string;
   reasoning: string;
 }) {
-  // One control, two readers: Collapsible's internal trigger writes it,
-  // this component reads it to rotate the chevron.
   const [open, , openCtrl] = useControl(undefined, false);
   return (
     <Collapsible open={openCtrl}>

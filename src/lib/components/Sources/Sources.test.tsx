@@ -20,8 +20,6 @@ const items = [
   },
 ];
 
-/** Renders Sources with a controlled `expanded` and mirrors the state
- * out, so control wiring is observable. */
 function ControlledHost() {
   const [expanded, , control] = useControl(undefined, [] as readonly string[]);
   return (

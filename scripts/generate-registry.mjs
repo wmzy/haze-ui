@@ -1,94 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generate the shadcn CLI registries for haze-ui — two channels from one
- * pass (run AFTER `pnpm build`; dist/css-manifest.json is required; the
- * `pnpm build` script chains this):
- *
- * 1. GitHub registry (committed to git): root `registry.json` plus
- *    `registry/<item>.json` (flat registry-item payloads with wrapper
- *    source embedded as files[].content) and `registry/<item>.tsx`
- *    (wrapper sources). Since shadcn 2026-06 a public GitHub
- *    repository *is* a registry: the CLI reads the root registry.json
- *    and installs the repo files an item declares —
- *    `pnpm dlx shadcn@latest add wmzy/haze-ui/button`. The root index
- *    carries all items inline (an `include` list only accepts files
- *    literally named registry.json, so kebab-case per-item files cannot
- *    be composed via include), each item referencing its wrapper file
- *    by repo-relative path. The per-item JSONs additionally allow
- *    direct file-path installs (`wmzy/haze-ui/registry/button.json` —
- *    addresses ending in .json are read as files; the CLI only writes
- *    files with embedded content on that path, hence the duplication)
- *    and must stay flat registry-item payloads, not `{ items: [...] }`
- *    wrappers.
- *
- * 2. npm artifact: `dist/registry.json` (exported as `haze-ui/
- *    registry.json`, also served from unpkg). Same items, but the
- *    wrapper source is embedded as `files[].content` because a served
- *    payload has no repository to read paths from.
- *
- * ── Wrapper design ───────────────────────────────────────────────────
- * A shadcn registry normally vendors component *source* into the
- * consumer's project. That is not viable for haze-ui: the components are
- * compiled CSS-in-JS (linaria) whose classes only exist after a library
- * build, and every rule is written against `--haze-*` design tokens.
- * Copying the source would produce files that neither style nor build.
- *
- * So each registry item ships a thin *wrapper* file instead: it imports
- * the named component(s) from the npm package plus their stylesheet
- * (`haze-ui/css/<family>.css`, family resolved from the build's own
- * dist/css-manifest.json — never hand-maintained), and re-exports them.
- * `shadcn add wmzy/haze-ui/button` therefore yields a customization
- * layer the consumer owns, while `haze-ui` remains a normal npm
- * dependency that keeps updating underneath. Consumers apply the theme
- * exactly as the docs app and examples/ do: the `lightTheme` (+
- * `spacing` + `typography`) classes on a root element — see the wrapper
- * header (and the dedicated `tokens` item).
- *
- * Coverage: every *styled* named export of the main barrel
- * (src/lib/index.ts), grouped by css family. Multi-export directories
- * (Tabs/TabList/Tab/TabPanel, Splitter/SplitterPane, …)
- * merge into one item; the token classes (lightTheme/darkTheme/
- * spacing/typography across three modules) merge into the `tokens`
- * item. On top of the generated set, the hand-curated `haze-tokens`
- * item (a design-token onboarding guide installed as a markdown doc)
- * is carried over from the first manual iteration of this registry,
- * and a `base` meta item (type `registry:base`) references every
- * component item through `registryDependencies` — one command,
- * `npx shadcn add wmzy/haze-ui/base`, installs the whole design system.
- * On top of those, `registry:block` items (login-block, dashboard-block,
- * crud-block) vendor the docs-site full-page compositions from
- * src/views/Blocks/blocks/ as consumer-owned source: '@/lib' imports
- * rewritten to the 'haze-ui' barrel, the css closure prepended, npm deps
- * (zod, react-use-control) declared, and every rendered component's
- * wrapper item pulled in through registryDependencies.
- * Pure-logic exports (hooks, TOKEN_REGISTRY/COMPONENT_TOKENS,
- * LocaleProvider string packs, direction utils, the useControl
- * re-export, …) ship no css of their own and are skipped — the run log
- * lists them. Optional peer packages statically imported by a family's
- * sources (recharts, @tanstack/react-table, the dnd-kit trio,
- * react-f0rm) are detected from source and added to that item's
- * `dependencies`, so `shadcn add` installs them automatically.
- *
- * Every item also carries two metadata fields the shadcn CLI surfaces:
- * `docs` — a markdown usage string (one-line component description
- * from scripts/component-descriptions.mjs, the table llms.txt shares;
- * install command, token-activation notes) shown by `shadcn docs` —
- * and `categories` (kebab-case, derived from the demo sidebar groups
- * in src/views/Layout/component-groups.ts) for `shadcn search`
- * filtering. The run fails when the sidebar, the css families and the
- * blurb table disagree — a component missing from any of them cannot
- * pass silently.
- *
- * Static content under registry/ that the generator does not own and
- * never touches: README.md, tsconfig.json (typechecks the wrappers via
- * the package-name self-reference), haze-tokens/haze-tokens.md (the
- * curated doc item's file).
- *
- * The script self-checks both artifacts (required fields, unique
- * kebab-case names, non-empty paths/content, `haze-ui` dependency, root
- * index ↔ registry/ per-item files 1:1, referenced files exist) and
- * exits non-zero on failure.
- */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -108,12 +18,10 @@ const AUTHOR = 'wmzy <https://github.com/wmzy>';
 const REGISTRY_SCHEMA = 'https://ui.shadcn.com/schema/registry.json';
 const ITEM_SCHEMA = 'https://ui.shadcn.com/schema/registry-item.json';
 const TOKENS_FAMILY = 'tokens';
-// Files/directories under registry/ that are not generated per-item.
 const REGISTRY_STATICS = new Set(['README.md', 'tsconfig.json', 'css.d.ts', 'haze-tokens']);
 
 const fail = failFor('generate-registry');
 
-// ---- inputs: css-manifest (build artifact) + the whole main barrel ----
 
 let manifest;
 try {
@@ -125,8 +33,6 @@ try {
   );
 }
 
-// module spec -> { values: [public export names], types: [...] }, in barrel order.
-// Clause forms handled: `Button`, `default as LocaleProvider`, `XProps as YProps`.
 const modules = new Map();
 for (const m of readFileSync(barrelPath, 'utf8').matchAll(
   /^export\s+(type\s+)?\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/gm
@@ -134,9 +40,6 @@ for (const m of readFileSync(barrelPath, 'utf8').matchAll(
   const [, isType, names, spec] = m;
   if (!modules.has(spec)) modules.set(spec, { values: [], types: [] });
   const bucket = isType ? 'types' : 'values';
-  // Strip line comments first: a comma inside a `//` note (e.g.
-  // "(react-f0rm's own, component-bound)") would otherwise split into a
-  // phantom export name.
   const commentFree = names.replace(/\/\/[^\n]*/g, '');
   for (const clause of commentFree.split(',')) {
     const words = clause.trim().split(/\s+/).filter(Boolean);
@@ -145,9 +48,7 @@ for (const m of readFileSync(barrelPath, 'utf8').matchAll(
 }
 if (modules.size === 0) fail('main barrel parsed empty — barrel shape changed?');
 
-// ---- group barrel exports into css-family items, collecting skips ----
 
-// family -> { exports: [], types: [], modules: Set<spec> }
 const families = new Map();
 const skipped = [];
 for (const [spec, mod] of modules) {
@@ -185,7 +86,6 @@ for (const [spec, mod] of modules) {
   entry.modules.add(spec);
 }
 
-// The manifest and the barrel must agree exactly.
 const barrelValues = new Set([...modules.values()].flatMap((mod) => mod.values));
 const staleFamilies = Object.keys(manifest.families).filter((name) => !barrelValues.has(name));
 if (staleFamilies.length > 0) {
@@ -202,8 +102,6 @@ const listSourceFiles = (dir) => {
   return files;
 };
 
-// './components/Button' is a directory module; './tokens/colors' is a file
-// module whose directory (src/lib/tokens) carries its siblings.
 const moduleSourceDir = (spec) => {
   const base = path.join(libDir, spec.replace(/^\.\//, ''));
   if (!existsSync(base)) {
@@ -227,12 +125,6 @@ const resolveLocalImport = (fromFile, spec) => {
   return null;
 };
 
-// A family's runtime dependency set includes locally-imported modules
-// outside its directory (e.g. TagInput → utils/sortable → @dnd-kit/core),
-// so peer detection walks the relative-import closure, not just the dir.
-// `valueOnly` strips type-only import/export statements first: they ship
-// no runtime code (and no css), so the css closure below must not follow
-// them, while peer detection keeps the conservative whole-file view.
 const localImportClosure = (rootFiles, { valueOnly = false } = {}) => {
   const seen = new Set();
   const queue = [...rootFiles];
@@ -257,19 +149,6 @@ const localImportClosure = (rootFiles, { valueOnly = false } = {}) => {
   return seen;
 };
 
-// ---- transitive css closure (wrapper stylesheet imports) ----------------
-//
-// A component family's wrapper must import the css of every css-carrying
-// component it renders, not just its own: TreeSelect renders Tree and
-// Chip, so its wrapper needs tree.css and chip.css beside tree-select.css
-// (a flat manifest lookup would miss them — the css-manifest maps each
-// export to its own defining family only). The closure walks value-only
-// relative imports (type-only statements ship no css) and maps every
-// reached file to its css family through the same whole-directory rule
-// split-css.mjs groups by. utils/ modules are skipped: their css rides
-// inside consumer families through split-css's sharedLayers. Modules
-// without a css family of their own (LocaleProvider, hooks) drop out via
-// the existing-families check.
 
 const kebabCase = (name) =>
   name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2').toLowerCase();
@@ -287,8 +166,6 @@ const cssFamilyOfSource = (file) => {
   return null;
 };
 
-/** Css families of every css-carrying module the family's sources reach
- *  through value-only relative imports (own family included). */
 const cssClosure = (entry) => {
   const found = new Set();
   for (const spec of entry.modules) {
@@ -302,34 +179,15 @@ const cssClosure = (entry) => {
   return [...found].sort();
 };
 
-// ---- wrapper generation ------------------------------------------------
 
 const wrapper = ({ components, types, css, extraCss = [] }) => {
   const importList = components.join(', ');
-  // tokens first, then the family's own css, then every transitive css
-  // family its sources render (see cssClosure) — deduped in order.
   const cssImports = [TOKENS_FAMILY, css, ...extraCss].filter(
     (family, index, all) => family !== undefined && all.indexOf(family) === index
   );
   const typeExport =
     types.length > 0 ? `export type { ${types.join(', ')} } from 'haze-ui';\n` : '';
-  return `// haze-ui registry wrapper — generated by scripts/generate-registry.mjs.
-//
-// This is a thin wrapper around the published haze-ui npm package, not
-// vendored component source: it re-exports the component(s) from
-// 'haze-ui' and imports their stylesheet, so the package keeps updating
-// underneath. Edit this file to customize — wrap, restyle, compose; that
-// is what it is for. (haze-ui is compiled CSS-in-JS (linaria) styled
-// against --haze-* design tokens, so vendoring the source would neither
-// build nor style — forking this wrapper is the intended customization
-// path.)
-//
-// Theming (once per app): apply the token classes to a root element, e.g.
-//   import { lightTheme, spacing, typography } from 'haze-ui';
-//   <div className={\`\${lightTheme} \${spacing} \${typography}\`}>…</div>
-// (darkTheme is a drop-in swap). haze-ui dist modules ship their own
-// 'use client' directive, so imports resolve cleanly from RSC; the
-// wrapper inherits client semantics either way.
+  return `// Generated by scripts/generate-registry.mjs.
 
 import { ${importList} } from 'haze-ui';
 
@@ -339,12 +197,6 @@ export { ${importList} };
 ${typeExport}`;
 };
 
-// Component categories for the shadcn `categories` field (search
-// filtering), derived from the demo sidebar grouping in
-// src/views/Layout/component-groups.ts: a css family's category is its
-// sidebar group, mapped through GROUP_CATEGORY ('AI & Chat' becomes
-// `agent`). The non-component items (tokens, haze-tokens, base) use
-// `theme`.
 const GROUP_CATEGORY = {
   General: 'general',
   Layout: 'layout',
@@ -359,8 +211,6 @@ const GROUP_CATEGORY = {
 
 const { groups: sidebarGroups } = readComponentGroups(rootDir);
 
-// sidebar route -> category: a component has one sidebar entry, under
-// exactly one group.
 const sidebarCategory = new Map();
 for (const { group, items } of sidebarGroups) {
   const category = GROUP_CATEGORY[group];
@@ -375,9 +225,6 @@ for (const { group, items } of sidebarGroups) {
   }
 }
 
-// The sidebar and the build must agree: every sidebar entry is either a
-// css family or a declared css-less component, and every css family has
-// its sidebar entry.
 for (const route of sidebarCategory.keys()) {
   if (!families.has(route) && !CSS_LESS.has(route)) {
     fail(`sidebar entry "${route}" is neither a css family nor listed in CSS_LESS (scripts/component-descriptions.mjs) — list it there when it ships no css, or rerun pnpm build when it does`);
@@ -394,8 +241,6 @@ for (const family of families.keys()) {
   }
 }
 
-// Every registry blurb must belong to a registry item — a description
-// for a family the build does not emit is dead text.
 for (const family of REGISTRY_BLURBS.keys()) {
   if (!families.has(family)) {
     fail(`a registry description is written for "${family}" but no such css family exists — remove the entry from COMPONENT_DESCRIPTIONS in scripts/component-descriptions.mjs`);
@@ -411,7 +256,6 @@ const categoryOf = (family) => {
   return category;
 };
 
-// ---- item docs (markdown `docs` field, shown by `shadcn docs`) --------
 
 const REGISTRY_URL = 'https://github.com/wmzy/haze-ui/tree/main/registry';
 const fence = (lang, lines) => ['```' + lang, ...lines, '```'].join('\n');
@@ -492,10 +336,7 @@ const blockDocs = (block) =>
     `Live preview and source: https://wmzy.github.io/haze-ui/#/blocks — ${REGISTRY_URL}`,
   ].join('\n');
 
-// ---- assemble items ----------------------------------------------------
 
-// { name, type, title, description, dependencies, files, content } —
-// `content` is channel-specific and stripped when serializing.
 const items = [];
 for (const [family, entry] of [...families].sort(([a], [b]) => a.localeCompare(b))) {
   const description = REGISTRY_BLURBS.get(family);
@@ -529,8 +370,6 @@ for (const [family, entry] of [...families].sort(([a], [b]) => a.localeCompare(b
   });
 }
 
-// Hand-curated doc item carried over from the first manual iteration of
-// this registry (installs the token onboarding guide as a project doc).
 const hazeTokensGuide = path.join(registryDir, 'haze-tokens', 'haze-tokens.md');
 if (!existsSync(hazeTokensGuide)) {
   fail('registry/haze-tokens/haze-tokens.md is missing — restore it from git before regenerating');
@@ -556,36 +395,16 @@ items.push({
       target: '~/docs/haze-tokens.md',
     },
   ],
-  content: undefined, // doc item: the file lives in the repo, no wrapper to embed
+  content: undefined,
 });
 
-// Meta item: one command installs the whole design system — the theme
-// activation wrapper below plus every component item via
-// registryDependencies (the CLI resolves those recursively, each bringing
-// its own wrapper, stylesheet import and optional peers). Dependency
-// entries are full GitHub item addresses (`<owner>/<repo>/<item>`), NOT
-// plain names: the shadcn CLI resolves plain names against the official
-// shadcn registry (styles/<style>/<name>.json), so `button` would install
-// shadcn's own button instead of the haze-ui one — only owner/repo/item
-// addresses resolve back into this repository's registry.json.
 const tokensEntry = families.get(TOKENS_FAMILY);
 if (!tokensEntry) fail('the tokens css family is missing — cannot build the base item');
 const themeClasses = [...tokensEntry.exports].sort();
 const componentItemNames = [...families.keys()].sort();
 const registrySource = new URL(HOMEPAGE).pathname.replace(/^\//, '');
 const ghItem = (name) => `${registrySource}/${name}`;
-const baseWrapper = `// haze-ui registry base — generated by scripts/generate-registry.mjs.
-//
-// Meta item: 'npx shadcn add wmzy/haze-ui/base' installs the entire
-// design system — this theme-activation wrapper plus, through
-// registryDependencies, a thin wrapper for every styled component under
-// components/ui/haze/. The implementation keeps coming from the haze-ui
-// npm package; edit the wrappers to customize.
-//
-// Theming (once per app): apply the token classes to a root element, e.g.
-//   import { lightTheme, spacing, typography } from 'haze-ui';
-//   <div className={\`\${lightTheme} \${spacing} \${typography}\`}>…</div>
-// (darkTheme is a drop-in swap).
+const baseWrapper = `// Generated by scripts/generate-registry.mjs.
 
 import { ${themeClasses.join(', ')} } from 'haze-ui';
 
@@ -614,21 +433,6 @@ items.push({
   content: baseWrapper,
 });
 
-// ---- blocks (registry:block items vendored from the docs-site demos) --
-//
-// Component items ship thin wrappers (haze-ui stays a dependency); blocks
-// are the opposite: full-page compositions VENDORED into the consumer's
-// project — the shadcn block contract is "you own the page". The source
-// of truth is src/views/Blocks/blocks/*.tsx (the docs-site Blocks
-// gallery, deliberately self-contained: only '@/lib' + npm imports, all
-// layout glue as inline styles over --haze-* tokens). The generator
-// rewrites '@/lib…' imports to the published 'haze-ui' barrel, prepends
-// the css imports for the block's component closure and embeds the
-// result as files[].content.
-//
-// cssFamilies mirrors the per-block closure in src/views/Blocks/index.tsx
-// (the battle-tested list the StackBlitz export uses) — the run fails if
-// an entry is not a registry item, so the two lists cannot drift silently.
 const blocksDir = path.join(rootDir, 'src', 'views', 'Blocks', 'blocks');
 const BLOCKS = [
   {
@@ -783,9 +587,6 @@ const BLOCKS = [
   },
 ];
 
-// Every name the main barrel exports (values + types) — the vendored block
-// may only import from this set, otherwise the rewritten 'haze-ui' import
-// would not compile in the consumer's project.
 const barrelExports = new Set(
   [...modules.values()].flatMap((mod) => [...mod.values, ...mod.types])
 );
@@ -796,10 +597,6 @@ const blockSource = (block) => {
     fail(`block source "${path.relative(rootDir, file)}" does not exist — fix the BLOCKS entry`);
   }
   const raw = readFileSync(file, 'utf8');
-  // Blocks are self-contained by contract: after rewriting '@/lib…' to the
-  // published barrel, no '@/…' alias (docs-site code), no relative import
-  // (gallery plumbing) and no linaria css may remain — vendored source must
-  // build in a plain consumer project.
   const vendored = raw.replace(/from\s+'@\/lib[^']*'/g, "from 'haze-ui'");
   for (const m of vendored.matchAll(/from\s+'([^']*)'/g)) {
     const spec = m[1];
@@ -813,8 +610,6 @@ const blockSource = (block) => {
       fail(`block "${block.name}" uses linaria css — vendored block source would not build in a consumer project (inline styles over --haze-* tokens only)`);
     }
   }
-  // Every named import from the rewritten barrel must exist in the public
-  // package (catches a block leaning on a non-exported symbol).
   for (const m of vendored.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'haze-ui'/g)) {
     for (const clause of m[1].split(',')) {
       const words = clause.trim().split(/\s+/).filter(Boolean);
@@ -829,20 +624,7 @@ const blockSource = (block) => {
     .filter((family, index, all) => all.indexOf(family) === index)
     .map((family) => `import 'haze-ui/css/${family}.css';`)
     .join('\n');
-  return `// haze-ui registry block — generated by scripts/generate-registry.mjs
-// from src/views/Blocks/blocks/${block.source}.
-//
-// Unlike the component items (thin re-export wrappers over the haze-ui npm
-// package), a block is VENDORED source: a full page you own and edit.
-// The component imports are rewritten from the docs site's '@/lib' alias
-// to the published 'haze-ui' package and every stylesheet of the page's
-// component closure is imported below, so the file is self-contained.
-// npm dependencies beyond haze-ui: ${block.npmDependencies.length > 0 ? block.npmDependencies.join(', ') : 'none'}.
-//
-// Theming (once per app): apply the token classes to a root element, e.g.
-//   import { lightTheme, spacing, typography } from 'haze-ui';
-//   <div className={\`\${lightTheme} \${spacing} \${typography}\`}>…</div>
-// (darkTheme is a drop-in swap).
+  return `// Generated by scripts/generate-registry.mjs.
 
 ${cssImports}
 
@@ -864,9 +646,6 @@ for (const block of BLOCKS) {
     docs: blockDocs(block),
     categories: block.categories,
     dependencies: ['haze-ui', ...block.npmDependencies],
-    // The wrapper items of every component the page renders — resolved
-    // recursively by the CLI, each bringing its own stylesheet import and
-    // customization seam. Full GitHub item addresses, like the base item.
     registryDependencies: block.cssFamilies.map(ghItem),
     files: [
       {
@@ -880,11 +659,11 @@ for (const block of BLOCKS) {
 }
 items.sort((a, b) => a.name.localeCompare(b.name));
 
-// ---- write the GitHub registry (root index + registry/ directory) -----
 
 const stripContent = (item) => {
-  const { content, ...rest } = item;
-  return rest;
+  const copy = { ...item };
+  delete copy.content;
+  return copy;
 };
 
 const githubIndex = {
@@ -896,10 +675,6 @@ const githubIndex = {
 writeFileSync(registryIndexPath, `${JSON.stringify(githubIndex, null, 2)}\n`);
 
 mkdirSync(registryDir, { recursive: true });
-// Per-item flat payloads are self-contained: every `files[].content` is
-// embedded (wrapper source, or the repo file for doc items) so the JSON
-// also works through non-GitHub channels — direct .json address, URL
-// fetch — the same shape `shadcn build` emits per item.
 const flatItem = (item) => {
   const files = item.files.map((file, index) => ({
     ...file,
@@ -919,9 +694,6 @@ for (const item of items) {
     writeFileSync(path.join(registryDir, `${item.name}.tsx`), item.content);
   }
 }
-// Drop wrapper/payload files from previous runs whose item no longer
-// exists. Never touch REGISTRY_STATICS or unknown entries (self-check
-// flags those instead).
 const expectedFiles = new Set(
   items.flatMap((item) => [
     `${item.name}.json`,
@@ -937,7 +709,6 @@ for (const entry of readdirSync(registryDir)) {
   }
 }
 
-// ---- write the npm artifact (dist/registry.json, embedded content) ----
 
 const distItems = items
   .filter((item) => typeof item.content === 'string')
@@ -950,7 +721,7 @@ const distItems = items
     docs,
     categories,
     dependencies,
-    registryDependencies, // undefined on items without cross-item refs — dropped by JSON.stringify
+    registryDependencies,
     files: [
       {
         path: `${type === 'registry:block' ? 'components/block/haze' : 'components/haze'}/${name}.tsx`,
@@ -968,7 +739,6 @@ writeFileSync(
   )}\n`
 );
 
-// ---- self-check: schema shape + cross-artifact consistency ------------
 
 const problems = [];
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -1003,8 +773,6 @@ const checkItems = (label, list, { requireContent }) => {
         problems.push(`${label}: item "${item.name}" field "registryDependencies" is not an array`);
       } else {
         for (const dep of item.registryDependencies) {
-          // Plain names resolve against the OFFICIAL shadcn registry in the
-          // CLI, so cross-item references must be owner/repo/item addresses.
           if (
             typeof dep !== 'string' ||
             !/^[^/\s]+\/[^/\s]+\/[a-z0-9]+(-[a-z0-9]+)*$/.test(dep)
@@ -1043,9 +811,6 @@ const checkItems = (label, list, { requireContent }) => {
 const githubNames = checkItems('registry.json', githubIndex.items, { requireContent: false });
 checkItems('dist/registry.json', distItems, { requireContent: true });
 
-// Root index ↔ registry/ directory: every item has a per-item JSON (and a
-// .tsx when it wraps components), every generated file maps back to an
-// item, and nothing unknown lingers at the top level.
 const onDisk = new Set(readdirSync(registryDir));
 const payloadStems = new Set();
 for (const name of githubNames) {
@@ -1064,7 +829,7 @@ for (const name of githubNames) {
     problems.push(`registry/${name}.json declares name "${payload.name}"`);
   }
   const indexed = githubIndex.items.find((candidate) => candidate.name === name);
-  const withoutContent = (files) => files.map(({ content, ...file }) => file);
+  const withoutContent = (files) => files.map(stripContent);
   if (JSON.stringify(withoutContent(payload.files)) !== JSON.stringify(indexed.files)) {
     problems.push(`registry/${name}.json files differ from the root index entry`);
   }
@@ -1079,8 +844,6 @@ for (const entry of onDisk) {
   if (REGISTRY_STATICS.has(entry)) continue;
   if (!payloadStems.has(stem)) problems.push(`registry/: "${entry}" has no item in the root index`);
 }
-// Every wrapper the index declares must exist and be non-empty; every css
-// family from the build must be covered.
 for (const item of githubIndex.items) {
   for (const file of item.files) {
     if (!existsSync(path.join(rootDir, file.path))) {
@@ -1093,11 +856,6 @@ for (const family of manifestFamilies) {
   if (!githubNames.has(family)) problems.push(`css family "${family}" from css-manifest has no registry item`);
 }
 
-// The base meta item must reference exactly the component item set:
-// every registryDependencies entry resolves to a real item in this
-// registry (strip the owner/repo/ address prefix), and every css family
-// (tokens included) is covered — `shadcn add …/base` really installs the
-// whole system.
 const baseItems = githubIndex.items.filter((item) => item.name === 'base');
 if (baseItems.length !== 1) {
   problems.push(`registry.json: expected exactly one "base" meta item, found ${baseItems.length}`);
@@ -1117,11 +875,6 @@ if (baseItems.length !== 1) {
   }
 }
 
-// Block items: type `registry:block`, vendored single-file source, and
-// every registryDependency must resolve to a real item of this registry
-// (the wrapper items the CLI pulls in recursively). npm deps beyond
-// haze-ui (zod, react-use-control) are part of the contract the vendored
-// source relies on — checkItems already enforces haze-ui itself.
 const blockItems = githubIndex.items.filter((item) => item.type === 'registry:block');
 if (blockItems.length === 0) {
   problems.push('registry.json: no registry:block items — the BLOCKS list in the generator is empty?');
@@ -1152,7 +905,6 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-// ---- report ------------------------------------------------------------
 
 const peerItems = items.filter((item) => item.dependencies.length > 1);
 console.log(

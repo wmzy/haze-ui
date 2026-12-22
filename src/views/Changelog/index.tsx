@@ -23,7 +23,7 @@ const REPO = 'wmzy/haze-ui';
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
 const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
 const CACHE_KEY = 'haze-ui-releases';
-const CACHE_TTL = 1000 * 60 * 60; // 1 hour
+const CACHE_TTL = 1000 * 60 * 60;
 
 type Release = {
   tag_name: string;
@@ -52,7 +52,6 @@ function writeCache(releases: Release[]) {
     const entry: CacheEntry = { fetchedAt: Date.now(), releases };
     localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
   } catch {
-    // Private mode / quota — cache is best-effort only.
   }
 }
 
@@ -115,7 +114,6 @@ const errorBlock = css`
   margin-bottom: var(--haze-space-3);
 `;
 
-/* 「当前文档对应版本」提示行。 */
 const currentNote = css`
   margin-bottom: var(--haze-space-4);
   color: var(--haze-color-text-muted);

@@ -22,9 +22,6 @@ const wrapper = css`
   font-family: var(--haze-font-sans);
 `;
 
-/* physical: the action panes pair with the physical swipe API
-   (left/right props, onSwipeLeft/onSwipeRight, translateX drag) —
-   gesture coordinates are physical, so the panes stay physical. */
 const actionsLeft = css`
   position: absolute;
   top: 0;
@@ -51,7 +48,6 @@ const content = css`
   user-select: none;
 `;
 
-/** Drag travel cap in px — the reveal never slides further than the widest action pane. */
 const MAX_OFFSET = 120;
 
 export default function SwipeAction({
@@ -66,13 +62,6 @@ export default function SwipeAction({
   const [offset, setOffset] = useState(0);
   const startXRef = useRef<number | null>(null);
 
-  // Gesture plumbing rides the shared usePointerDrag hook (pointerId
-  // gate + guarded pointer capture, the Signature precedent) instead of
-  // the hand-rolled move/leave pair: capture keeps moves flowing after
-  // the pointer leaves the element, so no onPointerLeave hack is
-  // needed. The drag origin and release math stay local — pointerdown
-  // anchors the origin (first apply), moves clamp the delta into
-  // state, release fires the swipe callbacks past ±threshold.
   const drag = usePointerDrag<HTMLDivElement, number>(
     (event) => event.clientX,
     (x) => {
@@ -108,11 +97,6 @@ export default function SwipeAction({
         onPointerUp={drag.onPointerUp}
         onPointerCancel={(event) => {
           drag.onPointerCancel(event);
-          // Behavior fix: the hook intentionally skips commit on
-          // cancel (aborted gesture), and the hand-rolled wiring this
-          // replaces had no cancel handler at all — an engine-cancelled
-          // gesture (palm rejection, scroll takeover) left the content
-          // stuck mid-drag. Snap back to rest instead.
           setOffset(0);
           startXRef.current = null;
         }}

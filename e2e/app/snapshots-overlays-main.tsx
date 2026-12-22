@@ -1,28 +1,3 @@
-/**
- * Fixture for the overlay pixel baselines (e2e/snapshots.spec.ts):
- * Tooltip, Popover, DropdownMenu and Combobox start closed and are
- * opened by the spec through their real triggers, one per test (fresh
- * page each) — several popover=auto panels cannot be open at once, the
- * browser would light-dismiss all but the last. Dialog opens from an
- * opener button for the same reason (a statically-open modal would
- * block every other section's trigger). Toast is fired with
- * duration: 0, which arms no auto-dismiss timer, so it stays mounted
- * until the screenshot is taken.
- *
- * Demo content intentionally mirrors e2e/app/main.tsx so the
- * regenerated popover/dialog/dropdown baselines stay comparable to the
- * originals. Generous vertical gaps keep open panels clear of the next
- * section's trigger, like the smoke page.
- *
- * The expansion sections add the newer overlay surfaces: the Image
- * fullscreen preview (opened by clicking its thumbnail; the SVG source
- * is an inline data URI — deterministic, no network), a DropdownMenu
- * with one expanded submenu (the spec captures the viewport: both
- * panels are top-layer popovers), the multiple Select's open listbox,
- * and a dark-theme Dialog (`darkTheme` re-declared on its wrapper — a
- * native <dialog> stays in the DOM subtree, so the top-layer panel and
- * its ::backdrop inherit the dark tokens).
- */
 import type { CSSProperties } from 'react';
 
 import { css } from '@linaria/core';
@@ -54,9 +29,6 @@ import { typography } from '../../src/lib/tokens/typography';
 
 import './e2e-fonts.css';
 
-// Inline style: beats the typography class's own --haze-font-mono
-// declaration on this element regardless of stylesheet emission order
-// (see e2e-fonts.css for why the harness pins the font).
 const pinnedMono = {
   '--haze-font-mono': "'Haze E2E Mono', monospace",
 } as CSSProperties;
@@ -72,8 +44,6 @@ const shell = css`
   gap: 280px;
 `;
 
-/* Room above the tooltip trigger for the default 'top' bubble — without
-   it the first screenful would flip the placement to 'bottom'. */
 const tooltipRoom = css`
   margin-top: 96px;
 `;
@@ -94,9 +64,6 @@ const selectMultiWidth = css`
   width: 280px;
 `;
 
-/* Fully inlined SVG fixture image — no network, deterministic
-   rasterization, and both the thumbnail and the fullscreen preview
-   decode from the same bytes. */
 const PREVIEW_SRC = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400">
   <rect width="640" height="400" fill="#0f172a"/>
@@ -116,8 +83,6 @@ const FRUITS = [
 function ToastDemo() {
   const notify = useToast();
   return (
-    // duration 0: no auto-dismiss timer is armed — the toast stays
-    // mounted until the baseline capture is done.
     <button
       type="button"
       id="toast-opener"
@@ -234,9 +199,6 @@ function App() {
         </div>
       </section>
 
-      {/* Dark-theme dialog: the token classes apply to any ancestor, and
-          a native <dialog> stays in the DOM subtree (no portal), so the
-          top-layer panel and its ::backdrop both inherit the dark set. */}
       <section data-snap="dialogdark">
         <div className={darkTheme}>
           <button

@@ -19,14 +19,11 @@ import { ruRU } from './ru-ru';
 import { koKR } from './ko-kr';
 import { arSA } from './ar-sa';
 
-/** Renders the useDirection() resolution for provider-chain assertions. */
 function DirectionProbe() {
   return <output data-testid="direction">{useDirection()}</output>;
 }
 
 beforeEach(() => {
-  // ConfirmDialog renders a native <dialog> through the shared shell;
-  // jsdom does not implement showModal/close (Dialog.test.tsx stub shape).
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -73,9 +70,7 @@ describe('LocaleProvider', () => {
       </LocaleProvider>
     );
     expect(screen.getByRole('button', { name: '上一页' })).toBeInTheDocument();
-    // key not overridden inside the same section falls back to its default
     expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
-    // section not overridden at all falls back wholesale
     expect(screen.getByText('No data')).toBeInTheDocument();
   });
 
@@ -118,8 +113,6 @@ describe('LocaleProvider', () => {
     expect(outer.getByRole('button', { name: 'Outer Prev' })).toBeInTheDocument();
     expect(outer.getByRole('button', { name: 'Outer Next' })).toBeInTheDocument();
 
-    // Inner tree: the key the inner provider overrides wins, the silent
-    // key inherits the outer override.
     const inner = within(navs[1]!);
     expect(inner.getByRole('button', { name: 'Outer Prev' })).toBeInTheDocument();
     expect(inner.getByRole('button', { name: 'Inner Next' })).toBeInTheDocument();
@@ -221,7 +214,6 @@ describe('LocaleProvider', () => {
       </LocaleProvider>
     );
     expect(screen.getByText('絞り込み結果はありません')).toBeInTheDocument();
-    // untouched keys keep the pack copy
     expect(screen.getByRole('button', { name: '前へ' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '次へ' })).toBeInTheDocument();
   });
@@ -238,11 +230,8 @@ describe('LocaleProvider', () => {
         </LocaleProvider>
       </LocaleProvider>
     );
-    // outer zh-CN copy
     expect(screen.getByText('暂无数据')).toBeInTheDocument();
-    // inner ja-JP pack switches wholesale
     expect(screen.getByText('データがありません')).toBeInTheDocument();
-    // an inner override layer beats the outer pack key
     expect(screen.getByText('上書き')).toBeInTheDocument();
     expect(screen.queryByText('No data')).not.toBeInTheDocument();
   });
@@ -267,7 +256,6 @@ describe('LocaleProvider', () => {
       </LocaleProvider>
     );
     expect(screen.getByText('筛选结果为空')).toBeInTheDocument();
-    // untouched keys keep the pack copy
     expect(screen.getByRole('button', { name: '上一页' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '下一页' })).toBeInTheDocument();
   });

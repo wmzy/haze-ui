@@ -4,11 +4,8 @@ import { stubClipboard } from '../utils/testing/stub-clipboard';
 
 import { useClipboard } from './useClipboard';
 
-// jsdom 30 没有 document.execCommand——退化复制路径得 stub
-// （navigator.clipboard 的 jsdom double 在 utils/testing/stub-clipboard）。
 function stubExecCommand(impl: () => boolean) {
   const fn = vi.fn(impl);
-  // Stubbing the deprecated API the fallback path depends on.
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   document.execCommand = fn;
   return {
@@ -66,7 +63,6 @@ describe('useClipboard', () => {
       expect(ok).toBe(true);
       expect(exec.fn).toHaveBeenCalledWith('copy');
       expect(result.current.copied).toBe(true);
-      // 退化路径的隐藏 textarea 用完即删
       expect(document.querySelector('textarea')).toBeNull();
     } finally {
       exec.restore();
@@ -76,8 +72,6 @@ describe('useClipboard', () => {
   });
 
   it('falls back to execCommand when navigator.clipboard is absent', async () => {
-    // 不装 clipboard stub：jsdom 默认没有 navigator.clipboard，
-    // 访问其方法属性即抛 TypeError，同样应落入退化路径。
     vi.useFakeTimers();
     const exec = stubExecCommand(() => true);
     try {
@@ -108,8 +102,6 @@ describe('useClipboard', () => {
       });
       expect(ok).toBe(false);
       expect(result.current.copied).toBe(false);
-      // RTL 的 async act 自身会 park 一个 fake setTimeout(0)，先冲掉它
-      // 再数计时器：未置位则 hook 不应安排任何 reset 计时器
       act(() => {
         vi.advanceTimersByTime(0);
       });
@@ -139,7 +131,6 @@ describe('useClipboard', () => {
       act(() => {
         vi.advanceTimersByTime(1500);
       });
-      // 第二次复制在 t=1500，窗口应到 t=3500 而不是最初的 2000
       expect(result.current.copied).toBe(true);
       act(() => {
         vi.advanceTimersByTime(500);

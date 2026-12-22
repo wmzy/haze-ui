@@ -11,7 +11,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── ConversationList ─────────────────────────────────────────
 export default function ConversationListDemo() {
   const [active, setActive] = useState('chat-1');
 

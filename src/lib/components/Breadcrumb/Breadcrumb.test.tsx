@@ -153,7 +153,6 @@ describe('BreadcrumbItem as polymorphism', () => {
     const link = screen.getByRole('link', { name: 'Home' });
     expect(link).toHaveAttribute('href', '/');
     expect(link).toHaveAttribute('data-slot', 'breadcrumb-item');
-    // the parent <li> keeps the aria-current wiring regardless of as
     const items = screen.getAllByRole('listitem');
     expect(items[items.length - 1]).toHaveAttribute('aria-current', 'page');
   });

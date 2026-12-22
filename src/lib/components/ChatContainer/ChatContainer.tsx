@@ -9,26 +9,11 @@ import { useMergedRefs } from '../../utils/refs';
 
 import { useStrings } from '../LocaleProvider';
 
-/** Distance from the bottom (px) that still counts as "parked at bottom". */
 const BOTTOM_THRESHOLD = 40;
 
 type ChatContainerProps = {
   children: ReactNode;
-  /**
-   * Follow content changes (defaults to `true`): while the reader is
-   * parked at the bottom — within ~40px — new content keeps the view
-   * glued to the newest message. Scrolling up pauses the follow (the
-   * reading position stays put), and content arriving while paused
-   * surfaces the jump pill; clicking it returns to the bottom.
-   * `false` disables all scroll management (e.g. when an inner
-   * VirtualList owns the scrollport).
-   */
   autoScroll?: boolean;
-  /**
-   * Label of the jump pill shown when new content arrives while the
-   * reader is scrolled up. Defaults to the `chat.newMessages` string
-   * (`"New messages"` in the English pack).
-   */
   unreadLabel?: ReactNode;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
@@ -44,8 +29,6 @@ const container = css`
 
 const jumpPill = css`
   position: sticky;
-  /* Off the content flow's end: pins to the scrollport bottom edge while
-     the reader is above it, lands in flow once they reach the end. */
   bottom: var(--haze-space-2);
   z-index: var(--haze-z-local-1);
   align-self: center;
@@ -69,9 +52,6 @@ const jumpPill = css`
     border-color: var(--haze-color-primary);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed below
-     — it also brings the forced-colors Highlight arm the local copy
-     never had. */
 `;
 
 export default function ChatContainer({
@@ -82,7 +62,6 @@ export default function ChatContainer({
   ...rest
 }: ChatContainerProps) {
   const ref = useRef<HTMLDivElement>(null);
-  // Purely internal UI state (pill visibility) — never a controlled prop.
   const [showJump, setShowJump] = useState(false);
   const atBottomRef = useRef(true);
   const strings = useStrings('chat');
@@ -95,10 +74,6 @@ export default function ChatContainer({
     setShowJump(false);
   }, []);
 
-  // Content observation rides the shared useMutationObserver hook
-  // (latest-callback + ref-reattach guard) on the same scroll element
-  // the effect below owns: fresh content follows when the reader is
-  // parked at the bottom, otherwise surfaces the jump pill.
   const [observeRef] = useMutationObserver(() => {
     const el = ref.current;
     if (!el) return;
@@ -106,10 +81,6 @@ export default function ChatContainer({
     else setShowJump(true);
   }, { childList: true, subtree: true, enabled: autoScroll });
 
-  // useMergedRefs holds the merged identity while both members do: the
-  // observer ref is identity-stable (hook deps guard re-attaches), so a
-  // fresh closure per render would tear the observer down needlessly
-  // (Calendar's setRootRef precedent).
   const setContainerRef = useMergedRefs(ref, observeRef);
 
   useEffect(() => {
@@ -122,8 +93,6 @@ export default function ChatContainer({
       if (atBottomRef.current) setShowJump(false);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-    // Anchor to the newest message and treat that as the parked state —
-    // the follow only ever pauses after the reader scrolls up.
     atBottomRef.current = true;
     el.scrollTop = el.scrollHeight;
     return () => {

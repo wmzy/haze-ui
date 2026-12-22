@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── HoverCard ─────────────────────────────────────────────────
 export default function HoverCardDemo() {
   const [visits, setVisits] = useState(0);
 

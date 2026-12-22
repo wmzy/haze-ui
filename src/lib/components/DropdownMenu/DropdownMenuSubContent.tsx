@@ -12,16 +12,7 @@ type DropdownMenuSubContentProps = {
   children: ReactNode;
 };
 
-// Same visual skin as DropdownMenuContent (menuPanel, utils/menu-skins);
-// the placement classes put it at the trigger's inline end (mirrored
-// under dir='rtl' by the floating placement layer).
 
-/**
- * The panel of a DropdownMenuSub submenu. Unmounts once closed, like
- * DropdownMenuContent (the animated exit keeps it mounted through the
- * fade); keyboard focus is contained to this level — Escape closes only
- * this submenu.
- */
 export default function DropdownMenuSubContent({
   className,
   children,

@@ -31,7 +31,6 @@ describe('useTypeahead', () => {
       act(() => {
         vi.advanceTimersByTime(TYPEAHEAD_WINDOW_MS + 100);
       });
-      // Fresh buffer: 'a' alone, not a continuation of 'ga'
       act(() => expect(result.current('a')).toBe('a'));
     } finally {
       vi.useRealTimers();
@@ -43,12 +42,10 @@ describe('useTypeahead', () => {
     try {
       const { result } = renderHook(() => useTypeahead());
       act(() => expect(result.current('f')).toBe('f'));
-      // Almost at the end of the first window — the push must restart it
       act(() => {
         vi.advanceTimersByTime(TYPEAHEAD_WINDOW_MS - 100);
       });
       act(() => expect(result.current('i')).toBe('fi'));
-      // Past the first push's window, still inside the restarted one
       act(() => {
         vi.advanceTimersByTime(TYPEAHEAD_WINDOW_MS - 100);
       });
@@ -87,11 +84,9 @@ describe('typeaheadTarget', () => {
   });
 
   it('matches the item text case-insensitively, skips non-candidates, or yields -1', () => {
-    // The buffer arrives lower-cased (useTypeahead); the item text may not be
     const mixedCase = (index: number) => ['ALPHA', 'beta'][index];
     expect(typeaheadTarget(2, 0, 'b', mixedCase)).toBe(1);
     expect(typeaheadTarget(2, 1, 'al', mixedCase)).toBe(0);
-    // Disabled items and dividers answer undefined
     const noFirst = (index: number) => (index === 0 ? undefined : text(index));
     expect(typeaheadTarget(3, 0, 'a', noFirst)).toBe(2);
     expect(typeaheadTarget(3, 0, 'z', text)).toBe(-1);
@@ -99,7 +94,6 @@ describe('typeaheadTarget', () => {
   });
 });
 
-/** The event slice `resolveMenuKey` reads. */
 function keyEvent(
   key: string,
   init: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; target?: Element | null } = {}
@@ -147,13 +141,10 @@ describe('resolveMenuKey', () => {
     expect(
       resolveMenuKey(keyEvent('ArrowLeft'), { ...vertical, closeToStart: true })
     ).toEqual({ kind: 'close-to-start' });
-    // The inline-end arrow is not this level's to handle
     expect(
       resolveMenuKey(keyEvent('ArrowRight'), { ...vertical, closeToStart: true })
     ).toBeNull();
-    // A root menu leaves both horizontal arrows inert
     expect(resolveMenuKey(keyEvent('ArrowLeft'), vertical)).toBeNull();
-    // Under RTL the inline-start arrow is ArrowRight
     expect(
       resolveMenuKey(keyEvent('ArrowRight'), {
         orientation: 'vertical',
@@ -168,8 +159,6 @@ describe('resolveMenuKey', () => {
       kind: 'typeahead',
       char: 'a',
     });
-    // Space on a plain item stays a typeahead character (no label
-    // starts with a space, so focus stays put)
     const plain = document.createElement('button');
     plain.setAttribute('role', 'menuitem');
     expect(resolveMenuKey(keyEvent(' ', { target: plain }), vertical)).toEqual({
@@ -204,7 +193,6 @@ type MenuHarnessProps = {
   dir?: 'ltr' | 'rtl';
 };
 
-/** A four-item menu: a disabled item, two plain items and a checkable one. */
 function KeyboardMenu({ onClose, onCloseToStart, orientation, dir }: MenuHarnessProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const onKeyDown = useMenuKeyboard({ menuRef, onClose, onCloseToStart, orientation });
@@ -232,8 +220,6 @@ function renderKeyboardMenu(props: Partial<MenuHarnessProps> = {}) {
   return { onClose, menu: screen.getByRole('menu') };
 }
 
-/** Dispatches a keydown; true when it went through uncancelled (the
- *  menu did not own the key). */
 function press(element: Element, key: string, init: { ctrlKey?: boolean } = {}) {
   return fireEvent.keyDown(element, { key, ...init });
 }
@@ -319,7 +305,6 @@ describe('useMenuKeyboard', () => {
   });
 
   it('skips disabled items in typeahead and stays put without a match', () => {
-    // 'Hidden' is disabled: not a candidate, so 'h' matches nothing
     renderKeyboardMenu();
     screen.getByText('Alpha').focus();
     fireEvent.keyDown(screen.getByText('Alpha'), { key: 'h' });
@@ -341,7 +326,6 @@ describe('useMenuKeyboard', () => {
     expect(press(beta, ' ')).toBe(true);
     expect(beta).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
-    // Space on a plain item is an (unmatched) typeahead character
     omega.focus();
     expect(press(omega, ' ')).toBe(false);
     expect(omega).toHaveFocus();
@@ -352,7 +336,6 @@ describe('useMenuKeyboard', () => {
     const alpha = screen.getByText('Alpha');
     alpha.focus();
     expect(press(alpha, 'Enter')).toBe(true);
-    // Unmodified this would type ahead to Omega; the modifier hands it back
     expect(press(alpha, 'o', { ctrlKey: true })).toBe(true);
     expect(alpha).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
@@ -360,7 +343,6 @@ describe('useMenuKeyboard', () => {
 });
 
 describe('moveFocusInAxis', () => {
-  /** A toolbar with a disabled leading button — the selector's default skip. */
   function renderStrip(dir?: 'ltr' | 'rtl') {
     const { container } = render(
       <div role="toolbar" dir={dir}>
@@ -375,7 +357,6 @@ describe('moveFocusInAxis', () => {
     return container.querySelector<HTMLElement>('[role="toolbar"]');
   }
 
-  /** Runs the traversal for `key` and reports whether it owned the key. */
   function walk(
     container: HTMLElement | null,
     key: string,
@@ -440,7 +421,6 @@ describe('moveFocusInAxis', () => {
 });
 
 describe('focusListEdge', () => {
-  /** A menu with a disabled first item, mirroring the DOM the menu keyboard layer walks. */
   function renderMenu() {
     const { container } = render(
       <div role="menu">

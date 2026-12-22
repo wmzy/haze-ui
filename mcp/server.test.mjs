@@ -256,7 +256,6 @@ describe('haze_search_docs', () => {
 
   it('finds kebab-family and prop-name matches', () => {
     expect(search('data-table')[0]).toMatchObject({ name: 'DataTable', score: 95 });
-    // 'variant' only exists as Button's prop name — proves prop-name indexing
     expect(search('variant')[0]).toMatchObject({ name: 'Button', score: 60 });
   });
 

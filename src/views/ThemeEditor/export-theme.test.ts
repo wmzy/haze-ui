@@ -4,14 +4,12 @@ import {TOKEN_REGISTRY} from '@/lib';
 
 import {exportThemeCss} from './export-theme';
 
-/** Small hand-written registry: deterministic fixture for exact-format work. */
 const FIXTURE: TokenDef[] = [
   {name: '--haze-color-primary', category: 'color', label: 'Primary', type: 'color', light: 'oklch(0.5 0.2 264)', dark: 'oklch(0.7 0.15 264)'},
   {name: '--haze-radius-md', category: 'radius', label: 'Radius MD', type: 'size', light: '6px', dark: '8px'},
   {name: '--haze-text-sm', category: 'typography', label: 'Text SM', type: 'size', light: '14px', dark: '14px'},
 ];
 
-/** Default (no edits) maps — empty records. */
 const NO_EDITS = {light: {}, dark: {}};
 
 describe('exportThemeCss', () => {
@@ -24,7 +22,6 @@ describe('exportThemeCss', () => {
     expect(css).toContain('--haze-color-primary: #8b5cf6;');
     expect(css).toContain('--haze-radius-md: 10px;');
     expect(css).not.toContain('--haze-text-sm');
-    // Default values never leak into a changed-only export.
     expect(css).not.toContain('oklch(0.5 0.2 264)');
     expect(css).not.toContain('8px');
   });
@@ -96,8 +93,6 @@ describe('exportThemeCss', () => {
     const body = css.slice(css.indexOf('{'), css.indexOf('}'));
     expect(body).toBe(`{\n  ${primary.name}: #8b5cf6;\n`);
 
-    // One block only, and the export declares tokens in registry order —
-    // a real-registry smoke check on top of the fixture tests.
     expect(css).toContain(':root {');
     expect(css).not.toContain('.dark {');
   });

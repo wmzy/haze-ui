@@ -36,10 +36,8 @@ import {
   wrapper,
 } from './time-picker-styles';
 
-/** Which listbox a keyboard event landed on. */
 type ColumnKind = 'hour' | 'minute' | 'second' | 'period';
 
-/** One selectable cell of a column listbox. */
 type ColumnItem = {
   key: string;
   label: string;
@@ -48,11 +46,6 @@ type ColumnItem = {
   choose: () => void;
 };
 
-/**
- * One enabled/disabled decision for a candidate cell. The predicate is
- * evaluated against the currently selected parts for the other fields
- * (see `disabledTime` on TimePickerProps).
- */
 type TimePredicate = (parts: TimeParts) => boolean;
 
 type TimePickerPanelProps = {
@@ -68,7 +61,6 @@ type TimePickerPanelProps = {
   disabledTime?: TimePredicate;
   placeholder?: string;
   className?: string;
-  /** Forwarded to the trigger `<input>` — focus bridges reach it. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
@@ -94,8 +86,6 @@ export default function TimePickerPanel({
 }: TimePickerPanelProps) {
   const strings = useStrings('timePicker');
   const inputRef = useRef<HTMLInputElement>(null);
-  // The consumer's ref rides the same trigger input the floating
-  // behavior anchors on.
   const setInputRef = useMergedRefs(inputRef, ref);
   const panelRef = useRef<HTMLDivElement>(null);
   const hourColumnRef = useRef<HTMLDivElement>(null);
@@ -116,8 +106,6 @@ export default function TimePickerPanel({
 
   const withSeconds = format === 'HH:mm:ss';
   const parsed = parseTimeValue(value);
-  // Empty value: the columns commit relative to midnight until the
-  // first pick (ArrowDown on the hour column lands on 01:00).
   const parts: TimeParts = parsed ?? { hour: 0, minute: 0, second: 0 };
   const hasValue = parsed !== null;
   const isPM = parts.hour >= 12;
@@ -134,7 +122,6 @@ export default function TimePickerPanel({
     [onChange, format]
   );
 
-  // Keyboard step targets: the next enabled grid value around the ring.
   const stepHour = useCallback(
     (step: number) =>
       stepValue(parts.hour, step, 23, (hour) =>
@@ -178,9 +165,6 @@ export default function TimePickerPanel({
     onOpenChange(false);
   }, [onChange, onOpenChange, format]);
 
-  // The hour-step commit both keyboard surfaces share: the trigger's
-  // arrow keys and the panel's hour column step the hour by ±hourStep
-  // over the enabled ring and commit the resulting parts.
   const commitHourStep = useCallback(
     (down: boolean) => {
       const next = stepHour(down ? hourStep : -hourStep);
@@ -193,13 +177,9 @@ export default function TimePickerPanel({
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (!e.currentTarget.disabled) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          // Trigger arrows adjust the hour by ±hourStep (the hour
-          // column's step), wrapping the 24-hour ring.
           e.preventDefault();
           commitHourStep(e.key === 'ArrowDown');
         } else if (e.key === 'Enter' || e.key === ' ') {
-          // A readonly input has no native activation — complete the
-          // textbox contract here (Space also must not scroll).
           e.preventDefault();
           floating.onTriggerClick();
         }
@@ -223,7 +203,6 @@ export default function TimePickerPanel({
         const next = stepSecond(down ? secondStep : -secondStep);
         if (next !== null) commitParts({ ...parts, second: next });
       } else {
-        // Period column: one option per direction — flip AM/PM.
         const next = from12Hour(to12Hour(parts.hour), !isPM);
         if (!isTimeDisabled({ ...parts, hour: next })) {
           commitParts({ ...parts, hour: next });
@@ -243,13 +222,8 @@ export default function TimePickerPanel({
     ]
   );
 
-  // Focus lands on the hour column when the panel becomes visible —
-  // gated on `shown` (a display:none panel would drop the focus call;
-  // see FloatingBehavior.shown).
   useFocusWhenShown(open && floating.shown, () => hourColumnRef.current);
 
-  // Center the selected option of every column in its highlight band —
-  // on open and after each commit while open.
   useEffect(() => {
     if (!floating.shown) return;
     for (const list of panelRef.current?.querySelectorAll<HTMLElement>(
@@ -315,8 +289,6 @@ export default function TimePickerPanel({
   const hourItems = (
     use12Hours ? hour12Values(hourStep) : stepValues(23, hourStep)
   ).map((columnValue) => {
-    // 12-hour columns display the clock value; commits and disabled
-    // decisions run in 24-hour space using the current period.
     const hour = use12Hours ? from12Hour(columnValue, isPM) : columnValue;
     const selected =
       hasValue &&
@@ -361,10 +333,6 @@ export default function TimePickerPanel({
 
   return (
     <div x-class={[wrapper, className]}>
-      {/* The shared readonly combobox trigger (utils/picker-trigger):
-          same DOM the local input rendered — pickerFieldInput skin,
-          floating wiring, the popup aria set. The trigger's keyboard
-          stepping rides `onKeyDown` through the rest spread. */}
       <PickerInputTrigger
         ref={setInputRef}
         behavior={floating}
@@ -382,8 +350,6 @@ export default function TimePickerPanel({
         placement="bottom"
         visualClass={panel}
         id={panelId}
-        // Escape closes through the floating engine; the handler only
-        // returns focus to the trigger for keyboard closure parity.
         onKeyDown={(e) => {
           if (e.key === 'Escape') inputRef.current?.focus();
         }}

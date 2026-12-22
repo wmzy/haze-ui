@@ -7,11 +7,6 @@ import userEvent from '@testing-library/user-event';
 
 import { useTextareaSuggest } from './use-textarea-suggest';
 
-/**
- * Minimal site wiring around the hook — the same shape PromptInput and
- * MentionsCore compose: a controlled textarea, panel-open state keyed on
- * the synced marker, and the shared keydown ahead of the site's own.
- */
 function SuggestField({
   enabled = true,
   triggers = ['@'],
@@ -107,10 +102,8 @@ describe('useTextareaSuggest', () => {
     await user.type(textarea, 'hi @');
     await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(screen.getByTestId('highlight')).toHaveTextContent('1');
-    // Clamped at the last row…
     await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(screen.getByTestId('highlight')).toHaveTextContent('2');
-    // …and at the first.
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
     expect(screen.getByTestId('highlight')).toHaveTextContent('0');
   });
@@ -161,7 +154,6 @@ describe('useTextareaSuggest', () => {
     await user.type(textarea, 'hi @');
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('committed')).toHaveTextContent('none');
-    // Not prevented — the newline lands.
     expect(textarea).toHaveValue('hi @\n');
   });
 
@@ -172,8 +164,6 @@ describe('useTextareaSuggest', () => {
     await user.type(textarea, 'hi @');
     await user.keyboard('{Escape}');
     expect(screen.getByTestId('escaped')).toHaveTextContent('true');
-    // The '@' keydown fell through before the panel opened; the Escape
-    // itself was consumed and never reached the site handler.
     expect(screen.getByTestId('fell-through')).toHaveTextContent('@');
   });
 
@@ -182,7 +172,6 @@ describe('useTextareaSuggest', () => {
     render(<SuggestField />);
     const textarea = screen.getByRole('textbox', { name: 'field' });
     await user.type(textarea, 'hi @bob ');
-    // Insertion flow: stage the post-insert offset, then commit new text.
     await user.click(screen.getByRole('button', { name: 'stage' }));
     await user.click(screen.getByRole('button', { name: 'commit-value' }));
     expect(textarea).toHaveFocus();

@@ -39,7 +39,6 @@ const OPTIONS: CascaderOption[] = [
   { label: '北京', value: 'bj' },
 ];
 
-/** Panel + one role=menu per visible column. */
 function menuCount() {
   return screen.getAllByRole('menu').length;
 }
@@ -168,30 +167,25 @@ describe('Cascader', () => {
     );
     const trigger = screen.getByRole('button', { name: 'Select region' });
 
-    // Opening puts focus on the first option.
     await user.click(trigger);
     expect(screen.getByRole('menuitem', { name: /浙江/ })).toHaveFocus();
 
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: /广东/ })).toHaveFocus();
 
-    // Drill into 广东 → focus lands on its first child.
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('menuitem', { name: /深圳/ })).toHaveFocus();
     expect(menuCount()).toBe(3);
 
-    // Collapse back → focus returns to the parent.
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('menuitem', { name: /广东/ })).toHaveFocus();
     expect(menuCount()).toBe(2);
 
-    // Home/End jump within the focused column.
     await user.keyboard('{End}');
     expect(screen.getByRole('menuitem', { name: '北京' })).toHaveFocus();
     await user.keyboard('{Home}');
     expect(screen.getByRole('menuitem', { name: /浙江/ })).toHaveFocus();
 
-    // Enter expands a parent; a second Enter on the child selects it.
     await user.keyboard('{Enter}');
     expect(menuCount()).toBe(3);
     expect(screen.getByRole('menuitem', { name: /杭州/ })).toHaveFocus();
@@ -234,7 +228,6 @@ describe('Cascader', () => {
     await user.hover(screen.getByRole('menuitem', { name: /杭州/ }));
     expect(menuCount()).toBe(4);
 
-    // Hovering a leaf at a shallower level collapses the deeper columns.
     await user.hover(screen.getByRole('menuitem', { name: '宁波' }));
     expect(menuCount()).toBe(3);
   });
@@ -285,9 +278,6 @@ describe('Cascader', () => {
   });
 
   describe('virtualization', () => {
-    // Row height of the virtualized path — ITEM_ROW_HEIGHT in
-    // Cascader.tsx (space-2 padding top+bottom + text-sm at
-    // leading-normal = 8 + 21 + 8).
     const ROW_HEIGHT = 37;
 
     function makeLeaves(count: number): CascaderOption[] {
@@ -297,7 +287,6 @@ describe('Cascader', () => {
       }));
     }
 
-    // 20 parent groups × 100 leaf children.
     function makeTree(): CascaderOption[] {
       return Array.from({ length: 20 }, (_, p) => ({
         label: `Group ${p}`,
@@ -315,8 +304,6 @@ describe('Cascader', () => {
       )!;
     }
 
-    // jsdom has no layout: scrollHeight reads 0, which clamps every
-    // programmatic scrollTop to 0. Give the scrollport a real range.
     function giveScrollRange(port: HTMLElement, rows: number) {
       Object.defineProperty(port, 'scrollHeight', {
         value: rows * ROW_HEIGHT,
@@ -333,10 +320,8 @@ describe('Cascader', () => {
       const items = screen.getAllByRole('menuitem');
       expect(items.length).toBeGreaterThan(0);
       expect(items.length).toBeLessThan(60);
-      // Windowed rows keep complete set semantics for the whole column.
       expect(items[0]).toHaveAttribute('aria-setsize', '1000');
       expect(items[0]).toHaveAttribute('aria-posinset', '1');
-      // The column caps at the plain path's 220px max-height.
       expect(columnPort(0).style.height).toBe('220px');
     });
 
@@ -358,23 +343,17 @@ describe('Cascader', () => {
       const port = columnPort(0);
       giveScrollRange(port, 1000);
       await user.click(screen.getByRole('button', { name: 'Select' }));
-      // Opening puts focus on the first option.
       expect(screen.getByRole('menuitem', { name: 'Leaf 0' })).toHaveFocus();
 
       await user.keyboard('{ArrowDown}'.repeat(15));
-      // Highlight reaches row 15. Rows leave the 220px viewport once
-      // top+37 > scrollTop+220: scrolling trips at row 5 (→185), row 10
-      // (→370) and row 15 (→555).
       expect(port.scrollTop).toBe(555);
       expect(screen.getByRole('menuitem', { name: 'Leaf 15' })).toHaveFocus();
 
       await user.keyboard('{End}');
-      // Row 999 aligns to the top, clamped to max scroll 37000 − 220.
       expect(port.scrollTop).toBe(36780);
       expect(screen.getByRole('menuitem', { name: 'Leaf 999' })).toHaveFocus();
 
       await user.keyboard('{Home}');
-      // Row 0 enters from above → 'end' alignment clamps to 0.
       expect(port.scrollTop).toBe(0);
       expect(screen.getByRole('menuitem', { name: 'Leaf 0' })).toHaveFocus();
     });
@@ -394,8 +373,6 @@ describe('Cascader', () => {
       await user.click(screen.getByRole('button', { name: 'Select' }));
       expect(screen.getByRole('menuitem', { name: /Group 0/ })).toHaveFocus();
 
-      // Drill: the child column mounts windowed (100 children) and
-      // focus follows into its first item.
       await user.keyboard('{ArrowRight}');
       expect(menuCount()).toBe(3);
       expect(screen.getByRole('menuitem', { name: 'Child 0-0' })).toHaveFocus();
@@ -405,12 +382,10 @@ describe('Cascader', () => {
       await user.keyboard('{ArrowDown}'.repeat(3));
       expect(screen.getByRole('menuitem', { name: 'Child 0-3' })).toHaveFocus();
 
-      // Back collapses the child column; focus returns to the parent.
       await user.keyboard('{ArrowLeft}');
       expect(menuCount()).toBe(2);
       expect(screen.getByRole('menuitem', { name: /Group 0/ })).toHaveFocus();
 
-      // Re-drill and commit.
       await user.keyboard('{ArrowRight}' + '{ArrowDown}'.repeat(3) + '{Enter}');
       expect(onChange).toHaveBeenCalledWith(['group-0', 'child-0-3']);
       expect(
@@ -433,8 +408,6 @@ describe('Cascader', () => {
       await user.click(
         screen.getByRole('button', { name: /Leaf 500/ })
       );
-      // The deepest selected row is scrolled into the window and
-      // focused (500 × 37).
       expect(port.scrollTop).toBe(18500);
       expect(screen.getByRole('menuitem', { name: 'Leaf 500' })).toHaveFocus();
     });
@@ -456,7 +429,6 @@ describe('Cascader', () => {
 });
 
 describe('Cascader remote search', () => {
-  // A pruned tree a "server" might rebuild for the query 南山.
   const NANSHAN_MATCHES: CascaderOption[] = [
     {
       label: '广东',
@@ -484,8 +456,6 @@ describe('Cascader remote search', () => {
     const trigger = screen.getByRole('button', { name: 'Select region' });
 
     await user.click(trigger);
-    // The panel gains a search input that takes focus on open; the
-    // columns render the consumer's tree untouched — no local filter.
     const search = screen.getByRole('textbox', { name: 'Search options' });
     expect(search).toHaveFocus();
     expect(menuCount()).toBe(2);
@@ -494,8 +464,6 @@ describe('Cascader remote search', () => {
     expect(onSearch).toHaveBeenLastCalledWith('南山');
     expect(screen.getByRole('menuitem', { name: /浙江/ })).toBeInTheDocument();
 
-    // The consumer rebuilds options; the panel simply renders the new
-    // tree, and committing inside it reports the rebuilt path.
     rerender(<Cascader options={NANSHAN_MATCHES} {...props} />);
     expect(screen.getByRole('menuitem', { name: /广东/ })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /浙江/ })).not.toBeInTheDocument();
@@ -504,8 +472,6 @@ describe('Cascader remote search', () => {
     await user.click(screen.getByRole('menuitem', { name: /深圳/ }));
     await user.click(screen.getByRole('menuitem', { name: '南山区' }));
     expect(onChange).toHaveBeenCalledWith(['gd', 'sz', 'nanshan']);
-    // The leaf commit closes the panel — the query reset back to the
-    // empty string is reported so the consumer restores the full tree.
     expect(onSearch).toHaveBeenLastCalledWith('');
   });
 
@@ -522,9 +488,6 @@ describe('Cascader remote search', () => {
     );
     const trigger = screen.getByRole('button', { name: 'Select region' });
     await user.click(trigger);
-    // Loading owns the column area: spinner, no stale columns, and the
-    // trigger's aria-controls still resolves (the columns wrapper keeps
-    // its id through the pending state).
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -532,7 +495,6 @@ describe('Cascader remote search', () => {
       document.getElementById(trigger.getAttribute('aria-controls')!)
     ).toBeInTheDocument();
 
-    // The server returns nothing: the no-match block replaces columns.
     rerender(
       <Cascader options={[]} onSearch={onSearch} placeholder='Select region' />
     );
@@ -548,8 +510,6 @@ describe('Cascader remote search', () => {
     await user.click(screen.getByRole('button', { name: 'Select region' }));
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    // The panel drops its menu role while loading — a menu whose only
-    // child is the spinner block would be an aria violation.
     expect(document.querySelector('[aria-busy="true"]')).not.toHaveAttribute(
       'role',
       'menu'
@@ -560,8 +520,6 @@ describe('Cascader remote search', () => {
     const user = userEvent.setup();
     render(<Cascader options={OPTIONS} placeholder='Select region' />);
     await user.click(screen.getByRole('button', { name: 'Select region' }));
-    // No search input — the panel stays the plain column strip with
-    // initial focus on the first option, exactly as before.
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(menuCount()).toBe(2);
     expect(screen.getByRole('menuitem', { name: /浙江/ })).toHaveFocus();
@@ -581,7 +539,6 @@ describe('Cascader remote search', () => {
     await user.click(trigger);
     const search = screen.getByRole('textbox', { name: 'Search options' });
     await user.type(search, '南山');
-    // Scan both the pending shell and the rebuilt results.
     rerender(
       <Cascader
         options={NANSHAN_MATCHES}

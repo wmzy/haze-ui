@@ -2,11 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useFullscreen } from './useFullscreen';
 
-/**
- * jsdom ships no Fullscreen API: install `fullscreenElement` as a gettable
- * property and put request/exit on the elements under test, mirroring the
- * real event contract (fullscreenchange fires on document).
- */
 let fullscreenElement: Element | null = null;
 
 type FullscreenDocument = Document & {
@@ -81,7 +76,6 @@ describe('useFullscreen', () => {
     ref.current = box;
     const request = installFullscreen(box);
 
-    // some *other* element goes fullscreen — the hook must stay false
     const other = document.createElement('video');
     document.body.appendChild(other);
     installFullscreen(other);
@@ -111,7 +105,6 @@ describe('useFullscreen', () => {
     act(() => {
       result.current[2].exit();
     });
-    // someone else is fullscreen — our exit must not tear it down
     expect(exit).not.toHaveBeenCalled();
     expect(result.current[0]).toBe(false);
   });
@@ -135,7 +128,6 @@ describe('useFullscreen', () => {
   });
 
   it('degrades to a no-op without the Fullscreen API', () => {
-    // jsdom default: no requestFullscreen, no fullscreenElement, no events
     const { result } = renderHook(() => useFullscreen());
     expect(result.current[0]).toBe(false);
     expect(() => result.current[2].enter()).not.toThrow();

@@ -2,7 +2,6 @@ import { DateTimePicker } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── DateTimePicker ───────────────────────────────────────────
 export default function DateTimePickerDemo() {
   return (
     <DemoPage

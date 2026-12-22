@@ -20,10 +20,6 @@ const details = css`
   overflow: hidden;
 `;
 
-/* Only the box inset differs from the shared content typography: the
-   Disclosure is a standalone card, so its body carries the divider and
-   its own block padding (AccordionItem's borderless variant pads
-   differently). */
 const contentInset = css`
   padding: var(--haze-space-3) var(--haze-space-4);
   border-top: 1px solid var(--haze-color-border);
@@ -43,13 +39,6 @@ export default function Disclosure({
     if (ref.current) ref.current.open = open;
   }, [open]);
 
-  // Every activation path funnels through one click handler — pointer
-  // clicks, and Enter/Space (browsers synthesize a click for those on a
-  // focused summary), same convergence as AccordionItem. preventDefault
-  // cancels the browser's own open-attribute flip BEFORE it happens, so
-  // the attribute only ever mirrors React state — without this, a native
-  // flip never writes back and every later controlled update no-ops
-  // against a stale value.
   const handleActivate = (event: ReactMouseEvent<HTMLElement>) => {
     event.preventDefault();
     setOpen((prev) => !prev);

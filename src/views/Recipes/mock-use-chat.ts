@@ -7,15 +7,10 @@ import type {
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Network-free `useChat` stand-in for the recipe demo: same return shape
-// (messages / status / error / sendMessage / append / stop), timer-driven.
-// The demo renders it through the very adapter a real `@ai-sdk/react`
-// `useChat` would use — the doc code and the running code are one.
 
 let seq = 0;
 const uid = (prefix: string): string => `${prefix}-${++seq}`;
 
-/** Matches StreamingText's default reveal cadence (ms per char). */
 const REVEAL_MS_PER_CHAR = 20;
 
 const WELCOME: UIMessageLike = {
@@ -53,8 +48,6 @@ const CSS_TOOL_OUTPUT = {
   loadingModes: 2,
 } as const;
 
-// Agentic script fixtures — the part shapes the adapter maps onto
-// Plan / Queue / InlineCitation, played by the CSS walkthrough below.
 
 const CSS_PLAN_STEPS = [
   { id: 'plan-find-docs', label: 'Locate the CSS docs' },
@@ -65,7 +58,6 @@ const CSS_PLAN_STEPS = [
 type PlanPhase = 'draft' | 'active' | 'done';
 type PlanStepStatus = 'pending' | 'in_progress' | 'completed';
 
-/** `data-plan` payload in the ag-ui plan shape — steps own their status. */
 const planData = (state: PlanPhase, statuses: PlanStepStatus[]) => ({
   state,
   steps: CSS_PLAN_STEPS.map((step, i) => ({ ...step, status: statuses[i] ?? 'pending' })),
@@ -76,7 +68,6 @@ const planPart = (state: PlanPhase, statuses: PlanStepStatus[]): UIPartLike => (
   data: planData(state, statuses),
 });
 
-/** `data-queue` payload — an outbox the run is delivering. */
 const queueData = (
   emit: 'sending' | 'failed',
   cdn: 'sending' | 'queued'
@@ -100,7 +91,6 @@ const queuePart = (emit: 'sending' | 'failed', cdn: 'sending' | 'queued'): UIPar
 const asParts = (value: unknown): UIPartLike[] =>
   Array.isArray(value) ? (value as UIPartLike[]) : [];
 
-/** Immutable part-list operations the script below schedules. */
 type Patch = (parts: UIPartLike[]) => UIPartLike[];
 const pushPart = (part: UIPartLike): Patch => (parts) => [...parts, part];
 const patchPart =
@@ -108,14 +98,6 @@ const patchPart =
   (parts) =>
     parts.map((p, i) => (i === index ? { ...p, ...patch } : p));
 
-/**
- * A `useChat`-shaped mock: `sendMessage` appends the user turn, plays a
- * short scripted assistant reply (reasoning → plan → tool → text →
- * sources → queue, on the CSS walkthrough) with `status` walking
- * `submitted → streaming → ready`, and `stop` finalizes the run the way
- * the SDK does — open parts flip to `done`. Ask for an "error" to see
- * the failure path.
- */
 export function useMockChat(): UseChatLike {
   const [messages, setMessages] = useState<UIMessageLike[]>([WELCOME]);
   const [status, setStatus] = useState<ChatStatusLike>('ready');
@@ -155,8 +137,6 @@ export function useMockChat(): UseChatLike {
         );
       };
 
-      // The assistant message exists before its first part lands — that
-      // gap is exactly what the adapter's waiting-dots branch renders.
       setMessages((prev) => [...prev, { id: assistantId, role: 'assistant', parts: [] }]);
       setStatus('streaming');
 
@@ -172,9 +152,8 @@ export function useMockChat(): UseChatLike {
 
       const answer = isCss ? CSS_ANSWER : GENERIC_ANSWER(question);
       const reasoning = isCss ? CSS_REASONING : GENERIC_REASONING(question);
-      let nextIndex = 0; // parts are addressed by index — every push claims one
+      let nextIndex = 0;
       let atMs = 0;
-      /** Schedule a push and return the index the part will land at. */
       const push = (ms: number, part: UIPartLike): number => {
         const index = nextIndex;
         nextIndex += 1;
@@ -190,12 +169,10 @@ export function useMockChat(): UseChatLike {
       atMs += 900;
       at(atMs, patchPart(reasoningIndex, {
         state: 'done',
-        // ai-sdk v5 shape: thinking time lands in providerMetadata (ms).
         providerMetadata: { anthropic: { duration: 1240 } },
       }));
 
       if (isCss) {
-        // Plan: drafted, then executed step by step alongside the tool.
         atMs += 100;
         const planIndex = push(atMs, planPart('draft', ['pending', 'pending', 'pending']));
         atMs += 200;
@@ -226,13 +203,10 @@ export function useMockChat(): UseChatLike {
         atMs += 200;
       }
 
-      // Text arrives whole and streams via its `state` — the shape the
-      // adapter maps to StreamingText's one-shot typewriter reveal.
       const textIndex = push(atMs, { type: 'text', text: answer, state: 'streaming' });
       const revealEnd = atMs + answer.length * REVEAL_MS_PER_CHAR + 500;
       at(revealEnd, patchPart(textIndex, { state: 'done' }));
       if (isCss) {
-        // Two sources → the numbered citation strip.
         push(revealEnd + 60, {
           type: 'source',
           source: {
@@ -253,7 +227,6 @@ export function useMockChat(): UseChatLike {
               'Groups the per-module CSS output into per-component css/ subpaths plus the aggregate stylesheet.',
           },
         });
-        // Delivery queue — the first item fails, the second stays queued.
         const queueIndex = push(revealEnd + 180, queuePart('sending', 'queued'));
         at(revealEnd + 980, patchPart(queueIndex, { data: queueData('failed', 'queued') }));
         timers.current.push(setTimeout(() => setStatus('ready'), revealEnd + 1080));
@@ -288,7 +261,6 @@ export function useMockChat(): UseChatLike {
   const stop = useCallback(() => {
     clearTimers();
     if (statusRef.current !== 'streaming' && statusRef.current !== 'submitted') return;
-    // Finalize like the SDK does on abort: open parts close, run ends.
     setMessages((prev) =>
       prev.map((m) => ({
         ...m,

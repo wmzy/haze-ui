@@ -24,9 +24,6 @@ import {
   PropsSection,
 } from './shared';
 
-/** Simulated transport for the upload demos: reports progress every
- * 300ms and settles at 100% — files whose name contains "fail" take
- * the error path so retry is demoable. Honors the abort signal. */
 const simulateRequest: UploadRequest = (file, { onProgress, signal }) =>
   new Promise((resolve, reject) => {
     let percent = 0;
@@ -54,7 +51,6 @@ const statusText: Record<UploadStatus, string> = {
   error: 'failed',
 };
 
-// ─── Upload ─────────────────────────────────────────────────────
 export default function UploadDemo() {
   const [files, setFiles] = useState<File[]>([]);
   const [gateMsg, setGateMsg] = useState('');
@@ -63,8 +59,6 @@ export default function UploadDemo() {
   const [autoStatus, setAutoStatus] = useState('');
   const uploadRef = useRef<UploadHandle>(null);
 
-  // Server file echo: an offline-safe inline SVG data URL stands in for
-  // the remote thumbnail a real backend would serve.
   const echoThumb = (label: string, bg: string) => {
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='${bg}'/><text x='48' y='52' font-size='15' text-anchor='middle' fill='white' font-family='sans-serif'>${label}</text></svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -76,9 +70,6 @@ export default function UploadDemo() {
   ];
   const [echoValue, , echoCtrl] = useControl(undefined, initialEcho);
 
-  // onPreview lightbox: echo entries carry a url, so they open the
-  // ImagePreview directly (picked Files have no url yet — a real app
-  // could mint one with URL.createObjectURL).
   const [previewSrc, setPreviewSrc] = useState('');
   const [, , previewOpenCtrl] = useControl(undefined, false);
   const [, setPreviewOpen] = useControl(previewOpenCtrl);
@@ -88,9 +79,6 @@ export default function UploadDemo() {
     setPreviewOpen(true);
   };
 
-  // Sync gate: return false to refuse a file outright. Async gates work
-  // too — return a Promise<boolean> and the UI stays responsive until
-  // the whole batch resolves.
   const sizeGate = (file: File) => {
     const ok = file.size <= 512 * 1024;
     setGateMsg(

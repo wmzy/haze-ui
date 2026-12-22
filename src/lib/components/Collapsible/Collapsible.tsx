@@ -9,20 +9,9 @@ import { Presence } from '../../utils/presence';
 
 import { contentInner, contentOuter } from './collapsible-styles';
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape): keys map to the
- * compound structure, consumer classes appended at the end of each
- * part's class list (able to override component defaults). The record
- * is declared once on the `<Collapsible>` root and reaches every
- * sub-component through context; per-part `className` props stay
- * available for one-off tweaks and still land after the slot class.
- */
 type CollapsibleClassNames = {
-  /** The wrapper `<div>` `<Collapsible>` renders. */
   root?: string;
-  /** The `<CollapsibleTrigger>` `<button>`. */
   trigger?: string;
-  /** The `<CollapsibleContent>` outer `<div>` (the animated grid row). */
   content?: string;
 };
 
@@ -40,15 +29,9 @@ function useCollapsibleContext() {
   return ctx;
 }
 
-// Collapsible
 type CollapsibleProps = {
   open?: ControlOrValue<boolean>;
   defaultOpen?: boolean;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape): declared once
-   * here and distributed to every sub-component via context — see
-   * {@link CollapsibleClassNames}. Omitting it changes nothing.
-   */
   classNames?: CollapsibleClassNames;
   children: ReactNode;
   className?: string;
@@ -77,7 +60,6 @@ export function Collapsible({
   );
 }
 
-// CollapsibleTrigger
 type CollapsibleTriggerProps = {
   children: ReactNode;
   className?: string;
@@ -102,7 +84,6 @@ export function CollapsibleTrigger({ children, className }: CollapsibleTriggerPr
   );
 }
 
-// CollapsibleContent
 type CollapsibleContentProps = {
   children: ReactNode;
   className?: string;

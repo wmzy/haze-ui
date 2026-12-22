@@ -75,7 +75,6 @@ function ControlledDemo() {
   );
 }
 
-// ─── Popconfirm ────────────────────────────────────────────────
 export default function PopconfirmDemo() {
   return (
     <DemoPage

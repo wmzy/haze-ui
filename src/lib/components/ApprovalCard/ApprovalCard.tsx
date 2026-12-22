@@ -53,8 +53,6 @@ const actions = css`
   border-top: 1px solid var(--haze-color-border);
 `;
 
-/** Local delta over Button's md skin: both actions stretch to share the
- * row's width equally (Button owns the rest of the chrome). */
 const actionBtn = css`
   flex: 1;
 `;

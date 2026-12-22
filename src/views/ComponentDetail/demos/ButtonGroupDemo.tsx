@@ -7,7 +7,6 @@ import { fieldRow } from '../styles';
 
 import { DemoPage, DemoSection } from './shared';
 
-// ─── ButtonGroup ───────────────────────────────────────────────
 export default function ButtonGroupDemo() {
   return (
     <DemoPage

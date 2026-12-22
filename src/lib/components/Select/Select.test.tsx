@@ -105,11 +105,7 @@ describe('Select', () => {
         <option value="banana">Banana</option>
       </Select>
     );
-    // Native <select> renders no extra DOM when open, so the "open" state
-    // is exercised by making a selection before scanning.
     await user.selectOptions(screen.getByRole('combobox'), 'banana');
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -295,7 +291,6 @@ describe('Select multiple', () => {
     await user.click(screen.getByRole('option', { name: 'Banana' }));
     expect(screen.getByTestId('value')).toHaveTextContent('apple,banana');
 
-    // Chip removal goes through the same control channel.
     await user.click(within(screen.getByRole('combobox')).getAllByText('×')[0]!);
     expect(screen.getByTestId('value')).toHaveTextContent('banana');
   });
@@ -333,8 +328,6 @@ describe('Select multiple', () => {
     const trigger = screen.getByRole('combobox');
     trigger.focus();
 
-    // Arrows are the keyboard open path; the first ArrowDown highlights
-    // the first option.
     await user.keyboard('{ArrowDown}');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute(
@@ -342,8 +335,6 @@ describe('Select multiple', () => {
       screen.getByRole('option', { name: 'Apple' }).id
     );
 
-    // Enter toggles the highlighted option without collapsing the panel
-    // (the button's native activation is suppressed).
     await user.keyboard('{Enter}');
     expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute(
       'aria-selected',
@@ -385,7 +376,6 @@ describe('Select multiple', () => {
     trigger.focus();
     await user.keyboard('{ArrowUp}');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // Clamped at the first option — no -1 highlight.
     expect(trigger).toHaveAttribute(
       'aria-activedescendant',
       screen.getByRole('option', { name: 'Apple' }).id
@@ -440,9 +430,6 @@ describe('Select multiple', () => {
     );
     const trigger = screen.getByRole('combobox');
     await user.click(trigger);
-    // Highlight an option before scanning — the activedescendant state
-    // on the combobox trigger must itself be axe-clean (the old plain
-    // button role tripped aria-allowed-attr here).
     trigger.focus();
     await user.keyboard('{ArrowDown}');
     expect(trigger).toHaveAttribute('aria-activedescendant');
@@ -472,9 +459,6 @@ describe('SelectCore multiple', () => {
 });
 
 describe('Select multiple virtualization', () => {
-  // Row height of the virtualized path — OPTION_ROW_HEIGHT in
-  // SelectFloating.tsx (space-1 padding top+bottom + the taller of the
-  // text-sm line box at leading-normal and the 1.125rem checkbox).
   const ROW_HEIGHT = 29;
 
   function makeOptions(count: number) {
@@ -485,8 +469,6 @@ describe('Select multiple virtualization', () => {
     ));
   }
 
-  // jsdom has no layout: scrollHeight reads 0, which clamps every
-  // programmatic scrollTop to 0. Give the scrollport a real range.
   function giveScrollRange(port: HTMLElement, rows: number) {
     Object.defineProperty(port, 'scrollHeight', {
       value: rows * ROW_HEIGHT,
@@ -505,7 +487,6 @@ describe('Select multiple virtualization', () => {
     const mounted = screen.getAllByRole('option');
     expect(mounted.length).toBeGreaterThan(0);
     expect(mounted.length).toBeLessThan(60);
-    // Windowed rows keep complete set semantics for the whole list.
     expect(mounted[0]).toHaveAttribute('aria-setsize', '1000');
     expect(mounted[0]).toHaveAttribute('aria-posinset', '1');
   });
@@ -535,9 +516,6 @@ describe('Select multiple virtualization', () => {
     giveScrollRange(port, 1000);
 
     await user.keyboard('{ArrowDown}'.repeat(15));
-    // Highlight lands on row 14 (the first press reaches row 0). Rows
-    // leave the 200px viewport once top+29 > scrollTop+200: scrolling
-    // trips at row 6 (→174) and row 12 (→348); row 14 stays visible.
     expect(port.scrollTop).toBe(348);
     const highlighted = screen.getByRole('option', { name: 'Option 14' });
     expect(trigger).toHaveAttribute('aria-activedescendant', highlighted.id);
@@ -556,7 +534,6 @@ describe('Select multiple virtualization', () => {
     giveScrollRange(port, 1000);
 
     await user.keyboard('{End}');
-    // Row 999 aligns to the top, clamped to max scroll 29000 − 200.
     expect(port.scrollTop).toBe(28800);
     expect(trigger).toHaveAttribute(
       'aria-activedescendant',
@@ -564,7 +541,6 @@ describe('Select multiple virtualization', () => {
     );
 
     await user.keyboard('{Home}');
-    // Row 0 enters from above → 'end' alignment clamps to 0.
     expect(port.scrollTop).toBe(0);
     expect(trigger).toHaveAttribute(
       'aria-activedescendant',
@@ -608,8 +584,6 @@ describe('Select multiple virtualization', () => {
       </Select>
     );
     await user.click(screen.getByRole('combobox'));
-    // Exactly the rows intersecting the 200px viewport: rows 0–6 (row 7
-    // starts at 203, past the bottom edge).
     expect(screen.getAllByRole('option')).toHaveLength(7);
   });
 
@@ -621,10 +595,6 @@ describe('Select multiple virtualization', () => {
         {makeOptions(1000)}
       </Select>
     );
-    // Open + keyboard-highlight before scanning: the trigger carries
-    // role="combobox" (APG select-only combobox), so
-    // aria-activedescendant/aria-expanded/aria-controls are all legal
-    // there — the highlight state must stay axe-clean too.
     const trigger = screen.getByRole('combobox');
     await user.click(trigger);
     trigger.focus();
@@ -678,8 +648,6 @@ describe('Select searchable', () => {
     const trigger = screen.getByRole('combobox');
     await user.click(trigger);
     const search = screen.getByRole('textbox', { name: 'Search options' });
-    // The panel's search input takes focus on open, so typing filters
-    // straight away.
     expect(search).toHaveFocus();
     expect(screen.getAllByRole('option')).toHaveLength(3);
 
@@ -687,13 +655,10 @@ describe('Select searchable', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
 
-    // Clicking the match commits it too: panel closes, label shows.
     await user.click(screen.getByRole('option', { name: 'Banana' }));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(within(trigger).getByText('Banana')).toBeInTheDocument();
 
-    // A fresh open starts with a clean query — the just-picked value
-    // stays visible.
     await user.click(trigger);
     expect(screen.getAllByRole('option')).toHaveLength(3);
 
@@ -716,8 +681,6 @@ describe('Select searchable', () => {
     await user.keyboard('{ArrowDown}');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('ban');
-    // Typing auto-highlights the first match — the trigger (and the
-    // focused search input) mirror it through aria-activedescendant.
     const banana = screen.getByRole('option', { name: 'Banana' });
     expect(trigger).toHaveAttribute('aria-activedescendant', banana.id);
 
@@ -809,7 +772,6 @@ describe('Select clearable', () => {
     const clear = within(trigger).getByTitle('Clear');
     await user.click(clear);
     expect(onValuesChange).toHaveBeenCalledWith('');
-    // Clearing must not flip the panel either way.
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
     expect(within(trigger).getByText('Select…')).toBeInTheDocument();
@@ -858,7 +820,6 @@ describe('Select clearable', () => {
     expect(select).toHaveFocus();
     expect(screen.queryByTitle('Clear')).not.toBeInTheDocument();
 
-    // Selection keeps working through the untouched native element.
     await user.selectOptions(select, 'banana');
     expect(onValuesChange).toHaveBeenCalledWith('banana');
     expect(select).toHaveValue('banana');
@@ -930,7 +891,6 @@ describe('Select groups', () => {
       'aria-activedescendant',
       screen.getByRole('option', { name: 'Orange' }).id
     );
-    // End jumps across the group boundary into the last option.
     await user.keyboard('{End}');
     expect(trigger).toHaveAttribute(
       'aria-activedescendant',
@@ -941,7 +901,6 @@ describe('Select groups', () => {
       'Citrus',
       'Berries',
     ]);
-    // Set semantics stay flat across the whole visible list.
     expect(screen.getAllByRole('option')[0]).toHaveAttribute(
       'aria-setsize',
       '4'
@@ -970,20 +929,10 @@ describe('Select groups', () => {
   });
 
   it('renders the group headers inside the virtualized list', async () => {
-    // jsdom 30 has no ResizeObserver and VirtualList's sticky group
-    // headers observe their boxes — stub the same silent observer its
-    // own test file uses (fixed-height rows render from the itemHeight
-    // math either way; only header measurement stays unmeasured).
     class SilentResizeObserver {
-      observe() {
-        /* silent by design */
-      }
-      unobserve() {
-        /* silent by design */
-      }
-      disconnect() {
-        /* silent by design */
-      }
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
     }
     vi.stubGlobal('ResizeObserver', SilentResizeObserver);
     const user = userEvent.setup();
@@ -1129,7 +1078,6 @@ describe('Select loading', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
     expect(screen.queryByText('No matches')).not.toBeInTheDocument();
-    // Arrow keys stay inert over the empty visible list.
     await user.keyboard('{ArrowDown}');
     expect(trigger).not.toHaveAttribute('aria-activedescendant');
   });
@@ -1163,13 +1111,9 @@ describe('Select remote search', () => {
     const search = screen.getByRole('textbox', { name: 'Search options' });
     await user.type(search, 'ban');
     expect(onSearch).toHaveBeenLastCalledWith('ban');
-    // No local filtering: non-matching options stay visible — the
-    // consumer's options are the whole truth until they refetch.
     expect(screen.getAllByRole('option')).toHaveLength(3);
     expect(screen.getByRole('option', { name: 'Apple' })).toBeInTheDocument();
 
-    // Clearing reports the empty query so the consumer can restore
-    // the full list.
     await user.clear(search);
     expect(onSearch).toHaveBeenLastCalledWith('');
   });
@@ -1204,15 +1148,11 @@ describe('Select remote search', () => {
     const search = screen.getByRole('textbox', { name: 'Search options' });
     await user.type(search, 'kiwi');
     expect(onSearch).toHaveBeenLastCalledWith('kiwi');
-    // Loading owns the options area: spinner, no stale filtering, no
-    // no-match lie — even though nothing matches the query locally.
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
     expect(screen.queryByText('No matches')).not.toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
 
-    // The fetch lands: loading clears and the consumer's options
-    // render exactly as received — still unfiltered.
     rerender(
       <Select searchable onSearch={onSearch} aria-label="fruit">
         {remoteFruits}
@@ -1300,9 +1240,6 @@ describe('Select ref forwarding', () => {
 describe('Select generics', () => {
   type Fruit = 'apple' | 'banana' | 'cherry';
 
-  // An array, not a fragment: option extraction walks Children.toArray
-  // output, which does not recurse into fragments (same shape as the
-  // FRUITS fixture above).
   const UNION_FRUITS = [
     <Option key="apple" value="apple">Apple</Option>,
     <Option key="banana" value="banana">Banana</Option>,
@@ -1347,15 +1284,12 @@ describe('Select generics', () => {
     render(
       <Select<Fruit>
         // @ts-expect-error — 'kiwi' is not assignable to the
-        // 'apple' | 'banana' | 'cherry' value union
         value="kiwi"
         aria-label="fruit"
       >
         {UNION_FRUITS}
       </Select>
     );
-    // Runtime mirrors the type: the stray value matches no option, so
-    // the select stays on its (empty) value.
     expect(screen.getAllByRole('option')).toHaveLength(3);
   });
 
@@ -1374,8 +1308,6 @@ describe('Select generics', () => {
       </Select>
     );
     await user.selectOptions(screen.getByRole('combobox'), '2024');
-    // The DOM reports '2024'; the callback receives the raw 2024 —
-    // strict equality separates the two.
     expect(onValuesChange).toHaveBeenCalledWith(2024);
     expect(screen.getByRole('combobox')).toHaveValue('2024');
   });
@@ -1468,7 +1400,6 @@ describe('Select native form participation', () => {
       </form>
     );
     expect(new FormData(container.querySelector('form')!).get('fruit')).toBe('apple');
-    // a <button>'s own name would be submitter-scoped — must stay off the trigger
     expect(screen.getByRole('combobox')).not.toHaveAttribute('name');
   });
 
@@ -1493,8 +1424,6 @@ describe('Select native form participation', () => {
 });
 
 describe('Select tags', () => {
-  // The chip box around the inline input (the input owns the combobox
-  // role; the chips are its siblings inside the box).
   const triggerBoxOf = (input: HTMLElement) =>
     input.closest<HTMLElement>("[data-slot='trigger']")!;
 
@@ -1509,11 +1438,8 @@ describe('Select tags', () => {
     expect(input).toHaveAttribute('aria-haspopup', 'listbox');
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveAttribute('aria-autocomplete', 'list');
-    // The chip backfills into the trigger box around the input.
     const box = triggerBoxOf(input);
     expect(within(box).getByText('Apple')).toBeInTheDocument();
-    // No placeholder while a selection exists — the field is for the
-    // next tag.
     expect(input).toHaveAttribute('placeholder', '');
   });
 
@@ -1522,8 +1448,6 @@ describe('Select tags', () => {
     render(<Select tags aria-label="fruit">{FRUITS}</Select>);
     const input = screen.getByRole('combobox');
     expect(input).toHaveAttribute('placeholder', 'Select…');
-    // jsdom's raw .focus() fires no focus events, so the synthetic one
-    // stands in for the browser's focus → open path.
     fireEvent.focus(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('option')).toHaveLength(3);
@@ -1545,14 +1469,11 @@ describe('Select tags', () => {
     await user.type(input, 'kiwi');
     const create = screen.getByRole('option', { name: 'Create "kiwi"' });
     expect(screen.getAllByRole('option')).toHaveLength(1);
-    // The create row is auto-highlighted — Enter commits without an
-    // arrow press.
     expect(input).toHaveAttribute('aria-activedescendant', create.id);
     await user.keyboard('{Enter}');
     expect(onValuesChange).toHaveBeenCalledWith(['kiwi']);
     const box = triggerBoxOf(input);
     expect(within(box).getByText('kiwi')).toBeInTheDocument();
-    // The query is spent; the panel stays open for the next tag.
     expect(input).toHaveValue('');
     expect(input).toHaveAttribute('aria-expanded', 'true');
   });
@@ -1632,7 +1553,6 @@ describe('Select tags', () => {
     expect(input).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{Escape}');
     expect(input).toHaveAttribute('aria-expanded', 'false');
-    // Tags keeps focus in the field after close — typing can resume.
     expect(input).toHaveFocus();
   });
 
@@ -1643,14 +1563,10 @@ describe('Select tags', () => {
     const box = triggerBoxOf(input);
     await user.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
-    // Escape closes with focus staying in the field — no fresh focus
-    // event exists to reopen on, so the input's own click must.
     await user.keyboard('{Escape}');
     expect(input).toHaveAttribute('aria-expanded', 'false');
     await user.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
-    // Inside clicks never toggle the panel closed (the field is for
-    // typing) — closing belongs to Escape and outside pointers.
     await user.click(box);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     fireEvent.pointerDown(document.body);
@@ -1693,15 +1609,12 @@ describe('Select maxCount', () => {
     const cherry = screen.getByRole('option', { name: 'Cherry' });
     expect(cherry).toHaveAttribute('aria-disabled', 'true');
     expect(cherry).toHaveAttribute('data-disabled', 'true');
-    // The click is rejected — no third call, no chip.
     await user.click(cherry);
     expect(onValuesChange).toHaveBeenCalledTimes(2);
     expect(within(trigger).queryByText('Cherry')).not.toBeInTheDocument();
 
-    // Selected options stay removable at the cap…
     await user.click(screen.getByRole('option', { name: 'Apple' }));
     expect(onValuesChange).toHaveBeenLastCalledWith(['banana']);
-    // …which unlocks the locked option again.
     expect(cherry).not.toHaveAttribute('aria-disabled');
     await user.click(cherry);
     expect(onValuesChange).toHaveBeenLastCalledWith(['banana', 'cherry']);
@@ -1719,9 +1632,7 @@ describe('Select maxCount', () => {
     trigger.focus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-disabled', 'true');
-    // Highlight may traverse the locked row…
     await user.keyboard('{ArrowDown}');
-    // …but Enter on it commits nothing.
     await user.keyboard('{Enter}');
     expect(onValuesChange).not.toHaveBeenCalled();
     expect(within(trigger).queryByText('Banana')).not.toBeInTheDocument();
@@ -1742,7 +1653,6 @@ describe('Select maxCount', () => {
     await user.keyboard('{Enter}');
     expect(onValuesChange).toHaveBeenCalledWith(['kiwi']);
 
-    // At the cap, a fresh unmatched query offers no creation.
     await user.type(input, 'mango');
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
     expect(screen.getByText('No matches')).toBeInTheDocument();
@@ -1812,7 +1722,6 @@ describe('Select options prop', () => {
       'Banana',
       'Cherry',
     ]);
-    // Set semantics match the children form flat across the list.
     expect(viaOptions[0]).toHaveAttribute('aria-setsize', '3');
     expect(viaOptions[2]).toHaveAttribute('aria-posinset', '3');
   });
@@ -1832,8 +1741,6 @@ describe('Select options prop', () => {
     await user.click(trigger);
     await user.click(screen.getByRole('option', { name: 'Banana' }));
     expect(onValuesChange).toHaveBeenCalledWith(['banana']);
-    // Keyboard: walk the highlight across all three rows to Cherry and
-    // commit it with Enter (multiple toggling keeps the panel open).
     trigger.focus();
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
     expect(onValuesChange).toHaveBeenLastCalledWith(['banana', 'cherry']);
@@ -1888,8 +1795,6 @@ describe('Select options prop', () => {
     expect(disabledRow).toHaveAttribute('aria-disabled', 'true');
     await user.click(disabledRow);
     expect(onValuesChange).not.toHaveBeenCalled();
-    // Keyboard: the highlight lands on the disabled row, but Enter is
-    // rejected — selection and panel state stay untouched.
     trigger.focus();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onValuesChange).not.toHaveBeenCalled();
@@ -1916,7 +1821,6 @@ describe('Select options prop', () => {
       'aria-activedescendant',
       screen.getByRole('option', { name: 'Orange' }).id
     );
-    // End jumps across the group boundary into the last option.
     await user.keyboard('{End}');
     expect(trigger).toHaveAttribute(
       'aria-activedescendant',

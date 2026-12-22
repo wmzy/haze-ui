@@ -1,35 +1,16 @@
-/**
- * Ethiopic calendar adapter (Amete Mihret era, as used in Ethiopia and
- * Eritrea): twelve 30-day months plus the 13th short month Pagume (5
- * days, 6 in leap years — year ≡ 3 mod 4), the extra day keeping New
- * Year (1 Maskaram) on September 11, drifting to September 12 after a
- * leap year. Structurally the Ge'ez calendar with the Incarnation
- * epoch: 1 Maskaram 1 AME = 8 CE August 29 (Julian), JDN 1724221. All
- * math is integer day-number arithmetic against that epoch (whole
- * days, no DST drift); results materialize as local-midnight Dates per
- * the date.ts civil semantics. ICU's `ethiopic` calendar agrees with
- * this arithmetic — ethiopic.test.ts's Intl oracle grid is the standing
- * proof.
- */
 import type { CivilDateParts, HazeDateAdapter } from './adapter';
 
 import { DAY_MS, defineDayNumberAdapter, UNIX_EPOCH_JDN } from './adapter';
 
-/** Days-since-epoch of 1 Maskaram 1 AME (Amete Mihret epoch). */
 const EPOCH_DAY = 1724221 - UNIX_EPOCH_JDN;
 
-/** Months in every Ethiopic year: twelve 30-day months + Pagume. */
 const MONTHS = 13;
-/** Month index of Pagume, the short thirteenth month. */
 const PAGUME = MONTHS - 1;
 
-/** Ethiopic leap years (Pagume 6): year ≡ 3 (mod 4). */
 function isLeapYear(year: number): boolean {
   return year > 0 && year % 4 === 3;
 }
 
-/** Carry an out-of-range month index across years (month 13 → next
- * year's Maskaram), mirroring date.ts's constructor semantics. */
 function normalizeMonth(year: number, month: number): {
   year: number;
   month: number;
@@ -40,16 +21,10 @@ function normalizeMonth(year: number, month: number): {
   };
 }
 
-/** Length of a month (assumed normalized): 30 everywhere except the
- * final short month Pagume. */
 function monthLength(year: number, month: number): number {
   return month === PAGUME ? (isLeapYear(year) ? 6 : 5) : 30;
 }
 
-/** Days-since-epoch of an Ethiopic date: whole years are 365 days plus
- * one per leap year (floor(y/4) counts the year-3, 7, 11… inserts
- * before year y); the month grid is twelve full 30-day columns wide —
- * Pagume's shortness never affects an offset, only the year wrap. */
 function toDayNumber(year: number, month: number, day: number): number {
   return (
     EPOCH_DAY +
@@ -61,9 +36,6 @@ function toDayNumber(year: number, month: number, day: number): number {
   );
 }
 
-/** Ethiopic parts of a days-since-epoch number: the year is bracketed
- * against its own year-start offsets, then the fixed 30-day grid
- * splits the day-of-year. */
 function fromDayNumber(dayNumber: number): CivilDateParts {
   const days = dayNumber - EPOCH_DAY;
   const yearStart = (year: number): number =>
@@ -79,13 +51,8 @@ function fromDayNumber(dayNumber: number): CivilDateParts {
   };
 }
 
-/** Search anchor: 2017 AME — a common year (Pagume 5) spanning
- * 2024-09-12 → 2025-09-10, sitting in the era's dense-use range. */
 const PROBE_YEAR = 2017;
 
-/** Month-name sampling anchors: thirteen names — the contract's
- * full-cycle shape for calendars with a permanent thirteenth month.
- * Day 15 of the 30-day months, day 3 of Pagume. */
 const MONTH_ANCHORS: readonly number[] = Array.from(
   { length: MONTHS },
   (_, month) =>
@@ -100,8 +67,5 @@ export const ethiopicAdapter: HazeDateAdapter = defineDayNumberAdapter({
   toDayNumber,
   fromDayNumber,
   probeAnchors: MONTH_ANCHORS,
-  // Every Ethiopic year holds the same thirteen months, so the shared
-  // shift/clamp rides the thirteen-wide grid — day 30 into Pagume
-  // clamps to 5/6.
   monthsPerYear: MONTHS,
 });

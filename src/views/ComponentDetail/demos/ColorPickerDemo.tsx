@@ -22,7 +22,6 @@ const GRADIENT_PRESETS = [
   {label: 'Mint', gradient: 'linear-gradient(45deg, #00c9ff 0%, #92fe9d 100%)'},
 ];
 
-// ─── ColorPicker ────────────────────────────────────────────────
 export default function ColorPickerDemo() {
   const [value, , valueCtrl] = useControl(undefined, '#3b82f6');
   const [alphaValue, , alphaCtrl] = useControl(undefined, '#3b82f6');
@@ -32,7 +31,6 @@ export default function ColorPickerDemo() {
   );
   const [format, setFormat] = useState<'hex' | 'rgb' | 'hsl'>('hex');
   const [withAlpha, setWithAlpha] = useState(true);
-  // ColorPickerCore is the plain controlled primitive — value + onChange.
   const [coreValue, setCoreValue] = useState('#22c55e');
 
   return (

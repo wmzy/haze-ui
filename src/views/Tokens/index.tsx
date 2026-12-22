@@ -11,16 +11,6 @@ import {useTheme} from '@/contexts/theme';
 import {COMPONENT_GROUPS} from '@/views/Layout/component-groups';
 import {intro, page, section} from '@/views/ComponentDetail/styles';
 
-/*
- * /tokens — 设计令牌总览。
- *
- * 数据源就是库的 TOKEN_REGISTRY / COMPONENT_TOKENS（与发布为
- * haze-ui/design-tokens/{light,dark}.json 的 W3C 文件、MCP 的
- * haze_get_tokens 工具同源），页面不复制任何值：registry 加条目这里
- * 自动出现。色板的 live swatch 直接引用 var(--haze-*)，因此跟随站级
- * ThemeProvider 的 light/dark（含自定义主题）实时变化；Light/Dark 两列
- * 文本则是 registry 的解析值快照，「current」标记当前生效的模式。
- */
 
 const paragraph = css`
   font-family: var(--haze-font-sans);
@@ -226,7 +216,6 @@ const noMatch = css`
   padding: var(--haze-space-4) 0;
 `;
 
-/* ---- 数据准备（全部模块级一次算好，渲染期零开销） ---- */
 
 const CATEGORY_ORDER: TokenDef['category'][] = [
   'color',
@@ -237,7 +226,6 @@ const CATEGORY_ORDER: TokenDef['category'][] = [
   'z-index',
 ];
 
-/* registry 未来出现新 category（如 motion）时自动落入队尾，而不是被静默丢掉。 */
 const EXTRA_CATEGORIES = [
   ...new Set(TOKEN_REGISTRY.map((t) => t.category)),
 ].filter((c) => !CATEGORY_ORDER.includes(c));
@@ -281,11 +269,6 @@ const STATUS_USAGE_SUFFIX: Record<string, string> = {
   '-subtle': ' Tinted background for the status.',
 };
 
-/* 状态色组条目在声明处一次性展开（单表达式、不可变构造）。wyw-in-js 在
- * 构建期求值本模块提取 css 时，声明后再被循环改写的对象一旦在模块级
- * 求值（TOKEN_REGISTRY.map 调 describeToken）中被读取，会触发依赖图缓存
- * 重置（UnknownDependencyGraphResetError，demo 构建稳定复现）；保持不可
- * 变构造即可规避。 */
 const STATUS_USAGE_ENTRIES: Record<string, string> = Object.fromEntries(
   Object.entries(STATUS_USAGE_BASE).flatMap(([status, base]) =>
     Object.entries(STATUS_USAGE_SUFFIX).map(
@@ -350,8 +333,6 @@ function describeToken(token: TokenDef): string {
 const TOKENS_WITH_USAGE: {token: TokenDef; usage: string}[] =
   TOKEN_REGISTRY.map((token) => ({token, usage: describeToken(token)}));
 
-/* registry 键是无分隔小写（confirmdialog）；用 COMPONENT_GROUPS 换算展示名
- * 与文档路由，查不到时退回原始键。 */
 const ITEM_BY_FLAT_NAME = new Map<string, ComponentItem>();
 for (const group of COMPONENT_GROUPS) {
   for (const item of group.items) {
@@ -402,7 +383,6 @@ function componentMatches(component: ComponentTokenMeta, q: string): boolean {
   return component.tokens.some((t) => t.includes(q));
 }
 
-/* ---- 渲染 ---- */
 
 function ModeHeader({mode, active}: {mode: ResolvedMode; active: boolean}) {
   return (

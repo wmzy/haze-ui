@@ -19,7 +19,6 @@ function Items({ count }: { count: number }) {
   );
 }
 
-// ─── ScrollArea ─────────────────────────────────────────────────
 export default function ScrollAreaDemo() {
   return (
     <DemoPage

@@ -11,52 +11,22 @@ import { usePausableTimeout } from '../../utils/use-pausable-timeout';
 
 import { useStrings } from '../LocaleProvider';
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape) for the toast
- * family. Toasts are usually fired imperatively (`useToast()` /
- * `toast()`), so the record is accepted by `ToastContainer` and flows
- * to every toast it renders; a directly rendered `<Toast>` accepts the
- * same record and reads the item slots. Consumer classes are appended
- * at the end of each part's class list (able to override component
- * defaults).
- */
 type ToastClassNames = {
-  /**
-   * The fixed-position toast stack. Only `ToastContainer` renders this
-   * part — a directly rendered `<Toast>` ignores the key.
-   */
   viewport?: string;
-  /** One toast: the `role="status"`/`"alert"` card. */
   item?: string;
-  /** The body wrapper around the toast content. */
   content?: string;
-  /** The action button (only rendered for toasts carrying an action). */
   action?: string;
-  /** The bold title line (only rendered for toasts carrying a title). */
   title?: string;
-  /** The dismiss × button. */
   close?: string;
 };
 
 type ToastProps = {
   variant?: 'info' | 'success' | 'warning' | 'danger' | 'loading';
-  /**
-   * Action button rendered right of the content and left of the dismiss
-   * × — a real focusable button (see {@link ToastAction}). `close`
-   * defaults to `true`: the toast dismisses right after `onClick` runs.
-   */
   action?: ToastAction;
-  /** Bold first line rendered above the content. */
   title?: ReactNode;
   onClose: () => void;
   duration: number;
   children: ReactNode;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape) — see
-   * {@link ToastClassNames}. Only `item`/`content`/`action`/`title`/
-   * `close` apply to a directly rendered toast; `viewport` is a
-   * `ToastContainer` part. Omitting it changes nothing.
-   */
   classNames?: ToastClassNames;
 } & Omit<ComponentPropsWithRef<'div'>, 'children' | 'onClose' | 'title'>;
 
@@ -72,9 +42,6 @@ const base = css`
   box-shadow: var(--haze-shadow-lg);
   pointer-events: auto;
 
-  /* Presence (mounted by ToastContainer) injects data-state on this root:
-   * open plays the entrance, closed plays the exit while the toast stays
-   * mounted until the animation settles. */
   &[data-state='open'] {
     animation: toastIn var(--haze-duration-normal) var(--haze-ease);
   }
@@ -107,11 +74,6 @@ const variants = {
     background: var(--haze-color-bg);
     color: var(--haze-color-text);
   `,
-  // Variant text uses the standard text token: the accent tokens
-  // (--haze-color-success / --haze-color-warning …) sit under the
-  // 4.5:1 threshold on the tinted background (axe color-contrast).
-  // The accent stays visible through the border and the subtle
-  // background tint — same shape as `info`.
   success: css`
     background: var(--haze-color-success-subtle);
     color: var(--haze-color-text);
@@ -124,21 +86,12 @@ const variants = {
     background: var(--haze-color-danger-subtle);
     color: var(--haze-color-text);
   `,
-  // The loading surface stays neutral (same shape as info): the spinner
-  // glyph carries the state, and the settle patch swaps the whole item to
-  // success/danger styling.
   loading: css`
     background: var(--haze-color-bg);
     color: var(--haze-color-text);
   `,
 } as const;
 
-/* The edge every variant wears — the shared callout border layer
- * (utils/callout-skin), byte-identical to the border each variant used
- * to declare inline: info/loading take the neutral default edge, the
- * status variants their 25% color-mix accent. A local mapping over the
- * imported classes (indexed use, not a bare re-export) so the css rides
- * into the toast family group via split-css sharedLayers. */
 const toastBorders = {
   info: calloutBorders.default,
   success: calloutBorders.success,
@@ -147,13 +100,6 @@ const toastBorders = {
   loading: calloutBorders.default,
 } as const;
 
-/* Live-region semantics per variant (Radix / React-Aria convention):
- * only danger may interrupt the screen reader — role="alert" is
- * implicitly aria-live="assertive". info/success/warning announce
- * politely via role="status" (implicitly aria-live="polite",
- * aria-atomic="true") so they queue behind in-progress speech. Each
- * toast is its own live region; ToastContainer's viewport must not add
- * aria-live/role of its own or the same toast would be announced twice. */
 const liveRoles = {
   ...statusLiveRoles,
   loading: 'status',
@@ -163,11 +109,6 @@ const contentStyle = css`
   flex: 1;
 `;
 
-/* Spinner glyph sizing for the `loading` variant — the glyph geometry
- * and the spin loop come from utils/spinner-glyph.tsx (shared with the
- * Spinner component, byte-identical pair). The glyph stays aria-hidden
- * art: the toast root is already the live region, so a nested
- * role="status" would announce the message twice. */
 const spinnerIcon = css`
   flex-shrink: 0;
   width: var(--haze-text-base);
@@ -192,17 +133,11 @@ const actionBtn = css`
   font-size: inherit;
   font-weight: var(--haze-weight-medium);
   line-height: inherit;
-  /* Same color as the toast text: the accent tokens sit under 4.5:1 on
-   * the tinted variant surfaces (light primary on success-subtle ≈ 4.16),
-   * so the interactive affordance comes from the underline instead.
-   * Hover/active intensify into the primary ramp (>3:1 everywhere). */
   color: inherit;
   text-decoration: underline;
   text-underline-offset: calc(var(--haze-space-1) / 2);
   align-self: center;
   transition: color var(--haze-duration-fast);
-  /* WCAG 2.5.8 target size: the label alone can fall under 24px — box it
-   * out to the minimum with the label centered. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -223,9 +158,6 @@ const actionBtn = css`
   }
 `;
 
-/** Runs a toast action, then dismisses the toast unless it opted out
- * (`close: false`). The countdown semantics are untouched: a closing
- * toast never needed its timer again, and a staying one keeps running. */
 function runToastAction(action: ToastAction, onClose: () => void) {
   action.onClick();
   if (action.close !== false) onClose();
@@ -247,23 +179,16 @@ export default function Toast({
   const focusedRef = useRef(false);
   const onCloseRef = useRef(onClose);
 
-  // Keep the latest onClose without re-arming the timer when the parent
-  // re-renders with a fresh callback identity.
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Banks at 0: a consumed countdown is simply over (the shared hook's
-  // other flavors — recurring re-arm, 1ms stall floor — belong to
-  // Carousel's autoplay engine).
   const { pause: pauseTimer, resume: resumeTimer } = usePausableTimeout({
     delay: duration,
     onFire: () => onCloseRef.current(),
     enabled: duration > 0,
   });
 
-  // WCAG 2.2.1: hover or focus (both bubbling to the toast root) freezes the
-  // countdown; leaving/unfocusing resumes it with whatever budget is left.
   const syncPaused = useCallback(() => {
     if (hoveredRef.current || focusedRef.current) {
       pauseTimer();

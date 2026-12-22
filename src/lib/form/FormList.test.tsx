@@ -23,9 +23,6 @@ import {
 
 type Tags = {title: string; tags: {label: string}[]};
 
-/** Capture the render-prop binding without rendering anything — the
- * direct-operation tests (append/insert/remove/…) drive the real
- * useFieldArray handles and assert against the form store. */
 function captureBinding(form: FormInstance<Tags>) {
   const captured: {binding?: FormListBinding} = {};
   render(
@@ -39,8 +36,6 @@ function captureBinding(form: FormInstance<Tags>) {
   return captured;
 }
 
-/** Interactive row view: rows carry an inline FormItem bound by array
- * index path, plus remove/append buttons — the canonical FormList shape. */
 function TagRows({form, binding}: {form?: FormInstance<Tags>; binding: FormListBinding}) {
   const {fields, append, remove} = binding;
   return (
@@ -78,7 +73,6 @@ describe('FormList', () => {
     const idA = binding.fields[0]!.id;
     const idB = binding.fields[1]!.id;
 
-    // append → one more row at the end, prior keys untouched
     act(() => binding.append({label: 'c'}));
     expect(getValue(form, 'tags')).toEqual([
       {label: 'a'},
@@ -91,7 +85,6 @@ describe('FormList', () => {
       expect.any(String)
     ]);
 
-    // insert in the middle → rows below shift down, keys follow the data
     act(() => captured.binding!.insert(1, {label: 'mid'}));
     expect(getValue(form, 'tags')).toEqual([
       {label: 'a'},
@@ -102,7 +95,6 @@ describe('FormList', () => {
     expect(captured.binding!.fields[0]!.id).toBe(idA);
     expect(captured.binding!.fields[2]!.id).toBe(idB);
 
-    // remove the first row → the surviving rows keep their keys
     act(() => captured.binding!.remove(0));
     expect(getValue(form, 'tags')).toEqual([
       {label: 'mid'},
@@ -120,7 +112,6 @@ describe('FormList', () => {
     const binding = captured.binding!;
     const [idA, idB, idC] = binding.fields.map((field) => field.id);
 
-    // swap only exchanges the two rows
     act(() => binding.swap(0, 2));
     expect(getValue(form, 'tags')).toEqual([
       {label: 'c'},
@@ -133,7 +124,6 @@ describe('FormList', () => {
       idA
     ]);
 
-    // move(2, 0) carries the last row to the front, others shift once
     act(() => captured.binding!.move(2, 0));
     expect(getValue(form, 'tags')).toEqual([
       {label: 'a'},
@@ -155,16 +145,13 @@ describe('FormList', () => {
     const binding = captured.binding!;
     const idA = binding.fields[0]!.id;
 
-    // update keeps the row's key and position
     act(() => binding.update(0, {label: 'rewritten'}));
     expect(getValue(form, 'tags')).toEqual([{label: 'rewritten'}, {label: 'b'}]);
     expect(captured.binding!.fields[0]!.id).toBe(idA);
 
-    // out-of-range update is a no-op
     act(() => captured.binding!.update(9, {label: 'nope'}));
     expect(getValue(form, 'tags')).toEqual([{label: 'rewritten'}, {label: 'b'}]);
 
-    // replace rebuilds every row with fresh keys
     act(() =>
       captured.binding!.replace([
         {label: 'p'},
@@ -243,25 +230,20 @@ describe('FormList', () => {
       </FormList>
     );
 
-    // initial values flow into the row inputs
     expect(screen.getByLabelText('Tag 1')).toHaveValue('a');
     expect(screen.getByLabelText('Tag 2')).toHaveValue('b');
 
-    // typing in a row writes through the ['tags', i, 'label'] path
     await user.type(screen.getByLabelText('Tag 1'), '!');
     expect(getValue(form, ['tags', 0, 'label'])).toBe('a!');
 
-    // imperative writes flow back into the row input
     act(() => setValue(form, ['tags', 1, 'label'], 'set'));
     expect(screen.getByLabelText('Tag 2')).toHaveValue('set');
 
-    // removing the first row moves the survivor's data up to row 1
     await user.click(screen.getByRole('button', {name: 'remove-0'}));
     expect(getValue(form, 'tags')).toEqual([{label: 'set'}]);
     expect(screen.getByLabelText('Tag 1')).toHaveValue('set');
     expect(screen.queryByLabelText('Tag 2')).not.toBeInTheDocument();
 
-    // append brings an empty row back, bound and editable
     await user.click(screen.getByRole('button', {name: 'append'}));
     expect(screen.getByLabelText('Tag 2')).toHaveValue('');
     await user.type(screen.getByLabelText('Tag 2'), 'new');
@@ -280,9 +262,6 @@ describe('FormList', () => {
       </FormList>
     );
 
-    // type into row 1, then append — react-f0rm's raw ops read the last
-    // array materialization and would drop the pending row edit; FormList
-    // materializes the merged branch first, so the edit survives
     await user.type(screen.getByLabelText('Tag 1'), 'A');
     await user.click(screen.getByRole('button', {name: 'append'}));
     expect(getValues(form).tags).toEqual([
@@ -292,7 +271,6 @@ describe('FormList', () => {
     ]);
     expect(screen.getByLabelText('Tag 1')).toHaveValue('aA');
 
-    // removing an untouched row keeps the edited row intact
     await user.click(screen.getByRole('button', {name: 'remove-1'}));
     expect(getValues(form).tags).toEqual([{label: 'aA'}, {label: ''}]);
     expect(screen.getByLabelText('Tag 1')).toHaveValue('aA');
@@ -315,15 +293,12 @@ describe('form context fallback (FormProvider)', () => {
       </FormProvider>
     );
 
-    // FormItem binds through context
     await user.type(screen.getByLabelText('Title'), 'hello');
     expect(getValue(form, 'title')).toBe('hello');
 
-    // FormList binds through context — initial row + append + row edit
     expect(screen.getByLabelText('Tag 1')).toHaveValue('a');
     await user.click(screen.getByRole('button', {name: 'append'}));
     await user.type(screen.getByLabelText('Tag 2'), 'ctx');
-    // merged view (what a submit reads) carries the row edit
     expect(getValues(form).tags).toEqual([{label: 'a'}, {label: 'ctx'}]);
   });
 
@@ -382,7 +357,6 @@ describe('schema resolvers (react-f0rm/resolvers re-exports)', () => {
     );
 
     await user.click(screen.getByRole('button', {name: 'Submit'}));
-    // the resolver is async — let the round land
     await act(async () => {
       await Promise.resolve();
     });
@@ -390,7 +364,6 @@ describe('schema resolvers (react-f0rm/resolvers re-exports)', () => {
       'Code must be at least 3 characters'
     );
 
-    // reValidateMode 'onChange' after a failed submit: a valid value clears
     await user.type(screen.getByLabelText('Title'), 'abc');
     await act(async () => {
       await Promise.resolve();
@@ -408,9 +381,6 @@ describe('schema resolvers (react-f0rm/resolvers re-exports)', () => {
     const form = createForm({
       initialValues: {title: '', email: ''},
       validate: standardSchemaFormValidator(schema),
-      // form-level rounds are set-only per field; validateDeps lists the
-      // fields whose changes re-run the schema and whose stale errors
-      // clear between rounds (react-f0rm's cross-field dependency list)
       validateDeps: ['title', 'email']
     });
     const onValid = vi.fn();
@@ -432,7 +402,6 @@ describe('schema resolvers (react-f0rm/resolvers re-exports)', () => {
       'Enter a valid email address'
     ]);
 
-    // fix one field: its error is gone, the other survives a resubmit
     await user.type(screen.getByLabelText('Title'), 'ok');
     await user.click(screen.getByRole('button', {name: 'Submit'}));
     await act(async () => {
@@ -443,7 +412,6 @@ describe('schema resolvers (react-f0rm/resolvers re-exports)', () => {
     ]);
     expect(onValid).not.toHaveBeenCalled();
 
-    // all valid: the valid-submit channel fires
     await user.type(screen.getByLabelText('Email'), 'a@b.dev');
     await user.click(screen.getByRole('button', {name: 'Submit'}));
     await act(async () => {

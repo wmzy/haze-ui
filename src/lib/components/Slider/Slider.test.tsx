@@ -28,8 +28,6 @@ describe('Slider', () => {
   });
 
   it('keeps the bare input as its root in single mode', () => {
-    // Zero-regression guard: without `range` the component renders the
-    // native input itself — no wrapper element, one input total.
     const { container } = render(<Slider value={75} aria-label="volume" />);
     const root = container.firstElementChild;
     expect(root?.tagName).toBe('INPUT');
@@ -61,8 +59,6 @@ describe('Slider', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<Slider value={75} aria-label="volume" />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -117,7 +113,6 @@ describe('Slider range mode', () => {
       <Slider range className="custom" aria-label={['minimum', 'maximum']} />
     );
     expect(container.firstElementChild).toHaveClass('custom');
-    // The thumbs live inside the wrapper, which owns the className.
     expect(container.querySelectorAll('input')).toHaveLength(2);
   });
 
@@ -210,7 +205,6 @@ describe('Slider range mode', () => {
     const [low, high] = screen.getAllByRole('slider');
 
     low!.focus();
-    // Mirrored: ArrowLeft increases by the input's own step.
     await user.keyboard('{ArrowLeft}');
     expect(low).toHaveValue('25');
     await user.keyboard('{ArrowLeft}');
@@ -237,7 +231,6 @@ describe('Slider range mode', () => {
     await user.keyboard('{ArrowLeft}');
     expect(low).toHaveValue('80');
     await user.keyboard('{ArrowLeft}');
-    // The low thumb sticks at the high thumb instead of crossing it.
     expect(low).toHaveValue('80');
     expect(high).toHaveValue('80');
   });
@@ -296,7 +289,6 @@ describe('Slider default DOM (regression guard)', () => {
     const wrapper = container.firstElementChild;
     expect(wrapper?.children).toHaveLength(4);
     expect(wrapper?.querySelectorAll('input')).toHaveLength(2);
-    // No tooltip bubbles, no marks.
     expect(wrapper?.querySelectorAll('[data-state]')).toHaveLength(0);
     expect(wrapper?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
   });
@@ -326,7 +318,6 @@ describe('Slider tooltip', () => {
 
     fireEvent.pointerDown(input);
     expect(bubble).toHaveAttribute('data-state', 'open');
-    // The bubble tracks the thumb.
     fireEvent.change(input, { target: { value: '70' } });
     expect(bubble).toHaveTextContent('70');
     expect(bubble).toHaveStyle({ insetInlineStart: '70%' });
@@ -376,7 +367,6 @@ describe('Slider tooltip', () => {
     expect(bubbles[1]).toHaveTextContent('80');
     expect(bubbles[1]).toHaveStyle({ insetInlineStart: '80%' });
 
-    // Dragging the low thumb opens its bubble only.
     const [lowThumb] = screen.getAllByRole('slider');
     fireEvent.pointerDown(lowThumb!);
     expect(bubbles[0]).toHaveAttribute('data-state', 'open');
@@ -426,7 +416,6 @@ describe('Slider marks', () => {
     expect(screen.getByText('Min')).toBeInTheDocument();
     expect(screen.getByText('Mid')).toBeInTheDocument();
     expect(screen.getByText('Max')).toBeInTheDocument();
-    // The clickable mark container sits at the value's track percent.
     expect(screen.getByText('Mid').parentElement).toHaveStyle({
       insetInlineStart: '50%',
     });
@@ -461,13 +450,10 @@ describe('Slider marks', () => {
         aria-label={['minimum', 'maximum']}
       />
     );
-    // Closer to the high thumb.
     await user.click(screen.getByText('High'));
     expect(screen.getAllByRole('slider')[1]).toHaveValue('75');
-    // Closer to the low thumb.
     await user.click(screen.getByText('Low'));
     expect(screen.getAllByRole('slider')[0]).toHaveValue('25');
-    // Equidistant — the low thumb wins.
     await user.click(screen.getByText('Mid'));
     expect(screen.getAllByRole('slider')[0]).toHaveValue('50');
     expect(screen.getAllByRole('slider')[1]).toHaveValue('75');
@@ -483,11 +469,9 @@ describe('Slider marks', () => {
         aria-label={['minimum', 'maximum']}
       />
     );
-    // 100 is nearer the high thumb: it moves, the low thumb stays.
     await user.click(screen.getByText('Max'));
     expect(screen.getAllByRole('slider')[0]).toHaveValue('70');
     expect(screen.getAllByRole('slider')[1]).toHaveValue('100');
-    // 50 is nearer the low thumb.
     await user.click(screen.getByText('Mid'));
     expect(screen.getAllByRole('slider')[0]).toHaveValue('50');
     expect(screen.getAllByRole('slider')[1]).toHaveValue('100');
@@ -503,8 +487,6 @@ describe('Slider marks', () => {
         aria-label={['minimum', 'maximum']}
       />
     );
-    // The tie goes to the low thumb, whose 100 clamps at the high
-    // thumb — a mark click never swaps thumb order.
     await user.click(screen.getByText('Max'));
     expect(screen.getAllByRole('slider')[0]).toHaveValue('80');
     expect(screen.getAllByRole('slider')[1]).toHaveValue('80');
@@ -559,7 +541,6 @@ describe('Slider marks snapping (step=null)', () => {
     );
     const input = screen.getByRole('slider');
     input.focus();
-    // Mirrored ArrowLeft steps +1 → 31, which snaps back to 25.
     await user.keyboard('{ArrowLeft}');
     expect(input).toHaveValue('25');
   });
@@ -575,10 +556,8 @@ describe('Slider marks snapping (step=null)', () => {
       />
     );
     const [low] = screen.getAllByRole('slider');
-    // 76 is nearest 75, below the high thumb.
     fireEvent.change(low!, { target: { value: '76' } });
     expect(low).toHaveValue('75');
-    // 99 snaps to 100, past the high thumb → sticks at 80.
     fireEvent.change(low!, { target: { value: '99' } });
     expect(low).toHaveValue('80');
   });
@@ -614,7 +593,6 @@ describe('Slider vertical', () => {
       />
     );
     const fill = container.firstElementChild?.children[1];
-    // From the top: the fill covers 100−75=25% down to 100−25=75%.
     expect(fill).toHaveStyle({ insetBlockStart: '25%', height: '50%' });
     expect((fill as HTMLElement).style.width).toBe('');
   });
@@ -653,8 +631,6 @@ describe('Slider vertical', () => {
     );
     const slider = screen.getByRole('slider');
     slider.focus();
-    // The input-level rtl is the orientation recipe, not an RTL
-    // context — the JS mirror stays off in vertical mode.
     await user.keyboard('{ArrowLeft}');
     expect(slider).toHaveValue('40');
   });
@@ -699,8 +675,6 @@ describe('Slider vertical', () => {
 
 
 describe('Slider native form participation', () => {
-  // Slider renders real native <input type='range'> elements — name
-  // flows through the rest spread, no bridge input needed.
   it('submits the value under name in single mode', () => {
     const {container} = render(
       <form onSubmit={(e) => e.preventDefault()}>

@@ -9,7 +9,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── InlineCitation ────────────────────────────────────────────
 export default function InlineCitationDemo() {
   return (
     <DemoPage

@@ -48,7 +48,6 @@ describe('Pagination', () => {
   it('keeps the default DOM free of opt-in extras', () => {
     render(<Pagination total={500} pageSize={10} page={10} />);
     const navEl = screen.getByRole('navigation');
-    // prev + [1, …, 9, 10, 11, …, 50] + next — ellipsis stay plain spans
     expect(navEl.children).toHaveLength(9);
     expect(navEl.querySelectorAll('button')).toHaveLength(7);
     expect(navEl.querySelectorAll('span')).toHaveLength(2);
@@ -133,7 +132,6 @@ describe('Pagination', () => {
       expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
       expect(onPageChange).toHaveBeenCalledTimes(1);
       expect(onPageChange).toHaveBeenCalledWith(1, 20);
-      // page count follows the new size: 100 / 20 = 5 pages
       expect(screen.getByRole('button', { name: '5' })).toBeInTheDocument();
     });
 
@@ -275,8 +273,6 @@ describe('Pagination', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<Pagination total={50} pageSize={10} />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

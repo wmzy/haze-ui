@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Tour ──────────────────────────────────────────────────────
 export default function TourDemo() {
   const [, setOpen, openCtrl] = useControl(false);
 

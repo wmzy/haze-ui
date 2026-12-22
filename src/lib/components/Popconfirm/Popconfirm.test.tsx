@@ -16,7 +16,6 @@ import {
 
 import Popconfirm from './Popconfirm';
 
-/** The floating panel element, reached through the trigger's aria-controls. */
 function getPanel() {
   const trigger = screen.getByRole('button', { name: 'Trigger' });
   return document.getElementById(trigger.getAttribute('aria-controls')!)!;
@@ -104,8 +103,6 @@ describe('Popconfirm', () => {
 
     await user.keyboard('{Enter}');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // Animated exit: the closed state lands immediately, the hidden
-    // handover settles asynchronously.
     await user.keyboard('{Enter}');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
@@ -120,7 +117,6 @@ describe('Popconfirm', () => {
     await user.keyboard('{Enter}');
     expect(getPanel()).toHaveFocus();
 
-    // panel (tabindex -1) → Cancel → OK
     await user.tab();
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await user.tab();
@@ -211,7 +207,6 @@ describe('Popconfirm', () => {
     const ok = screen.getByRole('button', { name: 'Confirm' });
     await user.click(ok);
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    // Busy phase: disabled + aria-busy (Button loading contract), panel stays
     expect(ok).toBeDisabled();
     expect(ok).toHaveAttribute('aria-busy', 'true');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -310,7 +305,6 @@ describe('Popconfirm', () => {
     await user.click(screen.getByRole('button', { name: 'Open via control' }));
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // The engine writes the trigger toggle through to the control
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
@@ -396,7 +390,6 @@ describe('Popconfirm', () => {
       </Popconfirm>
     );
     const dangerOk = screen.getByRole('button', { name: 'Confirm' });
-    // The danger class is appended after the shared skin classes
     expect(dangerOk.className.startsWith(primaryOk.className)).toBe(true);
     expect(dangerOk.className).not.toBe(primaryOk.className);
   });
@@ -507,7 +500,6 @@ describe('Popconfirm imperative handle', () => {
   });
 });
 
-// The native-popover jsdom double lives in utils/testing/popover-mock.
 
 describe('Popconfirm (native popover API)', () => {
   beforeEach(() => {
@@ -544,17 +536,10 @@ describe('Popconfirm (native popover API)', () => {
     await user.click(trigger);
     showPopoverMock.mockClear();
     hidePopoverMock.mockClear();
-    // jsdom's UA sheet hides [popover]:not(:popover-open) via
-    // display:none even while the panel is logically open (the mock
-    // has no :popover-open state machine), so the role query needs
-    // hidden:true to see into the subtree.
     await user.click(
       screen.getByRole('button', { name: 'Confirm', hidden: true })
     );
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    // Animated exit: hidePopover is deferred until the exit animation
-    // settles — immediate in jsdom (no CSS durations), but still across
-    // the double rAF of whenExitSettles, hence waitFor.
     await waitFor(() => expect(hidePopoverMock).toHaveBeenCalledTimes(1));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
@@ -565,14 +550,9 @@ describe('Popconfirm (native popover API)', () => {
     const onCancel = vi.fn();
     render(<Popconfirm title='Sure?' onCancel={onCancel}>Trigger</Popconfirm>);
     const trigger = screen.getByRole('button', { name: 'Trigger' });
-    // user.click (not fireEvent): a real click focuses the trigger
-    // first, which is what the focus-return contract keys off.
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // Browser closes the popover without React (light dismiss on an
-    // outside pointerdown); Escape in-panel never reaches this path
-    // because the panel's own handler prevents the default close.
     act(() => {
       getPanel().dispatchEvent(
         new ToggleEventPolyfill('toggle', { newState: 'closed' })
@@ -580,7 +560,6 @@ describe('Popconfirm (native popover API)', () => {
     });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(onCancel).not.toHaveBeenCalled();
-    // Focus was inside the panel: the close hands it back to the trigger
     expect(trigger).toHaveFocus();
   });
 });

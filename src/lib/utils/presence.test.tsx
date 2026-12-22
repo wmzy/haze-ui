@@ -1,12 +1,9 @@
 import { expect } from 'vitest';
-// Explicit vitest expect: jest-axe's @types pull in a global jest expect that
-// lacks vitest extension matchers like toHaveBeenCalledOnce.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 
 import { Presence, whenExitSettles } from './presence';
 
-/** Computed-style stub for one element: declared exit durations, jsdom zero. */
 function stubComputedFor(target: Element, style: Record<string, string>) {
   const real = window.getComputedStyle.bind(window);
   return vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudoElement) =>
@@ -28,7 +25,6 @@ function exitStyle(overrides: Record<string, string> = {}) {
   };
 }
 
-/** Settled flag for asserting a settle is still pending at a point in time. */
 function track(settle: Promise<void> | null) {
   const state = {settled: false};
   void settle?.then(() => {
@@ -46,8 +42,6 @@ describe('whenExitSettles', () => {
   it('resolves immediately when no duration is declared (jsdom reports none)', async () => {
     const panel = document.createElement('div');
     document.body.append(panel);
-    // Real jsdom computed style: every duration is empty, so the settle must
-    // complete on its own — no end event ever fires.
     await whenExitSettles(panel);
     panel.remove();
   });
@@ -69,12 +63,12 @@ describe('whenExitSettles', () => {
     expect(settle).toBeInstanceOf(Promise);
     const state = track(settle);
 
-    await vi.advanceTimersByTimeAsync(32); // past the double frame
+    await vi.advanceTimersByTimeAsync(32);
     expect(state.settled).toBe(false);
 
     inner.dispatchEvent(new Event('animationend', {bubbles: true}));
     await vi.advanceTimersByTimeAsync(16);
-    expect(state.settled).toBe(false); // bubbled child event ignored
+    expect(state.settled).toBe(false);
 
     panel.dispatchEvent(new Event('animationend'));
     await settle;
@@ -113,7 +107,6 @@ describe('whenExitSettles', () => {
     );
 
     const state = track(whenExitSettles(panel));
-    // Double frame (32) + duration + delay (250) = settles at 282.
     await vi.advanceTimersByTimeAsync(281);
     expect(state.settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -180,8 +173,6 @@ describe('Presence', () => {
         <div data-testid='child'>Content</div>
       </Presence>
     );
-    // jsdom reports no duration, so the settle completes without events —
-    // but only after the double frame: synchronously the exit is pending.
     expect(screen.getByTestId('child')).toHaveAttribute('data-state', 'closed');
     await waitFor(() =>
       expect(screen.queryByTestId('child')).not.toBeInTheDocument()
@@ -208,7 +199,7 @@ describe('Presence', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(32);
     });
-    expect(screen.getByTestId('child')).toBeInTheDocument(); // still exiting
+    expect(screen.getByTestId('child')).toBeInTheDocument();
 
     act(() => {
       screen
@@ -241,7 +232,6 @@ describe('Presence', () => {
       </Presence>
     );
 
-    // Double frame (32) + duration + delay (250) = settles at 282.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(281);
     });
@@ -273,7 +263,6 @@ describe('Presence', () => {
     );
     expect(screen.getByTestId('child')).toHaveAttribute('data-state', 'open');
 
-    // Let the abandoned settle finish: it must not unmount or call onExited.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
     });
@@ -293,8 +282,6 @@ describe('Presence', () => {
         <div data-testid='child'>Content</div>
       </Presence>
     );
-    // Exit in flight: data-state flipped, but hidden must not apply yet —
-    // display:none would cut the exit animation short.
     expect(screen.getByTestId('child')).toHaveAttribute('data-state', 'closed');
     expect(screen.getByTestId('child')).not.toHaveAttribute('hidden');
 
@@ -314,8 +301,6 @@ describe('Presence', () => {
         <div data-testid='child'>Content</div>
       </Presence>
     );
-    // Never presented → nothing exited; dormant immediately, no flash of
-    // an un-hidden closed child and no spurious onExited.
     const child = screen.getByTestId('child');
     expect(child).toHaveAttribute('data-state', 'closed');
     expect(child).toHaveAttribute('hidden');
@@ -341,7 +326,6 @@ describe('Presence', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(32);
     });
-    // Double frame passed, animation still running: mounted, un-hidden.
     expect(screen.getByTestId('child')).toBeInTheDocument();
     expect(screen.getByTestId('child')).not.toHaveAttribute('hidden');
 

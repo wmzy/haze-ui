@@ -11,7 +11,6 @@ import {
   DemoSection,
 } from './shared';
 
-/** The numbered placeholder tile in the grid demos. */
 const cellStyle: CSSProperties = {
   background: 'var(--haze-color-bg-subtle)',
   padding: 'var(--haze-space-4)',
@@ -19,7 +18,6 @@ const cellStyle: CSSProperties = {
   textAlign: 'center',
 };
 
-// ─── Grid ──────────────────────────────────────────────────────
 export default function GridDemo() {
   return (
     <DemoPage

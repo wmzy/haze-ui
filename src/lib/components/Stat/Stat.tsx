@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import { css } from '@linaria/core';
 
-// Stat
 type StatProps = {
   title: string;
   value: string | number;
@@ -84,7 +83,6 @@ export function Stat({
   );
 }
 
-// StatGroup
 type StatGroupProps = {
   children: ReactNode;
   className?: string;

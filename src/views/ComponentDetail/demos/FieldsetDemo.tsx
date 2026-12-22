@@ -2,7 +2,6 @@ import { Button, Fieldset, Input } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── Fieldset ─────────────────────────────────────────────────
 export default function FieldsetDemo() {
   return (
     <DemoPage

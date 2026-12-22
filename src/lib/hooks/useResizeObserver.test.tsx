@@ -95,8 +95,6 @@ describe('useResizeObserver', () => {
   });
 
   it('is a no-op without ResizeObserver', () => {
-    // 不 stub，jsdom ≤23 里 ResizeObserver 可能也不存在——skip stub 并依赖
-    // 全局判定；若全局已有实现还是跳过这个语义
     if (typeof globalThis.ResizeObserver === 'function') {
       vi.stubGlobal('ResizeObserver', undefined);
     }
@@ -105,11 +103,6 @@ describe('useResizeObserver', () => {
   });
 
   it('keeps a stable ref callback identity across rerenders', () => {
-    // 回归钉：React 19 对身份变化的 ref 会 null-detach + re-attach。若 ref
-    // 每次渲染都是新函数，则每渲染 disconnect+重建 observe，而 RO 每次
-    // observe 后回调新 entry 实例 → setEntry 恒触发重渲 → 无限循环
-    // （jsdom 无 RO 只在消费方浏览器暴露）。useCallback([box, enabled])
-    // 保证同参渲染间 ref 引用相等。
     setupMockObserver();
     const captured: unknown[] = [];
     function Probe({ tick }: { tick: number }) {
@@ -146,12 +139,10 @@ describe('useResizeObserver', () => {
     });
     expect(target).toHaveTextContent('300');
 
-    // 禁用：ref 身份变化 → detach(null) 断开；entry 冻结为最后值
     rerender(<Probe enabled={false} />);
     expect(first.disconnected).toBe(true);
     expect(target).toHaveTextContent('300');
 
-    // 复启：新 ref re-attach(node) → 全新观察器重新挂上同一节点
     rerender(<Probe enabled />);
     expect(observers.length).toBeGreaterThanOrEqual(2);
     const second = observers[observers.length - 1];

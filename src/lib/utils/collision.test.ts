@@ -1,9 +1,5 @@
 import { computeFloatingPosition, resolvePadding } from './collision';
 
-// Rect samples mirror the tier-2 cases in Popover.test.tsx (jsdom viewport
-// 1024x768, panel 150x200, trigger 80x30) so the baseline math stays
-// pixel-identical with placeFloatingPanel. Zero gaps match the computed
-// margins those cases run with (CSS processing is disabled in tests).
 const panel = {width: 150, height: 200};
 const viewport = {width: 1024, height: 768};
 const trigger = {
@@ -131,14 +127,12 @@ describe('computeFloatingPosition: parity with placeFloatingPanel', () => {
   it('carries gaps through the baseline and flip math', () => {
     expect(place('bottom', {gap: {below: 8, above: 0, before: 0, after: 0}}))
       .toEqual({top: 338, left: 100, placement: 'bottom'});
-    // flipped above with gap.above clearance: 700 - 200 - 12
     expect(
       place('bottom-span', {
         trigger: {...trigger, top: 700, bottom: 730},
         gap: {below: 0, above: 12, before: 0, after: 0},
       })
     ).toEqual({top: 488, left: 100, placement: 'top'});
-    // beside the trigger with gap.after: right + 6, vertically centered
     expect(place('right', {gap: {below: 0, above: 0, before: 0, after: 6}}))
       .toEqual({top: 215, left: 186, placement: 'right'});
   });
@@ -184,8 +178,6 @@ describe('computeFloatingPosition: collisionPadding', () => {
   });
 
   it('counts padding as overflow for the flip decision', () => {
-    // Panel bottom edge lands exactly on the viewport edge: fine without
-    // padding, an overflow once 16px of padding is reserved — so it flips.
     const atEdge = {...trigger, top: 538, bottom: 568};
     expect(place('bottom', {trigger: atEdge})).toEqual({
       top: 568,
@@ -200,8 +192,6 @@ describe('computeFloatingPosition: collisionPadding', () => {
   });
 
   it('requires the flipped side to clear the padded edge', () => {
-    // Below-space is 753px: fits the plain viewport (768) but not with 16px
-    // padding reserved (752) — the flip is refused and the panel clamps.
     const nearTop = {...trigger, top: 23, bottom: 53};
     const tall = {width: 150, height: 700};
     expect(place('top', {trigger: nearTop, panel: tall})).toEqual({
@@ -253,8 +243,6 @@ describe('computeFloatingPosition: strategy toggles', () => {
 
 describe('accessibility', () => {
   it('has no axe violations', async () => {
-    // collision.ts is a pure geometry module with no DOM footprint of its
-    // own, so axe scans a minimal host element standing in for a consumer.
     const { axe } = await import('jest-axe');
     const host = document.createElement('div');
     host.textContent = 'floating panel host';

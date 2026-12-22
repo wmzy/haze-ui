@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Kbd ───────────────────────────────────────────────────────
 export default function KbdDemo() {
   return (
     <DemoPage

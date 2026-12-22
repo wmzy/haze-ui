@@ -45,7 +45,6 @@ describe('TraceItem statuses', () => {
     expect(statusOf('Working')).toHaveAttribute('data-status', 'running');
     expect(statusOf('Finished')).toHaveAttribute('data-status', 'done');
     expect(statusOf('Failed')).toHaveAttribute('data-status', 'error');
-    // done/error carry their glyph; pending/running stay glyph-free
     expect(screen.getByText('✓')).toBeInTheDocument();
     expect(screen.getByText('!')).toBeInTheDocument();
   });
@@ -103,10 +102,6 @@ describe('TraceItem details disclosure', () => {
     await user.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Payload')).toBeVisible();
-    // user-event does not perform the native space-to-click step for
-    // buttons (StepTimeline/DropdownMenu precedent): dispatch the UA
-    // click by hand after the keydown — the native button needs no key
-    // handlers.
     toggle.dispatchEvent(
       new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
     );

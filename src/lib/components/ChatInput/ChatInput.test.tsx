@@ -96,7 +96,6 @@ describe('ChatInput', () => {
         <ChatInput generating onSend={vi.fn()} onStop={vi.fn()} />,
       );
       rerender(<ChatInput generating={false} onSend={vi.fn()} onStop={vi.fn()} />);
-      // Empty draft: the send button is back and disabled again.
       expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     });
 

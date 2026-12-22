@@ -1,4 +1,3 @@
-// tokens
 export { lightTheme, darkTheme, autoTheme } from './tokens/colors';
 export { violetTheme, tealTheme, cyanTheme, orangeTheme, roseTheme } from './tokens/brands';
 export type { BrandTheme } from './tokens/brands';
@@ -13,7 +12,6 @@ export type { MotionPreset } from './tokens/motion';
 export { TOKEN_REGISTRY, COMPONENT_TOKENS } from './tokens/registry';
 export type { TokenDef } from './tokens/registry';
 
-// dates (multi-calendar adapter layer over utils/date-math.ts + Intl)
 export {
   gregoryAdapter,
   islamicUmalquraAdapter,
@@ -34,7 +32,6 @@ export type {
   ZonedParts,
 } from './dates';
 
-// components
 export { Button, ButtonLink, buttonVariants, buttonSizes } from './components/Button';
 // eslint-disable-next-line @typescript-eslint/no-deprecated -- 主 barrel 必须透出 ButtonLinkProps，供消费方兼容旧签名
 export type { ButtonProps, ButtonLinkProps } from './components/Button';
@@ -288,22 +285,17 @@ export type { SwipeActionProps } from './components/SwipeAction';
 export { PullToRefresh } from './components/PullToRefresh';
 export type { PullToRefreshProps, PullToRefreshPhase, PullToRefreshIndicatorInfo } from './components/PullToRefresh';
 
-// i18n
 export { default as LocaleProvider, useStrings } from './components/LocaleProvider';
 export { defaultStrings, enUS, zhCN, jaJP, deDE, frFR, esES, itIT, ptBR, ruRU, koKR, arSA, createStrings } from './components/LocaleProvider';
 export type { LocaleProviderProps, HazeStrings } from './components/LocaleProvider';
 export type { DeepPartial } from './components/LocaleProvider';
 
-// component default overrides (AntD-v6-ConfigProvider shape, defaults only)
 export { default as ConfigProvider, useConfigDefaults } from './components/ConfigProvider';
 export type { ConfigProviderProps, HazeConfig } from './components/ConfigProvider';
 
-// direction (RTL): declared intent from the LocaleProvider chain and
-// layout truth read off the DOM — see utils/direction.ts
 export { useDirection, getDirection, localeDirection } from './utils/direction';
 export type { Direction } from './utils/direction';
 
-// data table (TanStack headless + haze styles)
 export { DataTable, dataTableSum, dataTableAvg, dataTableCount, dataTableToCsv } from './components/DataTable';
 export type {
   DataTableProps,
@@ -318,11 +310,9 @@ export type {
   DataTableFiltersState,
 } from './components/DataTable';
 
-// chart (recharts dependency + haze tokens)
 export { Chart } from './components/Chart';
 export type { ChartProps, ChartClassNames, ChartSeries, ChartType, ChartTooltipPayload, ChartTooltipEntry, ChartGaugeThreshold, ChartWaffleSeries } from './components/Chart';
 
-// display & overlay additions
 export { Kbd } from './components/Kbd';
 export type { KbdProps } from './components/Kbd';
 export { AvatarGroup } from './components/AvatarGroup';
@@ -385,7 +375,6 @@ export type { WatermarkProps, WatermarkFont } from './components/Watermark';
 export { Fullscreen } from './components/Fullscreen';
 export type { FullscreenProps } from './components/Fullscreen';
 
-// agent components
 export { ChatMessage } from './components/ChatMessage';
 export type { ChatMessageProps, ChatMessageRole } from './components/ChatMessage';
 export { ChatContainer } from './components/ChatContainer';
@@ -421,7 +410,6 @@ export type { LogViewerProps, LogEntry, LogLevel } from './components/LogViewer'
 export { AsyncSection } from './components/AsyncSection';
 export type { AsyncSectionProps } from './components/AsyncSection';
 
-// data display & ai/chat additions (wave 5)
 export { Descriptions } from './components/Descriptions';
 export type { DescriptionsProps, DescriptionsItem } from './components/Descriptions';
 export { JsonView } from './components/JsonView';
@@ -447,7 +435,6 @@ export type { PlanProps, PlanItemProps, PlanStatus } from './components/Plan';
 export { Queue, QueueItem } from './components/Queue';
 export type { QueueProps, QueueItemProps, QueueStatus } from './components/Queue';
 
-// layout, navigation & forms additions (wave 5)
 export { FloatButton, FloatButtonGroup } from './components/FloatButton';
 export type { FloatButtonProps, FloatButtonGroupProps } from './components/FloatButton';
 export { Masonry } from './components/Masonry';
@@ -458,7 +445,6 @@ export { ImageCrop } from './components/ImageCrop';
 export type { ImageCropHandle, ImageCropProps } from './components/ImageCrop';
 export type { CropRect } from './components/ImageCrop';
 
-// hooks
 export {
   useAutosizeTextarea,
   useTitle,
@@ -481,23 +467,17 @@ export { useClickOutside } from './hooks';
 export type { UseClickOutsideOptions } from './hooks';
 export { usePrevious } from './hooks';
 
-// form integration (react-f0rm, a regular dependency)
 export {
   Form,
   FormItem,
   FormList,
-  // context layer + imperative form APIs re-exported so consumers of
-  // `haze-ui` never need to import react-f0rm directly
   FormProvider,
   useFormContext,
   useFieldArray,
   useFieldArrayItem,
   useWatch,
-  // field-level subscription hooks (reactive single-value / whole-form reads)
   useValue,
   useValues,
-  // antd-style instance hook (react-f0rm's own, component-bound) and the
-  // manual-lifetime factory
   useForm,
   createForm,
   trigger,
@@ -507,7 +487,6 @@ export {
   getValue,
   getValues,
   reset,
-  // schema resolvers (react-f0rm subpath re-exports)
   hasStandardProps,
   standardSchemaFormValidator,
   standardSchemaResolver,
@@ -530,6 +509,5 @@ export type {
   StandardSchemaV1,
 } from './form';
 
-// re-export ecosystem utilities
 export { useControl } from 'react-use-control';
 export type { Control, ControlOrValue } from 'react-use-control';

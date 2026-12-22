@@ -6,22 +6,14 @@ import { useControl } from 'react-use-control';
 import MaskedInputCore from './MaskedInputCore';
 
 type MaskedInputProps = {
-  /** Masked display value (`'(123) 456'`); `onChange` fires with the
-   * masked string too — extract the raw content with `unmask`. */
   value?: ControlOrValue<string>;
-  /** See {@link MaskedInputCoreProps.mask}. */
   mask: string;
   size?: 'sm' | 'md' | 'lg';
-  /** See {@link InputCoreProps.leftSection}. */
   leftSection?: ReactNode;
-  /** See {@link InputCoreProps.rightSection}. */
   rightSection?: ReactNode;
-  /** Forwarded to the underlying `<input>` — the element form bridges,
-   * tests and `ref.current.focus()` reach. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'value' | 'size'>;
 
-/** Input-skinned masked text field — `useControl` sugar over `MaskedInputCore`. */
 export default function MaskedInput({
   value: valueControl,
   mask,

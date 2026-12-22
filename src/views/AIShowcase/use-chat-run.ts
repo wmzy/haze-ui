@@ -5,8 +5,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { estimateTokens, makeGenericReply } from './mock-script';
 
-// Items the renderer knows how to draw. One union, one id counter —
-// patches are addressed by id so playback never rebuilds the list.
 export type ChatItem =
   | { kind: 'message'; id: number; role: 'user' | 'assistant'; text: string }
   | {
@@ -38,7 +36,6 @@ export type ChatItem =
 
 export type RunStatus = 'idle' | 'running' | 'awaiting-approval' | 'done';
 
-/** Cancellation token — one per playback; stale timers check it and die. */
 type Ctl = { cancelled: boolean };
 
 const TOKEN_TICK_MS = 180;
@@ -63,8 +60,6 @@ export function useChatRun(
   const queueRef = useRef<RunStep[]>([]);
   const ctlRef = useRef<Ctl | null>(null);
   const modelRef = useRef(model);
-  // Playback reads model params at step start; sync post-commit so a
-  // model switch retunes only steps that have not started yet.
   useEffect(() => {
     modelRef.current = model;
   });
@@ -75,8 +70,6 @@ export function useChatRun(
     deny: RunStep[];
   } | null>(null);
   const tokenTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Approximate tokens already credited to the active stream; snapped to
-  // the exact estimate when StreamingText reports completion.
   const streamedRef = useRef<{ id: number; est: number; added: number } | null>(
     null
   );
@@ -115,12 +108,7 @@ export function useChatRun(
     streamedRef.current = null;
   }, []);
 
-  // Recursion seam: pump schedules itself for the next step; going through
-  // the ref keeps the memoized callback free of a self-reference (and the
-  // compiler lint happy). Synced post-commit — timers only fire after it.
-  const pumpRef = useRef<() => void>(() => {
-    /* replaced by the sync effect before any timer can fire */
-  });
+  const pumpRef = useRef<() => void>(() => undefined);
 
   const pump = useCallback(() => {
     const ctl = ctlRef.current;
@@ -170,8 +158,6 @@ export function useChatRun(
       case 'stream': {
         const id = nextId();
         pushItem({ kind: 'stream', id, text: step.text, done: false });
-        // Mirror StreamingText's 1-char-per-speed cadence: credit ~1 token
-        // per 4 chars as they would have been revealed.
         const est = estimateTokens(step.text);
         const perTick = Math.max(1, Math.round(TOKEN_TICK_MS / (4 * m.streamSpeed)));
         let added = 0;
@@ -182,8 +168,6 @@ export function useChatRun(
           streamedRef.current = { id, est, added };
           addTokens(perTick);
         }, TOKEN_TICK_MS);
-        // Completion arrives from the renderer: StreamingText onComplete
-        // → markStreamDone(id) → pump().
         break;
       }
       case 'markdown': {
@@ -226,7 +210,6 @@ export function useChatRun(
     stopTokenAccrual();
   }, [stopTokenAccrual]);
 
-  /** Sends the scripted opener and plays `script.steps`. */
   const playScript = useCallback(() => {
     cancel();
     const ctl: Ctl = { cancelled: false };
@@ -238,7 +221,6 @@ export function useChatRun(
     pump();
   }, [addTokens, cancel, nextId, pushItem, pump, script]);
 
-  /** Free-typed user turn — queues a scripted generic reply. */
   const send = useCallback(
     (text: string) => {
       if (status === 'running' || status === 'awaiting-approval') return;
@@ -258,10 +240,10 @@ export function useChatRun(
   const decide = useCallback(
     (id: number, decision: 'approved' | 'denied') => {
       const pending = pendingApprovalRef.current;
-      if (pending?.id !== id) return; // stale click (or nothing pending)
+      if (pending?.id !== id) return;
       pendingApprovalRef.current = null;
       patchItem(id, { status: decision });
-      addTokens(24); // decision round-trip
+      addTokens(24);
       queueRef.current.unshift(...(decision === 'approved' ? pending.approve : pending.deny));
       setStatus('running');
       pump();
@@ -272,7 +254,6 @@ export function useChatRun(
   const markStreamDone = useCallback(
     (id: number) => {
       const ctl = ctlRef.current;
-      // No live run, or a cancelled one — ignore the completion echo.
       if (ctl?.cancelled !== false) return;
       const streamed = streamedRef.current;
       if (streamed?.id !== id) return;
@@ -291,13 +272,10 @@ export function useChatRun(
     setTokens(0);
     setStatus('idle');
     if (script.autoPlay) {
-      // Restart on the next tick so the cancelled playback fully drains
-      // (stale item patches from the old run land before the new list).
       setTimeout(() => playScript(), 0);
     }
   }, [cancel, playScript, script.autoPlay]);
 
-  // Auto-play scripted conversations once on mount.
   const playedRef = useRef(false);
   useEffect(() => {
     if (script.autoPlay && !playedRef.current) {
@@ -306,7 +284,6 @@ export function useChatRun(
     }
   }, [playScript, script.autoPlay]);
 
-  // Drain everything on unmount (covers both pane teardown and HMR).
   useEffect(
     () => () => {
       if (ctlRef.current) ctlRef.current.cancelled = true;

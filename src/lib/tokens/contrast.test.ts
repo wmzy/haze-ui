@@ -1,13 +1,3 @@
-/**
- * Build-time WCAG contrast gate for the OKLCH token system.
- *
- * Every ratio below is computed from the resolved semantic-token values of
- * the default theme AND the five brand presets (violet/teal/cyan/orange/
- * rose), so the gate runs in CI (`pnpm test`) — palette regressions fail
- * the build upstream of what axe can only catch on already-rendered pages.
- *
- * The math itself is cross-validated against culori in oklch.test.ts.
- */
 
 import type {Mode,SemanticColorToken} from './palette';
 import type {Oklch} from './oklch';
@@ -21,7 +11,6 @@ import {TOKEN_REGISTRY} from './registry';
 const MODES: readonly Mode[] = ['light', 'dark'];
 const SURFACES: readonly string[] = ['bg', 'bg-subtle', 'bg-muted'];
 
-/** One theme under test: the default blue theme plus the brand presets. */
 type ThemeTokens = {
   label: string;
   tokens: readonly SemanticColorToken[];
@@ -41,7 +30,6 @@ const THEMES: readonly ThemeTokens[] = [
 
 const DEFAULT_THEME = THEMES[0]!;
 
-/** Resolve a semantic token by its short name ('text', 'primary-subtle', …) within one theme. */
 function resolve(theme: ThemeTokens, name: string, mode: Mode): Oklch {
   const token = theme.byName.get(`--haze-color-${name}`);
   if (token === undefined) {
@@ -54,7 +42,6 @@ function contrast(theme: ThemeTokens, foreground: string, background: string, mo
   return wcagContrast(resolve(theme, foreground, mode), resolve(theme, background, mode));
 }
 
-/** Assert a pair clears its floor with a message naming the pair and ratio. */
 function expectContrastAtLeast(theme: ThemeTokens, foreground: string, background: string, mode: Mode, floor: number) {
   const ratio = contrast(theme, foreground, background, mode);
   expect(
@@ -78,11 +65,6 @@ describe('body text contrast (WCAG AA, 4.5:1)', () => {
 });
 
 describe('muted text contrast (3.0:1)', () => {
-  // text-muted carries placeholder/decorative copy only, so it is held to the
-  // 3:1 floor rather than AA body-text 4.5. The gray-9 seed carries a small
-  // lightness nudge (TEXT_MUTED_ADJUST) specifically to clear this floor on
-  // bg-muted in both modes — before the nudge light mode measured 3.026.
-  // Brand presets share the default gray scale, so they clear it identically.
   it.each(
     THEMES.flatMap((theme) =>
       MODES.flatMap((mode) => SURFACES.map((background) => ({background, label: theme.label, mode, theme}))),
@@ -93,9 +75,6 @@ describe('muted text contrast (3.0:1)', () => {
 });
 
 describe('inverse text on solid status fills (WCAG AA, 4.5:1)', () => {
-  // warning is excluded: it is never used as a solid fill under inverse text,
-  // and amber physically cannot carry white text at 4.5:1 anyway (see the
-  // amber bound comment in the subtle-ratchet table below).
   const FILLS: readonly string[] = ['primary', 'success', 'danger', 'info'];
 
   it.each(
@@ -117,25 +96,6 @@ describe('primary as link/anchor text (WCAG AA, 4.5:1)', () => {
 });
 
 describe('status color on its own subtle background (ratchet floors)', () => {
-  // Ratchet floors, not uniform WCAG floors: each floor is the Wave-1
-  // measured ratio minus 0.15 headroom, pinning every pair to (at least)
-  // what the palette delivers today. Any palette change that drops a pair
-  // below its floor — e.g. a seed swap that lightens a status color — fails
-  // the build and forces a conscious decision about the accessibility
-  // trade-off. Improvements only ratchet these numbers up.
-  //
-  // The same table applies to the brand presets: every brand seed was chosen
-  // to clear the blue-calibrated floors (teal/cyan/orange light anchors sit
-  // one Tailwind step darker for exactly this reason), so a future brand
-  // seed swap that softens a preset fails here like a default change would.
-  //
-  // The amber bound: warning can never reach 4.5:1 on its own subtle
-  // background in light mode. Subtle tints sit at l = 0.945 (≈ #f2f3f5) and
-  // even pure-seed amber #f59e0b on pure white only reaches 2.15:1 —
-  // darkening amber far enough to pass 4.5 on a near-white tint would leave
-  // the amber hue family entirely and stop reading as "warning". Hence the
-  // 1.7 floor (measured 1.82) for light mode, while dark-mode amber on its
-  // dark tint comfortably clears 9:1.
   const SUBTLE_FLOORS: readonly {dark: number; light: number; status: string}[] = [
     {dark: 5.05, light: 4.0, status: 'primary'},
     {dark: 6.5, light: 4.15, status: 'success'},
@@ -158,10 +118,6 @@ describe('status color on its own subtle background (ratchet floors)', () => {
 describe('derived-token formula parity (DERIVED_PARAMS math)', () => {
   type DerivedKind = 'hover' | 'active' | 'subtle' | 'border-hover' | 'focus-ring';
 
-  // Mirror of DERIVED_PARAMS / FOCUS_RING_ALPHA from palette.ts (not
-  // exported). If palette.ts changes a parameter, these tests fail until the
-  // mirror is updated — that is the point: the emitted CSS formulas and the
-  // TS resolved values can never silently diverge.
   const DERIVED_PARAMS: Record<Mode, {active: number; borderHover: number; hover: number; subtleC: number; subtleL: number}> = {
     light: {active: -0.09, borderHover: -0.09, hover: -0.045, subtleC: 0.2, subtleL: 0.945},
     dark: {active: 0.09, borderHover: 0.08, hover: 0.05, subtleC: 0.35, subtleL: 0.26},
@@ -177,7 +133,6 @@ describe('derived-token formula parity (DERIVED_PARAMS math)', () => {
     return null;
   }
 
-  /** Same ops the emitted CSS relative-color formula performs. */
   function expectedDerived(mode: Mode, base: Oklch, kind: DerivedKind): Oklch {
     const params = DERIVED_PARAMS[mode];
     switch (kind) {
@@ -194,14 +149,10 @@ describe('derived-token formula parity (DERIVED_PARAMS math)', () => {
     }
   }
 
-  // Derived tokens are the ones emitted as relative-color formulas; aliases
-  // reference a primitive var() instead.
   const derivedTokens = (tokens: readonly SemanticColorToken[]) =>
     tokens.filter((token) => token.css.light.startsWith('oklch(from'));
 
   it.each(THEMES)('$label: the derived set is exactly the -hover/-active/-subtle/border-hover/focus-ring tokens', (theme) => {
-    // bg-subtle matches the -subtle suffix but is a primitive alias (gray-2),
-    // not a relative-color formula — everything else suffix-shaped is derived.
     const bySuffix = theme.tokens
       .filter((token) => kindOf(token.name) !== null && token.name !== '--haze-color-bg-subtle')
       .map((token) => token.name);
@@ -226,10 +177,6 @@ describe('derived-token formula parity (DERIVED_PARAMS math)', () => {
     if (token === undefined) {
       throw new Error(`Unknown color token: ${name}`);
     }
-    // The formula must be wired to the base token the parity math uses.
-    // border-hover strips only '-hover' (its base is --haze-color-border);
-    // focus-ring is derived from primary per palette.ts, which its name
-    // does not encode.
     const marker = kind === 'border-hover' ? '-hover' : `-${kind}`;
     const baseName = kind === 'focus-ring' ? '--haze-color-primary' : name.slice(0, name.length - marker.length);
     const base = theme.byName.get(baseName);
@@ -250,11 +197,6 @@ describe('derived-token formula parity (DERIVED_PARAMS math)', () => {
 });
 
 describe('default theme regression guard (brand parameterization)', () => {
-  // SEMANTIC_COLOR_TOKENS construction was parameterized so brand presets
-  // can reroute primary/info to their own scale; these pins prove the
-  // default theme did not move. Byte-level pinning of every default
-  // resolved value lives in the registry describe below (TOKEN_REGISTRY is
-  // generated pre-refactor and untouched).
   const NAMES: readonly string[] = [
     '--haze-color-primary',
     '--haze-color-primary-hover',
@@ -310,7 +252,6 @@ describe('default theme regression guard (brand parameterization)', () => {
       const theme = buildBrandTheme(family);
       expect(theme.semanticTokens.map((token) => token.name), `${family} token order`).toEqual(NAMES);
 
-      // Shared scales are the same objects; blue is absent from the theme.
       expect(theme.primitives.light.gray).toBe(PRIMITIVES.light.gray);
       expect(theme.primitives.light.green).toBe(PRIMITIVES.light.green);
       expect(theme.primitives.light.amber).toBe(PRIMITIVES.light.amber);
@@ -332,9 +273,6 @@ describe('default theme regression guard (brand parameterization)', () => {
             dark: `var(--haze-${family}-${step.dark})`,
           });
         } else {
-          // Derived formulas alias semantic base names, so their css strings
-          // are identical — only the primary/info groups and focus-ring
-          // resolve differently (through their rerouted bases).
           expect(token.css, `${family} ${token.name} css`).toEqual(def.css);
         }
         const rerouted =

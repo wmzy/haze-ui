@@ -7,9 +7,6 @@ import sdk from '@stackblitz/sdk';
 
 import PropsPlayground from './PropsPlayground';
 
-/* Minimal props.json fragment: one component entry whose primary type
- * covers every control kind (boolean / literal union / number / string)
- * plus the read-only fallbacks (ReactNode, function, ControlOrValue). */
 vi.mock('@stackblitz/sdk', () => ({
   default: { openProject: vi.fn(() => undefined) },
 }));
@@ -53,8 +50,6 @@ vi.mock('@/generated/props-docs.json', () => ({
   },
 }));
 
-/* Spy component standing in for the demo root: every cloneElement
- * injection re-renders it, so mock.lastCall captures the live props. */
 const Target = vi.fn((props: Record<string, unknown>) => (
   <output data-testid='target'>
     {typeof props.label === 'string' ? props.label : ''}
@@ -122,8 +117,6 @@ describe('PropsPlayground', () => {
     mountPlayground();
     await openPanel(user);
 
-    // Default comes from props-docs.json ('solid') and nothing is
-    // overridden until the user picks a segment.
     expect('variant' in Target.mock.lastCall![0]).toBe(false);
     await user.click(screen.getByRole('button', { name: 'outline' }));
     expect(Target.mock.lastCall![0].variant).toBe('outline');
@@ -163,7 +156,6 @@ describe('PropsPlayground', () => {
     expect(screen.getByText('ReactNode')).toBeInTheDocument();
     expect(screen.getByText('(id: string) => void')).toBeInTheDocument();
     expect(screen.getByText('ControlOrValue<boolean>')).toBeInTheDocument();
-    // Exactly one control of each kind — the complex rows got none.
     expect(screen.getAllByRole('switch')).toHaveLength(1);
     expect(screen.getAllByRole('spinbutton')).toHaveLength(1);
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
@@ -171,8 +163,6 @@ describe('PropsPlayground', () => {
 
   it('copies the generated JSX attribute source', async () => {
     const user = userEvent.setup();
-    // Must be installed after userEvent.setup(): user-event swaps in its
-    // own Clipboard stub while setting up, which would bury this mock.
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
@@ -189,7 +179,6 @@ describe('PropsPlayground', () => {
     const input = screen.getByRole('textbox', { name: 'label' });
     await user.clear(input);
     await user.type(input, 'Go');
-    // The pre holds all overrides as one text node; match within it.
     expect(screen.getByText(/label=\{"Go"\}/)).toBeInTheDocument();
   });
 
@@ -200,7 +189,7 @@ describe('PropsPlayground', () => {
 
     await user.click(screen.getByRole('switch', { name: 'square' }));
     expect(Target.mock.lastCall![0].square).toBe(true);
-    expect(screen.getByText('1')).toBeInTheDocument(); // count tag
+    expect(screen.getByText('1')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     expect('square' in Target.mock.lastCall![0]).toBe(false);
@@ -244,7 +233,7 @@ describe('PropsPlayground', () => {
     expect(openOptions).toEqual({ newWindow: true });
     const app = files['src/App.tsx']!;
     expect(app).toContain("import { Button } from 'haze-ui';");
-    expect(app).toMatch(/\n\s+square\n/); // boolean 覆盖 → 裸属性
+    expect(app).toMatch(/\n\s+square\n/);
     expect(app).toContain('label="Go"');
     expect(app).toContain("import 'haze-ui/styles.css';");
   });
@@ -254,8 +243,6 @@ describe('PropsPlayground', () => {
     mountPlayground();
     await openPanel(user);
 
-    // openProject 的类型签名返回 void —— 同步抛错（或 sdk chunk 加载
-    // 失败）是 try/catch 能接住的失败形态。
     vi.mocked(sdk.openProject).mockImplementationOnce(() => {
       throw new Error('blocked');
     });

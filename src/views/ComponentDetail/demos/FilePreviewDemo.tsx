@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── FilePreview ──────────────────────────────────────────────
 export default function FilePreviewDemo() {
   return (
     <DemoPage

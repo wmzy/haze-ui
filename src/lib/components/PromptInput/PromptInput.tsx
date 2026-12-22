@@ -23,47 +23,19 @@ import { formatString } from '../LocaleProvider/locale';
 import TagRemoveButton from '../../utils/tag-remove-button';
 
 type PromptInputProps = {
-  /** Free-form draft text. */
   value?: ControlOrValue<string>;
-  /** Value callback fired on every text edit (same value the control gets). */
   onChange?: (value: string) => void;
-  /**
-   * Inline removable tags rendered before the text (context attachments
-   * for the prompt). They are never consumed by submit — removal is the
-   * only mutation the component performs.
-   */
   tags?: ControlOrValue<string[]>;
-  /** Value callback fired when a tag is removed. */
   onTagsChange?: (tags: string[]) => void;
-  /**
-   * Trigger characters that open the suggestion listbox while typing.
-   * Defaults to `['@']`. Inert without `getSuggestions`.
-   */
   triggers?: string[];
-  /**
-   * Suggestions for the token at the caret: called with the trigger
-   * character and the text typed after it. Async responses are applied
-   * in request order — a stale response is discarded once a newer
-   * request has been issued.
-   */
   getSuggestions?: (
     trigger: string,
     query: string
   ) => string[] | Promise<string[]>;
-  /**
-   * Fired when the submit key is pressed with non-empty text; the draft
-   * clears afterwards (tags stay). Enter still commits a highlighted
-   * suggestion first while the listbox is open.
-   */
   onSubmit?: () => void;
-  /**
-   * `'enter'` (default): Enter submits, Shift+Enter inserts a newline.
-   * `'mod-enter'`: only Ctrl/Cmd+Enter submits, plain Enter newlines.
-   */
   submitKey?: 'enter' | 'mod-enter';
   placeholder?: string;
   disabled?: boolean;
-  /** Auto-grow cap in text rows; beyond it the textarea scrolls. */
   maxRows?: number;
   className?: string;
 } & Omit<
@@ -71,14 +43,6 @@ type PromptInputProps = {
   'value' | 'onChange' | 'placeholder' | 'className' | 'style' | 'rows'
 >;
 
-/* The field chrome (border/radius/fill, the :focus-within ring), the
- * container's flex flow and the tag list/chip skin are shared with
- * TagInput (utils/field-skin.ts, utils/tag-skin.ts); the tag chips
- * render the shared TagRemoveButton (utils/tag-remove-button.tsx: the
- * × glyph plus its Backspace removal arm, chrome passed in). The
- * container below keeps only what is PromptInput's own: position:relative
- * anchors the fallback-tier suggestion panel, the block sizing, sm type,
- * ink and the hover/disabled states. */
 const container = css`
   position: relative;
   width: 100%;
@@ -100,9 +64,6 @@ const containerDisabled = css`
   }
 `;
 
-/* The bare textarea base (no border/outline, ink, sans) is the shared
- * fieldBareInner (utils/field-skin.ts); local: the flex share, the
- * transparent fill, autosize box and the muted placeholder. */
 const textareaClass = css`
   flex: 1;
   min-width: 8rem;
@@ -118,11 +79,6 @@ const textareaClass = css`
   }
 `;
 
-/**
- * Height cap of the suggestion listbox — PromptInput's token-overridable
- * delta over the shared suggestion skin (utils/suggest-list-skin.ts),
- * which owns the rest of the panel chrome.
- */
 const listMaxHeight = css`
   max-height: var(--haze-prompt-input-list-max-height, 200px);
 `;
@@ -147,8 +103,6 @@ export default function PromptInput({
   const [value, setValue] = useControl(valueControl, '');
   const [tags, setTags] = useControl(tagsControl, []);
 
-  // The token an Escape dismissed — the panel stays closed for it until
-  // the caret re-enters or the token changes (null = nothing dismissed).
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -157,14 +111,10 @@ export default function PromptInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
-  // Request sequence for async getSuggestions: only the newest request's
-  // response may land — stale ones are dropped on arrival.
   const requestSeqRef = useRef(0);
 
   const completionEnabled = Boolean(getSuggestions && triggers.length > 0);
 
-  // Shared token machinery (utils/use-textarea-suggest.ts): the marker
-  // state, the keyboard highlight and the post-insert caret restore.
   const suggest = useTextareaSuggest({
     enabled: completionEnabled,
     triggers,
@@ -176,8 +126,6 @@ export default function PromptInput({
   const open =
     completionEnabled && marker !== null && dismissedKey !== markerKey;
 
-  // Any caret re-entry into a token re-arms the panel after Escape —
-  // the dismissed key belongs to the previous caret visit only.
   const [prevMarker, setPrevMarker] = useState(marker);
   if (marker !== prevMarker) {
     setPrevMarker(marker);
@@ -199,8 +147,6 @@ export default function PromptInput({
     animated: true,
   });
 
-  // Shared derived wiring (utils/suggest-listbox.tsx): the
-  // highlight-follow scroll plus the textarea's aria-activedescendant.
   const { activeDescendant } = useSuggestWiring({
     open,
     shown: floating.shown,
@@ -210,13 +156,7 @@ export default function PromptInput({
     rowRef: activeRowRef,
   });
 
-  // Auto-grow: one row tall, expanding with the content up to maxRows
-  // (beyond it the textarea scrolls — overflow-y lives in its class).
-  // External control writes land here too, so the height always tracks
-  // the committed value.
   const { ref: autosizeRef, resize } = useAutosizeTextarea({ maxRows });
-  // Stable merged ref: the autosize node plus every textareaRef consumer
-  // (floating trigger, caret restore, live-value reads).
   const textareaRefs = useMergedRefs(textareaRef, autosizeRef);
   useEffect(() => {
     resize();
@@ -224,7 +164,6 @@ export default function PromptInput({
 
   const label = ariaLabel ?? placeholder ?? strings.label;
 
-  /** Fetches suggestions for the token at the caret, guarding races. */
   const fetchSuggestions = (atMarker: SuggestMarker | null) => {
     const seq = ++requestSeqRef.current;
     if (!atMarker || !getSuggestions) {
@@ -241,7 +180,6 @@ export default function PromptInput({
     setLoading(true);
     void result.then(
       (list) => {
-        // A newer request has been issued since — drop the stale list.
         if (requestSeqRef.current !== seq) return;
         setSuggestions(list);
         setLoading(false);
@@ -264,10 +202,6 @@ export default function PromptInput({
     onTagsChange?.(next);
   };
 
-  // Shared event pair (utils/suggest-listbox.tsx): the change/select
-  // handlers that keep the token in step with the caret; fetches (the
-  // panel-side sync reaction) and the dismissal bookkeeping below stay
-  // here because PromptInput derives panel state instead of owning it.
   const { commit: commitSuggestion, handleChange, handleSelect } = useSuggestField({
     suggest,
     textareaRef,
@@ -290,8 +224,6 @@ export default function PromptInput({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Shared listbox keys first (arrows / Enter / Tab / Escape while the
-    // panel is open); consumed events never reach the composer keys.
     const consumed = suggest.handleListKeyDown(e, {
       open,
       optionCount: suggestions.length,
@@ -302,8 +234,6 @@ export default function PromptInput({
       onEscape: () => setDismissedKey(markerKey),
     });
     if (consumed) return;
-    // Backspace on empty text removes the last tag (composer habit —
-    // focus and caret stay in the textarea).
     if (e.key === 'Backspace' && value === '' && tags.length > 0) {
       e.preventDefault();
       updateTags(tags.slice(0, -1));
@@ -322,11 +252,6 @@ export default function PromptInput({
 
   return (
     <div
-      // Combobox semantics live on the wrapper, not the textarea
-      // (html-aria forbids role overrides on textarea, and axe flags
-      // aria-expanded on a plain textbox) — and only when completion is
-      // enabled; without getSuggestions the component is a plain
-      // auto-growing textbox.
       data-slot='prompt-input'
       role={completionEnabled ? 'combobox' : undefined}
       aria-expanded={completionEnabled ? open : undefined}

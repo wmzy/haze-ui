@@ -17,8 +17,6 @@ import {
   noteStyle,
 } from './shared';
 
-// classNames 槽位演示：一条记录在 <Collapsible> 根上声明，经 context
-// 分发到 trigger/content（键名见 CollapsibleClassNames）。
 const framedRoot = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);
@@ -33,7 +31,6 @@ const paddedContent = css`
   padding-top: var(--haze-space-3);
 `;
 
-// ─── Collapsible ────────────────────────────────────────────────
 export default function CollapsibleDemo() {
   return (
     <DemoPage

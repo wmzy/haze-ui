@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── TimePicker ─────────────────────────────────────────────────
 export default function TimePickerDemo() {
   const [, , valueCtrl] = useControl(undefined, '');
   const [value] = useControl(valueCtrl);

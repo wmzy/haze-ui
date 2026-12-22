@@ -50,8 +50,6 @@ describe('Segmented', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<Segmented options={['A', 'B']} value="A" />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -67,7 +65,6 @@ describe('SegmentedCore', () => {
     const buttons = container.querySelectorAll('button');
     const a = buttons[0]!;
     const b = buttons[1]!;
-    // the active option (B) carries an extra class the inactive one lacks
     expect(b.className.split(' ').length).toBeGreaterThan(
       a.className.split(' ').length
     );
@@ -150,10 +147,7 @@ describe('Segmented + react-f0rm FormItem coexistence', () => {
       </Form>
     );
 
-    // FormItem never passes a component name — no bridge input renders
     expect(container.querySelector("[data-slot='native-input']")).toBeNull();
-    // and f0rm preventDefaults submission, so even a named bridge would
-    // be inert there; the form store is the single value channel.
     await user.click(screen.getByRole('button', {name: 'Week'}));
     expect(getValue(form, 'view')).toBe('week');
   });
@@ -179,7 +173,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
     expect(a!).toHaveAttribute('tabindex', '-1');
     expect(b!).toHaveAttribute('tabindex', '0');
 
-    // a selected-but-disabled option cannot hold the stop either
     rerender(<Segmented options={disabledFirst} value="a" />);
     const [a2, b2] = screen.getAllByRole('button');
     expect(a2!).toHaveAttribute('tabindex', '-1');
@@ -193,7 +186,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
     a!.focus();
     await user.keyboard('{ArrowRight}');
     expect(b!).toHaveFocus();
-    // the roving stop follows the selection, proving the value moved
     expect(b!).toHaveAttribute('tabindex', '0');
     expect(a!).toHaveAttribute('tabindex', '-1');
     await user.keyboard('{ArrowRight}');
@@ -219,8 +211,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
 
   it('mirrors the arrow keys under dir=rtl', async () => {
     const user = userEvent.setup();
-    // Custom containers are not auto-appended to body — focus needs the
-    // tree attached (same pattern as src/lib/rtl.test.tsx).
     const rtl = document.createElement('div');
     rtl.setAttribute('dir', 'rtl');
     document.body.appendChild(rtl);
@@ -228,7 +218,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
       render(<Segmented options={['A', 'B', 'C']} value="A" />, {container: rtl});
       const [a, b] = screen.getAllByRole('button');
       a!.focus();
-      // RTL: the visually-forward arrow is ArrowLeft
       await user.keyboard('{ArrowLeft}');
       expect(b!).toHaveFocus();
       await user.keyboard('{ArrowRight}');
@@ -257,7 +246,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
     await user.keyboard('{Home}');
     expect(a!).toHaveFocus();
     await user.keyboard('{End}');
-    // End lands on the last enabled option, not the disabled middle
     expect(c!).toHaveFocus();
   });
 
@@ -276,8 +264,6 @@ describe('Segmented keyboard navigation (roving tabindex + select-on-move)', () 
     screen.getByRole('button', {name: 'Day'}).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('button', {name: 'Week'})).toHaveFocus();
-    // the hidden form bridge mirrors the parent-owned state — the
-    // arrow selection flowed through setValue, not a local copy
     expect(new FormData(form).get('view')).toBe('week');
   });
 });

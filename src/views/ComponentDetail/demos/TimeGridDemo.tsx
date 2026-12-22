@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── TimeGrid ────────────────────────────────────────────────────
 export default function TimeGridDemo() {
   const [picked, setPicked] = useState('');
 

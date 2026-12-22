@@ -1,38 +1,10 @@
 #!/usr/bin/env node
-/**
- * Generate the repo-root llms-full.txt — the single-file "full" companion to
- * llms.txt: the complete Haze UI API reference in one markdown document.
- *
- * Sources (both committed):
- *   - src/generated/props.json      — written by scripts/generate-props.mjs
- *                                      (TS Compiler API: name/type/required
- *                                      rows straight from library source)
- *   - src/generated/props-docs.json — hand-maintained description/default
- *                                      overrides plus ghost rows the generator
- *                                      cannot see (className, `...rest`,
- *                                      children, …)
- *
- * Merge semantics live in scripts/props-merge.mjs (shared with the MCP
- * docs snapshot, scripts/generate-mcp-docs.mjs) and mirror the docs
- * site's PropsTable (src/views/ComponentDetail/PropsTable.tsx): generated
- * rows keep their verbatim type string; matching doc rows layer
- * description/default on top; doc-only ghost rows are appended afterwards
- * with their own type (or —).
- *
- * The output is deterministic (sorted component/type keys, no timestamps) so
- * consecutive runs are byte-identical.
- *
- * CLI:  node scripts/generate-llms-full.mjs
- * API:  import { writeLlmsFull } from './scripts/generate-llms-full.mjs'
- *       (vite.config.mts keeps the file fresh on demo builds)
- */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { defaultRoot, invokedDirectly, readJson, runCli } from './cli-utils.mjs';
 import { mergeRows, typeEntries } from './props-merge.mjs';
 
-/** props.json is mandatory (error explains how to produce it); docs degrade to {}. */
 const loadSources = (rootDir) => {
   const props = readJson(rootDir, 'src/generated/props.json', {
     hint: 'run `node scripts/generate-props.mjs` first',
@@ -42,7 +14,6 @@ const loadSources = (rootDir) => {
   return { components: props.components ?? {}, docsByType };
 };
 
-/** A pipe would end the markdown table cell — including inside code spans. */
 const escapeCell = (text) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
 
 const codeCell = (text) => `\`${escapeCell(text)}\``;
@@ -129,7 +100,6 @@ extractor cannot see (\`className\`, \`...rest\`, \`children\`) close each table
 `;
 }
 
-/** Build the full document from loaded sources. */
 function buildDocument(components, docsByType) {
   const names = Object.keys(components).sort();
   const typeTableCount = names.reduce(
@@ -149,10 +119,6 @@ export function generateLlmsFull(rootDir = defaultRoot()) {
   return buildDocument(components, docsByType);
 }
 
-/**
- * Write llms-full.txt at the repo root. Idempotent: when the generated content
- * is unchanged the file is not touched (keeps watcher/build timestamps stable).
- */
 export function writeLlmsFull(rootDir = defaultRoot()) {
   const { components, docsByType } = loadSources(rootDir);
   const content = buildDocument(components, docsByType);

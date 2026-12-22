@@ -85,7 +85,6 @@ function ImperativeControlsDemo() {
   );
 }
 
-// ─── Carousel ──────────────────────────────────────────────────
 export default function CarouselDemo() {
   return (
     <DemoPage

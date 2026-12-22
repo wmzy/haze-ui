@@ -7,33 +7,15 @@ import { fieldChrome, fieldSizes, nativeFieldChrome } from '../../utils/field-sk
 type InputCoreProps = {
   value: string;
   onChange: (value: string) => void;
-  /** Native change event passthrough — invoked with the DOM event after
-   * `onChange`. Kept out of `rest` on purpose so the controlled `onChange`
-   * callback above can never be overridden by a spread. */
   onNativeChange?: ComponentPropsWithoutRef<'input'>['onChange'];
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  /** Content rendered inside the field, before the text — an icon, a
-   * currency glyph, a search marker. Layout sits in a flex row with the
-   * input; the field keeps its border and focus ring (the box stays
-   * one visual unit). Interactive children must re-enable pointer
-   * events themselves (see PasswordInput's visibility toggle). */
   leftSection?: ReactNode;
-  /** Same as {@link InputCoreProps.leftSection}, at the trailing edge —
-   * the conventional home of clear buttons and visibility toggles. */
   rightSection?: ReactNode;
-  /** Forwarded to the `<input>` element. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'value' | 'onChange' | 'size'>;
 
-/* The field base itself (border/fill, hover/:focus/:disabled arms,
- * forced-colors, sizing) is the shared field skin — see
- * utils/field-skin.ts. Only the section overlay layout below is
- * Input-specific. */
 
-/* The wrapper only exists when sections are present (sections render
- * as absolute overlays inside it). Bare inputs match the pre-section
- * DOM exactly — one `<input>` with the field classes on it. */
 const wrapper = css`
   position: relative;
   display: block;
@@ -48,8 +30,6 @@ const section = css`
   align-items: center;
   justify-content: center;
   min-width: var(--haze-space-8);
-  /* sections are visual furniture by default; interactive children
-   * (PasswordInput's toggle) opt back in with pointer-events: auto */
   pointer-events: none;
 
   & > *[data-section-pointer='auto'] {
@@ -65,10 +45,6 @@ const sectionEnd = css`
   inset-inline-end: var(--haze-space-1);
 `;
 
-/* With a section docked at an edge the input's own padding has to
- * clear it, otherwise text renders under the icon. space-10 (40px)
- * covers the default 32px section plus its 4px inset and keeps the
- * |*|centred look when the section is narrower. */
 const padStart = css`
   padding-inline-start: var(--haze-space-10);
 `;

@@ -1,11 +1,5 @@
 import { buddhistAdapter } from './buddhist';
 
-/**
- * The buddhist adapter is Gregorian structure with a constant +543
- * year offset (Buddhist Era). Fixed pairs pin the offset and the
- * year-boundary alignment; the Intl oracle grid confirms the era year
- * ICU itself renders.
- */
 const FIXED_PAIRS: readonly {
   gregorian: { year: number; month: number; day: number };
   buddhist: { year: number; month: number; day: number };
@@ -93,9 +87,8 @@ describe('buddhistAdapter', () => {
   });
 
   it('shares the Gregorian leap rules through the era offset', () => {
-    expect(buddhistAdapter.getDaysInMonth(2567, 1)).toBe(29); // 2024
-    expect(buddhistAdapter.getDaysInMonth(2568, 1)).toBe(28); // 2025
-    // Century rules: 2543 BE = 2000 CE leaps, 2643 BE = 2100 CE does not.
+    expect(buddhistAdapter.getDaysInMonth(2567, 1)).toBe(29);
+    expect(buddhistAdapter.getDaysInMonth(2568, 1)).toBe(28);
     expect(buddhistAdapter.getDaysInMonth(2543, 1)).toBe(29);
     expect(buddhistAdapter.getDaysInMonth(2643, 1)).toBe(28);
   });
@@ -119,8 +112,6 @@ describe('buddhistAdapter', () => {
   });
 
   it('survives the two-digit Gregorian years of the early era', () => {
-    // Buddhist year 608 = 65 CE: the constructor's two-digit-year remap
-    // must not push it to 1965.
     const date = buddhistAdapter.toGregorian({ year: 608, month: 0, day: 1 });
     expect(date.getFullYear()).toBe(65);
     const sample = new Date();
@@ -156,9 +147,6 @@ describe('buddhistAdapter', () => {
     expect(en[0]).toBe('January');
     expect(en[11]).toBe('December');
     expect(buddhistAdapter.monthNames('en', 'short')[0]).toBe('Jan');
-    // CLDR ships no localized month names for the buddhist calendar in
-    // zh — Intl falls back to numerals, which is still a stable,
-    // month-differentiated header row.
     expect(buddhistAdapter.monthNames('zh')[0]).toMatch(/0?1/);
     expect(buddhistAdapter.monthNames('th')[0]).toMatch(/./);
   });

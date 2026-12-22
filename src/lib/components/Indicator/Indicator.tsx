@@ -4,24 +4,10 @@ import { css } from '@linaria/core';
 
 import { statusSolidColors } from '../../utils/status-solid-skin';
 
-/**
- * Corner badge attached to a host element (avatar, icon button, tab) —
- * the notification-dot affordance. Render without `label` for a plain
- * dot; pass `label` for a count badge.
- */
 type IndicatorProps = {
-  /**
-   * Badge content. Omitted (undefined / null, or render-empty values
-   * like false / '') renders a dot (a bare status marker); a value
-   * renders a count badge. Strings longer than `max`-formatted are the
-   * caller's concern (e.g. pass "99+").
-   */
   label?: ReactNode;
-  /** Zero/out semantics: number 0 shows by default in badge mode. */
   showZero?: boolean;
-  /** Badge tone. */
   color?: 'primary' | 'danger' | 'success' | 'warning';
-  /** Corner placement of the badge. */
   position?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'color' | 'content'>;
@@ -43,9 +29,6 @@ const badge = css`
   justify-content: center;
   padding-inline: var(--haze-space-1);
   border-radius: var(--haze-radius-full);
-  /* Ring separating the badge from the host surface — no --haze border
-   * width step exists (spacing is 4px-based; borders are 1px elsewhere),
-   * so it ships as a component variable with the 2px default instead. */
   border: var(--haze-indicator-ring-width, 2px) solid var(--haze-color-bg);
   background: var(--haze-color-danger);
   color: var(--haze-color-text-inverse);
@@ -76,7 +59,6 @@ const positions = {
     translate: -50% -50%;
   `,
   'top-end': css`
-    /* base */
   `,
   'bottom-start': css`
     top: auto;
@@ -92,10 +74,6 @@ const positions = {
   `,
 } as const;
 
-/* Badge tones come from the shared solid status skin (utils/status-skin.ts).
- * Warning keeps a local arm: the yellow fill needs the normal text ink
- * (white-on-warning fails contrast), so its declaration stays whole
- * rather than composed. */
 const tones = {
   primary: statusSolidColors.primary,
   danger: statusSolidColors.danger,
@@ -115,8 +93,6 @@ export default function Indicator({
   children,
   ...rest
 }: IndicatorProps) {
-  // 渲染为空的 label（false / ''）会产出空泡徽标——按 dot 处理它们，
-  // "不渲染内容"与"没传内容"语义一致
   const isDot =
     label === undefined || label === null || label === false || label === '';
   const hidden = !isDot && !showZero && label === 0;
@@ -126,8 +102,6 @@ export default function Indicator({
       {!hidden && (
         <span
           data-slot={isDot ? 'dot' : 'badge'}
-          /* badge text is a visual counter; the host carries the a11y
-           * name (consumers add aria-label on the host) */
           aria-hidden='true'
           x-class={[badge, isDot && dot, tones[color], positions[position]]}
         >

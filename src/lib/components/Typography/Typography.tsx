@@ -5,7 +5,6 @@ import { css } from '@linaria/core';
 import { lineClampStyle } from '../../utils/line-clamp';
 import { truncate } from '../../utils/truncate';
 
-// Title
 type TitleProps = {
   level?: 1 | 2 | 3 | 4 | 5;
   className?: string;
@@ -36,14 +35,11 @@ export function Title({ level = 1, className, children }: TitleProps) {
   );
 }
 
-// Text
 type TextProps = {
   type?: 'default' | 'secondary' | 'muted';
   strong?: boolean;
   code?: boolean;
   mark?: boolean;
-  /** Pure-CSS truncation: `true`/single-line → nowrap ellipsis,
-   * `{ lines: N }` (N ≥ 2) → line clamp. */
   ellipsis?: TextEllipsis;
   className?: string;
   children: ReactNode;
@@ -74,46 +70,24 @@ const textCode = css`
 `;
 
 const textMark = css`
-  /* Subtle background + tone color — the Mark status pairing
-     (warning-subtle over warning), replacing a hand-mixed
-     color-mix. The forced-colors arm mirrors Mark.tsx locally:
-     Typography is RSC-safe and stays free of component-dir css
-     imports. */
   background: var(--haze-color-warning-subtle);
   color: var(--haze-color-warning);
   padding: 0 var(--haze-space-1);
 
   @media (forced-colors: active) {
-    /* UA flattens backgrounds — the highlight stays visible via the
-       system Highlight pair */
     background: Mark;
     color: MarkText;
   }
 `;
 
-/*
- * Pure-CSS truncation — no hooks, so Typography stays in the RSC-safe
- * set (scripts/rsc-safe.mjs; the shared utils/truncate it composes is
- * pure CSS and the shared utils/line-clamp a type-only import — both
- * safe-listed the same way). Single line is the shared `truncate`
- * class (utils/truncate); the multi-line `-webkit-line-clamp` box
- * model carries an arbitrary runtime line count, so it ships as an
- * inline style (utils/line-clamp's `lineClampStyle`, shared with
- * Ellipsis) instead of a Linaria class per value. Supported by all
- * three modern engines (Blink / Gecko / WebKit).
- */
 
-/** `ellipsis` prop shape shared by Text and Paragraph. */
 type TextEllipsis = boolean | { lines?: number };
 
-/** Resolved line budget; `{}` and `true` both mean a single line. */
 function ellipsisLines(ellipsis: TextEllipsis | undefined): number {
   const lines = typeof ellipsis === 'object' ? ellipsis.lines : undefined;
   return Math.max(1, lines ?? 1);
 }
 
-/** String children get a native `title` fallback so clamped text
- * stays reachable for pointer users and AT that exposes it. */
 function ellipsisTitle(
   ellipsis: TextEllipsis | undefined,
   children: ReactNode
@@ -159,9 +133,7 @@ export function Text({
   );
 }
 
-// Paragraph
 type ParagraphProps = {
-  /** Same truncation contract as `Text.ellipsis`. */
   ellipsis?: TextEllipsis;
   className?: string;
   children: ReactNode;

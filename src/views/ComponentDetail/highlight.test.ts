@@ -1,20 +1,16 @@
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
 
-// Explicit vitest expect — the second-arg message form collides with the
-// jest-axe global-expect pollution otherwise (repo precedent).
 import { expect } from 'vitest';
 
 import { highlightTsx, tokenizeTsx } from './highlight';
 
-/** Concatenate all token texts — must rebuild the source byte-for-byte. */
 function roundTrip(source: string): string {
   return tokenizeTsx(source)
     .map((t) => t.text)
     .join('');
 }
 
-/** All non-plain tokens whose text matches `text` exactly. */
 function tokensWith(source: string, text: string) {
   return tokenizeTsx(source).filter((t) => t.text === text);
 }
@@ -49,7 +45,6 @@ describe('tokenizeTsx', () => {
 
   it('classifies JSX tag names and attribute names', () => {
     expect(tokensWith(SNIPPET, 'div')[0]!.kind).toBe('tag');
-    // `Badge` also appears in the import list (plain) — the JSX usage is a tag.
     expect(tokensWith(SNIPPET, 'Badge').some((t) => t.kind === 'tag')).toBe(true);
     expect(tokensWith(SNIPPET, 'className')[0]!.kind).toBe('attr');
     expect(tokensWith(SNIPPET, 'color')[0]!.kind).toBe('attr');
@@ -63,8 +58,6 @@ describe('tokenizeTsx', () => {
   });
 
   it('keeps apostrophes in JSX text plain instead of opening a string', () => {
-    // "It doesn't break highlighting" — the apostrophe must not swallow the
-    // rest of the file: the closing </p> tag is still recognized as markup.
     const tokens = tokenizeTsx(SNIPPET);
     const pClose = tokens.findIndex((t) => t.text === 'p' && t.kind === 'tag');
     expect(pClose).toBeGreaterThan(-1);
@@ -75,7 +68,6 @@ describe('tokenizeTsx', () => {
     const items = tokensWith(SNIPPET, 'items');
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((t) => t.kind !== 'tag')).toBe(true);
-    // And the real JSX later in the same expression still highlights.
     expect(tokensWith(SNIPPET, 'span')[0]!.kind).toBe('tag');
   });
 
@@ -111,7 +103,6 @@ line */ const s = 'it\\'s'; <Flex wrap />`;
     const source = `${head}${'// filler\n'.repeat(500)}`;
     const tokens = tokenizeTsx(source);
     expect(roundTrip(source)).toBe(source);
-    // Uncapped scan highlights everything (the cap lives in highlightTsx).
     expect(tokens.filter((t) => t.kind === 'comment').length).toBe(501);
   });
 });
@@ -127,17 +118,13 @@ describe('highlightTsx', () => {
 
   it('degrades past the line cap: head highlighted, tail plain, text intact', () => {
     const head = 'const x = 1; // head\n';
-    // 500 lines then a unique tail marker past the cap boundary.
     const source = `${head}${'// filler tail line\n'.repeat(500)}// past-cap marker\n`;
     const { container } = render(createElement('code', null, highlightTsx(source)));
     expect(container.querySelector('code')!.textContent).toBe(source);
-    // The head comment got its span…
     const headSpan = Array.from(container.querySelectorAll('span')).find((s) =>
       s.textContent.includes('// head')
     );
     expect(headSpan).toBeDefined();
-    // …while the marker past the 400-line cap renders as a raw text node
-    // directly under <code> (no span) — plain degradation, zero text loss.
     const tailSpan = Array.from(container.querySelectorAll('span')).find((s) =>
       s.textContent.includes('past-cap marker')
     );

@@ -1,10 +1,5 @@
 import { warnDeprecated } from './deprecate';
 
-/*
- * The dedup Set is module-scoped and intentionally not resettable, so
- * every test uses its own keys — that is also what the "distinct keys"
- * case exercises.
- */
 
 describe('warnDeprecated', () => {
   afterEach(() => {
@@ -26,7 +21,6 @@ describe('warnDeprecated', () => {
       'test.once',
       "ButtonLink is deprecated — use <Button as='a'> instead."
     );
-    // Same key, different message: still the same bucket.
     warnDeprecated('test.once', 'anything at all');
 
     expect(warn).toHaveBeenCalledTimes(1);
@@ -63,15 +57,12 @@ describe('warnDeprecated', () => {
       .mockImplementation(() => undefined);
 
     warnDeprecated('test.production', 'never seen');
-    // Repeated calls stay silent too.
     warnDeprecated('test.production', 'never seen');
 
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('still warns when process is unavailable (browser bundle without a process shim)', () => {
-    // `typeof process` must be the guard, not a bare reference — a bare
-    // process.env read throws a ReferenceError in a process-less runtime.
     vi.stubGlobal('process', undefined);
     const warn = vi
       .spyOn(console, 'warn')

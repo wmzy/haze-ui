@@ -149,7 +149,6 @@ describe('Datepicker', () => {
       'Sa',
       'Su',
     ]);
-    // 2025-01-01 is a Wednesday → two outside days (Mon 30, Tue 31) lead.
     const firstWeek = screen.getAllByRole('row')[1]!.querySelectorAll('button');
     expect(firstWeek[0]).toHaveTextContent('30');
     expect(firstWeek[1]).toHaveTextContent('31');
@@ -242,13 +241,6 @@ describe('DatepickerCore', () => {
     const { container } = render(
       <DatepickerCore value="" onChange={() => undefined} open={false} onOpenChange={() => undefined} />
     );
-    // jsdom applies no CSS, so the closed dropdown stays in the DOM with
-    // the hidden-style class attached; assert that instead of visibility.
-    // Calendar root (calendarWrapper) sits inside the FloatingPanel div,
-    // which carries visual skin + fallback-placement + hidden + animated
-    // (fade, opacity-only) classes. The panel was never opened, so the
-    // animated exit already counts as settled and the hidden class is
-    // applied synchronously.
     const grid = container.querySelector('[role="grid"]')!;
     const panel = grid.parentElement!.parentElement!;
     expect(panel.className.split(' ').length).toBe(4);
@@ -435,7 +427,6 @@ describe('Datepicker presets', () => {
         presets={presets}
       />
     );
-    // Presets sit in the same panel as the calendar grid.
     expect(screen.getByRole('grid')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mid May' }));
     expect(onChange).toHaveBeenCalledWith('2026-05-15');
@@ -449,7 +440,6 @@ describe('Datepicker presets', () => {
     await user.click(input);
     await user.click(screen.getByRole('button', { name: 'Start of May' }));
     expect(input).toHaveValue('2026-05-01');
-    // Panel closed: the panel's data-state flips back to closed.
     const panel = document.getElementById(input.getAttribute('aria-controls')!)!;
     expect(panel).toHaveAttribute('data-state', 'closed');
   });
@@ -477,15 +467,12 @@ describe('Datepicker showTime', () => {
     await user.click(input);
     const panel = document.getElementById(input.getAttribute('aria-controls')!)!;
     expect(panel).toHaveAttribute('data-state', 'open');
-    // Editing the time with a date already chosen re-serializes live.
     fireEvent.change(screen.getByLabelText('Time'), {
       target: { value: '09:30' },
     });
     expect(input).toHaveValue('2025-01-15 09:30');
-    // A day pick swaps the date part, keeping the time.
     await user.click(screen.getAllByText('20')[0]!);
     expect(input).toHaveValue('2025-01-20 09:30');
-    // The panel stays open so the time can still be adjusted.
     expect(panel).toHaveAttribute('data-state', 'open');
   });
 
@@ -496,7 +483,6 @@ describe('Datepicker showTime', () => {
     expect(input).toHaveValue('2025-01-15 23:45');
     await user.click(input);
     expect(screen.getByLabelText('Time')).toHaveValue('23:45');
-    // The calendar navigates by the date part alone.
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2025, 0) })
     ).toBeInTheDocument();
@@ -505,7 +491,6 @@ describe('Datepicker showTime', () => {
         .querySelector('[data-haze-day="2025-01-15"]')!
         .closest('[role="gridcell"]')
     ).toHaveAttribute('aria-selected', 'true');
-    // A pick without touching the time keeps the parsed time.
     await user.click(screen.getAllByText('20')[0]!);
     expect(input).toHaveValue('2025-01-20 23:45');
   });
@@ -528,8 +513,6 @@ describe('Datepicker showTime', () => {
     fireEvent.change(screen.getByLabelText('Time'), {
       target: { value: '08:15' },
     });
-    // No date yet: the value stays empty while the time parks — the
-    // panel opens on the current month, so today's cell is in view.
     expect(input).toHaveValue('');
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -590,15 +573,12 @@ describe('Datepicker year quick jump', () => {
     expect(
       screen.getByRole('grid', { name: 'Select month' })
     ).toBeInTheDocument();
-    // The toolbar year drills into the decade grid (the header's own
-    // year title matches the same name — take the last match).
     await user.click(screen.getAllByRole('button', { name: '2025' }).at(-1)!);
     expect(
       screen.getByRole('grid', { name: 'Select year' })
     ).toBeInTheDocument();
     expect(screen.getByText('2020 – 2031')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '2028' }));
-    // Back on the month view, now anchored to the picked year.
     expect(
       screen.getByRole('grid', { name: 'Select month' })
     ).toBeInTheDocument();
@@ -622,14 +602,11 @@ describe('Datepicker year quick jump', () => {
     });
     title.focus();
     await user.keyboard('{Enter}');
-    // Tab back out to the toolbar year button (last toolbar button
-    // first, then the year toggle) and activate it.
     await user.tab({ shift: true });
     await user.tab({ shift: true });
     await user.keyboard('{Enter}');
     const yearGrid = screen.getByRole('grid', { name: 'Select year' });
     expect(yearGrid).toBeInTheDocument();
-    // Opening focuses the quick year's cell.
     expect(yearGrid.querySelector('[data-haze-year="2025"]')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(yearGrid.querySelector('[data-haze-year="2026"]')).toHaveFocus();
@@ -648,7 +625,6 @@ describe('Datepicker week mode', () => {
     const input = screen.getByPlaceholderText('Select date');
     expect(input).toHaveValue('2026-W03');
     await user.click(input);
-    // Monday-first grid with the week column, anchored on January 2026.
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2026, 0) })
     ).toBeInTheDocument();
@@ -689,7 +665,6 @@ describe('Datepicker header year drill', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('2020 – 2031')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '2028' }));
-    // Back on the day grid of January 2028; committing needs a day pick.
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2028, 0) })
     ).toBeInTheDocument();
@@ -730,7 +705,6 @@ describe('Datepicker showTime seconds', () => {
     const input = screen.getByPlaceholderText('Select date');
     await user.click(input);
     const time = screen.getByLabelText('Time');
-    // Second precision on the input; a minute-only value pads to :00.
     expect(time).toHaveAttribute('step', '1');
     expect(time).toHaveValue('00:00:00');
     fireEvent.change(time, { target: { value: '09:30:15' } });
@@ -763,7 +737,6 @@ describe('Datepicker showTime seconds', () => {
     unmount();
     render(<Datepicker showTime value='2025-01-15 09:30:45' />);
     await user.click(screen.getByPlaceholderText('Select date'));
-    // Minute precision: stray seconds are truncated, no step attribute.
     expect(screen.getByLabelText('Time')).toHaveValue('09:30');
     expect(screen.getByLabelText('Time')).not.toHaveAttribute('step');
   });
@@ -810,7 +783,6 @@ describe('Datepicker custom format/parse', () => {
       <Datepicker value='2026/3/9' format={fmt} parse={parseCustom} />
     );
     const input = screen.getByPlaceholderText('Select date');
-    // The custom-formatted value displays verbatim.
     expect(input).toHaveValue('2026/3/9');
     await user.click(input);
     expect(
@@ -831,7 +803,6 @@ describe('Datepicker custom format/parse', () => {
       <Datepicker value='not a date' format={fmt} parse={parseCustom} />
     );
     await user.click(screen.getByPlaceholderText('Select date'));
-    // No day highlighted; a pick still serializes through format.
     expect(
       document.querySelectorAll('[aria-selected="true"]')
     ).toHaveLength(0);
@@ -845,7 +816,6 @@ describe('Datepicker custom format/parse', () => {
 
   it('round-trips the week mode through the format pair', async () => {
     const user = userEvent.setup();
-    // Custom week label: "Www of YYYY" derived from the week's Monday.
     const fmtWeek = (date: Date) => {
       const weekday = date.getDay();
       const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (weekday === 0 ? 6 : weekday - 1));
@@ -879,7 +849,6 @@ describe('Datepicker custom format/parse', () => {
     const input = screen.getByPlaceholderText('Select date');
     expect(input).toHaveValue('W03 of 2026');
     await user.click(input);
-    // 2026-W03 is Jan 12–18: the Monday's row is selected.
     expect(
       document
         .querySelector('[data-haze-day="2026-01-12"]')!

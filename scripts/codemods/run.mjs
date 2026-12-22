@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-/**
- * haze-ui codemod runner.
- *
- * Wraps jscodeshift with the repo's parser defaults (--parser=tsx,
- * --extensions=tsx,ts) so consumers never have to remember them.
- *
- * Usage:
- *   pnpm codemod <transform> <path>... [jscodeshift flags]
- *
- * Examples:
- *   pnpm codemod variant-to-color src --dry --print   # preview
- *   pnpm codemod variant-to-color src                 # apply
- *   pnpm codemod variant-to-color src -v 2            # per-file detail
- *
- * Everything after the paths is forwarded to the jscodeshift CLI
- * (see `node node_modules/jscodeshift/bin/jscodeshift.js --help`).
- */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';

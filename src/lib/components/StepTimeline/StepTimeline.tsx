@@ -33,30 +33,16 @@ type StepTimelineItemProps = {
   label: ReactNode;
   description?: ReactNode;
   status?: StepStatus;
-  /** Timing/duration shown muted at the inline end of the label, e.g. `'2.4s'`. */
   time?: ReactNode;
-  /** Replaces the glyph inside the status marker (the marker ring keeps its status color). */
   icon?: ReactNode;
-  /** Turns the header into a disclosure toggle for `content`/child steps. */
   collapsible?: boolean;
-  /** Extra content revealed below the header while expanded. */
   content?: ReactNode;
-  /** Controlled/uncontrolled expanded state of a collapsible item (default `false`). */
   open?: ControlOrValue<boolean>;
-  /** Fires on every expand/collapse transition, whatever drove it. */
   onOpenChange?: (open: boolean) => void;
-  /** Nested `StepTimelineItem`s — rendered as an indented sub-timeline. */
   children?: ReactNode;
   className?: string;
 };
 
-/* Local half of the shared row skeleton: the tighter block spacing and
-   the connector — an absolutely positioned pseudo line in the marker
-   gutter (unlike Timeline's in-flow flex child). Marker is space-5
-   (20px); the connector starts one space-1 below it and is inset to
-   its center minus half the hairline so it hits the ring midline. All
-   geometry rides the space scale, so compact density scales marker and
-   connector together. */
 const connectorRow = css`
   padding-block-end: var(--haze-space-4);
 
@@ -71,16 +57,10 @@ const connectorRow = css`
   }
 `;
 
-/* The status ring rides the shared statusDot geometry and arm set
-   (utils/timeline-skin); timelineDot stays in the mix for the z-lift
-   that keeps the ring above this family's absolutely positioned
-   connector line. */
 
 const body = css`
   flex: 1;
   min-width: 0;
-  /* 1px optical nudge so the label's baseline sits on the marker's
-     midline — sub-token by design, documented keep. */
   padding-top: 0.0625rem;
 `;
 
@@ -90,9 +70,6 @@ const labelRow = css`
   gap: var(--haze-space-2);
 `;
 
-/* The label and description ride the shared timeline text skins
-   (utils/timeline-skin); only the inline timestamp is StepTimeline's
-   own — it sits at the label row's inline end, not below it. */
 const timeStyle = css`
   margin-inline-start: auto;
   font-size: var(--haze-text-xs);
@@ -128,9 +105,6 @@ function StepTimelineItem({
   className,
 }: StepTimelineItemProps) {
   const hasPanel = content != null || children != null;
-  // Mirrors the shared disclosure's dead-button guard (collapsible &&
-  // hasPanel in utils/timeline-disclosure) for the local layout arm:
-  // only an expandable row stacks the header above the panel.
   const expandable = collapsible && hasPanel;
 
   const glyph =

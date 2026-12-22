@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
 import { useControl } from 'react-use-control';
 
 import { Select, Option, OptionGroup } from '@/lib/components/Select';
 import { Button } from '@/lib';
 
 import { fieldRow, row } from '../styles';
+
+import { useRemoteSearch } from './useRemoteSearch';
 
 import {
   AccessibilitySection,
@@ -24,7 +25,6 @@ const FRAMEWORKS = [
   { value: 'angular', label: 'Angular' },
 ];
 
-// A thousand-option list for the virtualized multiple example.
 const MANY_OPTIONS = Array.from({ length: 1000 }, (_, i) => (
   <Option key={i} value={`opt-${i}`}>
     Option {i + 1}
@@ -44,8 +44,6 @@ const GROUPED_FRAMEWORKS = [
   </OptionGroup>,
 ];
 
-// Simulated remote corpus for the remote-search example — stands in
-// for a server-side query endpoint.
 const REMOTE_ITEMS = [
   ...FRAMEWORKS,
   { value: 'preact', label: 'Preact' },
@@ -54,17 +52,13 @@ const REMOTE_ITEMS = [
   { value: 'alpine', label: 'Alpine.js' },
 ];
 
-// Number-valued options for the generic-value example.
 const YEAR_OPTIONS = [2021, 2022, 2023, 2024, 2025].map((year) => (
   <Option key={year} value={year}>
     {year}
   </Option>
 ));
 
-// ─── Select ────────────────────────────────────────────────────
 export default function SelectDemo() {
-  // Control triple: the component takes the control, buttons use the
-  // setter (a bare value would be a non-controlled initial value).
   const [picked, setPicked, pickedCtrl] = useControl<string[]>(
     undefined,
     []
@@ -83,48 +77,22 @@ export default function SelectDemo() {
     'vue',
     'svelte',
   ]);
-  // Tags-mode and maxCount examples.
   const [freeTags, setFreeTags, freeTagsCtrl] = useControl<string[]>(
     undefined,
     []
   );
   const [capped, , cappedCtrl] = useControl<string[]>(undefined, []);
-  // Number-valued generic usage: one control per mode, both typed as
-  // numbers end to end.
   const [year, , yearCtrl] = useControl<number>(undefined, 2025);
   const [years, , yearsCtrl] = useControl<number[]>(undefined, []);
   const [loading, setLoading] = useControl<boolean>(
     undefined,
     false
   );
-  // Remote-search stand-in: the fake server owns the option list and
-  // answers each query after a delay. A pending timer is cancelled on
-  // unmount (and superseded by the next query).
-  const [remoteItems, setRemoteItems] = useState(REMOTE_ITEMS);
-  const [remoteLoading, setRemoteLoading] = useState(false);
-  const remoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (remoteTimer.current !== null) clearTimeout(remoteTimer.current);
-    },
-    []
-  );
-  const handleRemoteSearch = (query: string) => {
-    setRemoteLoading(true);
-    if (remoteTimer.current !== null) clearTimeout(remoteTimer.current);
-    remoteTimer.current = setTimeout(() => {
-      setRemoteLoading(false);
-      // "Server-side" matching — the component does none of this.
-      const needle = query.trim().toLowerCase();
-      setRemoteItems(
-        needle === ''
-          ? REMOTE_ITEMS
-          : REMOTE_ITEMS.filter((item) =>
-              item.label.toLowerCase().includes(needle)
-            )
-      );
-    }, 500);
-  };
+  const {
+    options: remoteItems,
+    loading: remoteLoading,
+    onSearch: handleRemoteSearch,
+  } = useRemoteSearch(REMOTE_ITEMS);
 
   return (
     <DemoPage

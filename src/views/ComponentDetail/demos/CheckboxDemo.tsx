@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Checkbox ──────────────────────────────────────────────────
 export default function CheckboxDemo() {
   return (
     <DemoPage title='Checkbox' description='Toggle a boolean value on or off.'>

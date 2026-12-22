@@ -17,7 +17,6 @@ const PHONE = '(999) 999-9999';
 const CARD = '9999 9999 9999 9999';
 const DATE = '99/99/9999';
 
-// ─── MaskedInput ───────────────────────────────────────────────
 export default function MaskedInputDemo() {
   const [, , phoneCtrl] = useControl('');
   const [phone] = useControl(phoneCtrl);

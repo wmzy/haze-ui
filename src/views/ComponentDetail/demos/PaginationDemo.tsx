@@ -14,8 +14,6 @@ import {
   PropsSection,
 } from './shared';
 
-// Full-feature pager: total summary, size changer, quick jumper and
-// clickable ellipses, all reporting through onPageChange.
 function ExtrasDemo() {
   const [, , pageCtrl] = useControl(undefined, 1);
   const [, , pageSizeCtrl] = useControl(undefined, 10);
@@ -39,7 +37,6 @@ function ExtrasDemo() {
   );
 }
 
-// Minimal pager: page input + prev/next, with a total summary.
 function SimpleDemo() {
   const [, , pageCtrl] = useControl(undefined, 3);
 
@@ -53,7 +50,6 @@ function SimpleDemo() {
   );
 }
 
-// ─── Pagination ────────────────────────────────────────────────
 export default function PaginationDemo() {
   const [, , pageCtrl] = useControl(undefined, 1);
 

@@ -1,13 +1,3 @@
-/**
- * Default (English) copy for every user-visible literal in the library.
- *
- * Each section maps 1:1 to a component and is consumed through
- * `useStrings(section)`. Messages that embed runtime values use
- * `{name}` placeholders expanded by `formatString`, so overrides stay
- * plain serializable strings:
- *
- *   carousel: { goToSlide: 'Aller à la diapositive {index}' }
- */
 
 const defaultStrings = {
   alert: {
@@ -394,11 +384,6 @@ const defaultStrings = {
 
 export type HazeStrings = typeof defaultStrings;
 
-/**
- * Expands `{name}` placeholders in a message template with the given
- * params. Unknown placeholders are left verbatim so a partial override
- * can never blank out a label.
- */
 function formatString(
   template: string,
   params: Record<string, string | number>
@@ -410,7 +395,6 @@ function formatString(
   );
 }
 
-/** English copy — the default pack, aliased for symmetry with `zhCN`. */
 const enUS: HazeStrings = defaultStrings;
 
 export { defaultStrings, enUS, formatString };

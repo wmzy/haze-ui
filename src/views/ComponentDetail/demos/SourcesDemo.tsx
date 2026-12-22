@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Sources ──────────────────────────────────────────────────
 const ragItems = [
   {
     id: 'tokens',

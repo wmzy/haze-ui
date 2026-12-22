@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useListboxNavigation } from './use-listbox-navigation';
 
-/** A keydown surface with a spied preventDefault. */
 const keyEvent = (key: string) => ({
   key,
   preventDefault: vi.fn(),
@@ -74,8 +73,6 @@ describe('useListboxNavigation', () => {
       expect(result.current.handleNavigationKey(other)).toBe(false);
     });
     expect(other.preventDefault).not.toHaveBeenCalled();
-    // Enter is not a navigation key: the highlight the loop left at
-    // End's target (count - 1) survives untouched.
     expect(result.current.activeIndex).toBe(2);
   });
 
@@ -98,13 +95,11 @@ describe('useListboxNavigation', () => {
     expect(result.current.activeIndex).toBe(2);
     rerender({ count: 3, query: 'a' });
     expect(result.current.activeIndex).toBe(0);
-    // An unchanged query never re-fires the reset.
     rerender({ count: 3, query: 'a' });
     await act(() => Promise.resolve(result.current.handleNavigationKey(keyEvent('ArrowDown'))));
     expect(result.current.activeIndex).toBe(1);
     rerender({ count: 3, query: 'a' });
     expect(result.current.activeIndex).toBe(1);
-    // An empty result set resets to -1, not a clamped 0.
     rerender({ count: 0, query: 'zz' });
     expect(result.current.activeIndex).toBe(-1);
   });
@@ -129,9 +124,6 @@ describe('useListboxNavigation', () => {
     );
     await act(() => Promise.resolve(result.current.handleNavigationKey(keyEvent('End'))));
     expect(result.current.activeIndex).toBe(3);
-    // The filtered list shrank to one option: the query-reset path is
-    // how sites reseed the highlight; a step from the stale index stays
-    // clamped into the new bounds.
     rerender({ count: 1, query: 'a' });
     expect(result.current.activeIndex).toBe(-1);
     await act(() => Promise.resolve(result.current.handleNavigationKey(keyEvent('ArrowDown'))));

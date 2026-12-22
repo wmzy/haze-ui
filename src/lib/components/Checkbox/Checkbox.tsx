@@ -8,9 +8,6 @@ import CheckboxCore from './CheckboxCore';
 type CheckboxProps = {
   checked?: ControlOrValue<boolean>;
   label?: ReactNode;
-  /** Forwarded to the underlying checkbox `<input>` (or through the
-   * label wrapper to it) — form bridges and `ref.current.focus()`
-   * reach. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'checked' | 'type'>;
 

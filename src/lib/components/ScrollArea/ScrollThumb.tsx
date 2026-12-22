@@ -31,14 +31,11 @@ type ScrollThumbProps = {
   ref?: Ref<HTMLDivElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
-/** How long a thumb stays visible after the last scroll in `scroll` mode. */
 const SCROLL_HIDE_DELAY = 600;
 
 const thumb = css`
   display: block;
   touch-action: none;
-  /* The parent track opts out of hit-testing while its axis is idle;
-     the thumb itself must stay reachable. */
   pointer-events: auto;
   border-radius: var(--haze-radius-full);
   background: var(--haze-color-border);
@@ -73,7 +70,6 @@ const thumbHorizontal = css`
   height: 100%;
 `;
 
-/** Extent of the track the thumb sits in (viewport extent as fallback). */
 function trackExtent(
   track: HTMLElement | null,
   viewport: HTMLElement,
@@ -105,9 +101,6 @@ export default function ScrollThumb({
     thumbStart: number;
     rtl: boolean;
   } | null>(null);
-  // One identity while the consumer ref holds: an inline mergeRefs in
-  // the JSX would hand React a fresh callback every render, detaching
-  // (old callback, null) and re-attaching the thumb on every pass.
   const setThumbRef = useMergedRefs(ref, thumbRef);
 
   useEffect(() => {
@@ -133,7 +126,6 @@ export default function ScrollThumb({
         trackSize: trackExtent(track, viewport, orientation),
         rtl,
       });
-      // The track only hit-tests while its axis overflows.
       if (track) {
         track.dataset.scrollable = geometry.scrollable ? 'true' : 'false';
       }
@@ -177,14 +169,10 @@ export default function ScrollThumb({
 
     update();
     viewport.addEventListener('scroll', onScroll, { passive: true });
-    // 'hover' listens on the whole root: the thumb shows as soon as the
-    // pointer enters the scroll area, not only over the thin track.
     const root = el.closest('[data-slot="scroll-area"]');
     root?.addEventListener('pointerenter', onHoverShow);
     root?.addEventListener('pointerleave', onHoverHide);
 
-    // RO lifecycle shared with useResizeObserver/useElementSize; jsdom
-    // has no ResizeObserver — mount + scroll updates cover it.
     connectResizeObserver({
       observerRef,
       node: viewport,
@@ -205,7 +193,6 @@ export default function ScrollThumb({
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = thumbRef.current;
     if (!el || !viewport || event.button !== 0) return;
-    // The track's paging must not fire for thumb presses.
     event.stopPropagation();
     event.preventDefault();
     const rtl = orientation === 'horizontal' && getDirection(el) === 'rtl';
@@ -222,9 +209,6 @@ export default function ScrollThumb({
     };
     el.dataset.active = 'true';
     el.dataset.visible = 'true';
-    // Pointer capture keeps the drag alive outside the 8px track.
-    // Older engines/jsdom lack it — the thumb then only drags in range
-    // (guards live in utils/pointer-capture).
     capturePointer(el, event.pointerId);
   };
 
@@ -254,9 +238,6 @@ export default function ScrollThumb({
     dragRef.current = null;
     if (!el) return;
     el.dataset.active = 'false';
-    // Mirror of the capture guard (utils/pointer-capture): engines
-    // without pointer capture never captured, so there is nothing to
-    // release.
     releasePointerCaptureSafe(el, event.pointerId);
     if (mode === 'scroll') {
       window.clearTimeout(hideTimerRef.current);
@@ -265,8 +246,6 @@ export default function ScrollThumb({
         if (node && !dragRef.current) node.dataset.visible = 'false';
       }, SCROLL_HIDE_DELAY);
     }
-    // 'hover'/'always': keep showing — the pointer is still inside the
-    // scroll area in the common case; hover hides on pointerleave.
   };
 
   return (

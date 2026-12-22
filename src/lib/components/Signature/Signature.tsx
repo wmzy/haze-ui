@@ -23,53 +23,16 @@ import {
 } from './signature-points';
 
 
-/**
- * Handwriting signature pad on a `<canvas>`.
- *
- * `value` is the committed signature as a PNG `data:` URL (empty string
- * when the pad is blank) — it is an *output*: committed on every stroke
- * end, `Undo` and `Clear` follow the same path. Painting an initial
- * `data:` URL back onto the canvas is not supported (the canvas is the
- * input device; persist the committed string, e.g. into a form field).
- * `onChange` fires with the new string on every commit.
- *
- * Pointer Events drive the drawing through the shared `usePointerDrag`
- * hook (guarded pointer capture keeps the stroke alive outside the
- * canvas bounds — the ColorPickerPanel pattern the hook was promoted
- * from); the drawing scales for high-DPI screens via
- * `devicePixelRatio`. When the canvas 2d context
- * is unavailable (jsdom, ancient engines) the pad degrades to a notice
- * instead of a broken input — the Watermark precedent.
- *
- * Visible copy is localized through the LocaleProvider packs
- * (`signature` section): `clearLabel`, `undoLabel` and
- * `unsupportedLabel` override the pack per instance.
- */
 type SignatureProps = {
-  /** Committed signature as a PNG data URL; a Control receives every
-   * commit live, a plain string seeds the committed state. */
   value?: ControlOrValue<string>;
-  /** Fires with the committed data URL (or `''` when blank) on stroke
-   * end, undo and clear. */
   onChange?: (value: string) => void;
-  /** Label of the clear button. Default from `signature.clear`. */
   clearLabel?: string;
-  /** Label of the undo button. Default from `signature.undo`. */
   undoLabel?: string;
-  /** Notice rendered instead of the pad when the canvas 2d context
-   * is unavailable. Default from `signature.unsupported`. */
   unsupportedLabel?: string;
-  /** Canvas CSS width in px. */
   width?: number;
-  /** Canvas CSS height in px. */
   height?: number;
-  /** Locks drawing and the toolbar. */
   disabled?: boolean;
-  /** Pen stroke color; any CSS color. Defaults to the theme's
-   * `--haze-color-text` (resolved from the canvas element at stroke
-   * time — a canvas cannot consume `var()` directly). */
   penColor?: string;
-  /** Pen stroke width in px. */
   penWidth?: number;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange'>;
 
@@ -83,11 +46,6 @@ const root = css`
   font-family: var(--haze-font-sans);
 `;
 
-/* Field-shaped frame around the pad — the shared `focusWithinRing`
-   (utils/field-skin.ts) composed below paints the wrapper focus
-   treatment: the canvas inside takes the interaction, the frame
-   repaints its border and wears the ring (the TagInput/PromptInput
-   wrapper-field pattern). */
 const canvasFrame = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);
@@ -136,9 +94,6 @@ const toolButton = css`
     background: var(--haze-color-bg-subtle);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed on
-     both tool buttons below — it also brings the forced-colors
-     Highlight arm the local copy never had. */
 
   &:disabled {
     opacity: 0.5;
@@ -166,16 +121,10 @@ export default function Signature({
   const resolvedUnsupportedLabel = unsupportedLabel ?? strings.unsupported;
   const [, setValue] = useControl(valueControl, '');
   const [strokeCount, setStrokeCount] = useState(0);
-  // false until the 2d context probe says otherwise — the canvas renders
-  // meanwhile (blank), so there is no degraded-message flash pre-effect
   const [unsupported, setUnsupported] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const strokesRef = useRef<SignaturePoint[][]>([]);
-  // Whether the tracked gesture currently owns an open stroke — the
-  // discriminator the generic drag hook cannot provide (its apply runs
-  // for pointerdown and pointermove alike) plus the one-stroke-at-a-time
-  // gate for second pointers.
   const strokeOpenRef = useRef(false);
   const penColorRef = useRef<string>(DEFAULT_PEN_FALLBACK);
   const committedRef = useRef<string>('');
@@ -232,10 +181,6 @@ export default function Signature({
     }
   }, [width, height, resolvePenColor, drawDot, drawSegment]);
 
-  // Canvas sizing + 2d availability. High-DPI: the backing store scales
-  // by devicePixelRatio while the CSS box stays width×height; ctx.scale
-  // keeps stroke coordinates in CSS pixels. Re-sizing resets the
-  // bitmap, so every size change repaints the strokes.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -250,7 +195,6 @@ export default function Signature({
     redraw();
   }, [width, height, redraw]);
 
-  /** Publish the current drawing if it differs from the last commit. */
   const commit = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas || !ctxRef.current) return;
@@ -262,16 +206,8 @@ export default function Signature({
     onChange?.(next);
   }, [setValue, onChange]);
 
-  // Drawing rides the shared pointer-drag wiring (pointerId gate +
-  // guarded capture, the ColorPickerPanel precedent the hook was
-  // promoted from); the stroke accumulation itself stays local:
-  // pointerdown opens a stroke (extract → apply with none open), moves
-  // extend it, the release normalizes and publishes.
   const canvasDrag = usePointerDrag<HTMLCanvasElement, SignaturePoint>(
     (event) => {
-      // While a stroke is open the gesture must always resolve to a
-      // point so its up/cancel commit can finalize — even if `disabled`
-      // flipped mid-stroke (the hand-rolled code ended unconditionally).
       if (!strokeOpenRef.current && (disabled || !ctxRef.current)) return null;
       const canvas = canvasRef.current;
       if (!canvas) return null;
@@ -294,7 +230,6 @@ export default function Signature({
       const stroke = strokes[strokes.length - 1];
       const last = stroke?.[stroke.length - 1];
       if (!last) return;
-      // sub-pixel moves only flood the stroke data — skip before drawing
       if (pointDistance(last, point) < 0.5) return;
       strokesRef.current = [...strokes.slice(0, -1), [...stroke, point]];
       drawSegment(last, point);
@@ -314,16 +249,11 @@ export default function Signature({
   );
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    // one stroke at a time: a second pointer's pointerdown must not
-    // steal the hook's single-pointer tracking mid-stroke
     if (strokeOpenRef.current) return;
     canvasDrag.onPointerDown(event);
   };
 
   const handlePointerCancel = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    // The pad has always finalized partial strokes on cancel too — a
-    // gesture the engine stole must not eat the ink already laid down —
-    // so cancel rides the up path instead of the hook's silent abort.
     canvasDrag.onPointerUp(event);
   };
 

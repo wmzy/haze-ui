@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Progress ──────────────────────────────────────────────────
 export default function ProgressDemo() {
   return (
     <DemoPage

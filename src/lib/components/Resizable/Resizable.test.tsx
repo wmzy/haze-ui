@@ -28,8 +28,6 @@ function handleAt(index = 0): HTMLElement {
   return el;
 }
 
-/** The rendered size of a panel — the inline flex basis the component
- * controls, readable in jsdom without layout. */
 const basisOf = (id: string) => panelEl(id).style.flexBasis;
 
 function drag(handle: HTMLElement, from: number, to: number, axis: 'x' | 'y' = 'x') {
@@ -160,10 +158,10 @@ describe('Resizable pointer resizing', () => {
         <ResizablePanel id="b" defaultSize={300}>B</ResizablePanel>
       </ResizableGroup>
     );
-    drag(handleAt(), 400, 0); // -400 → clamped at min
+    drag(handleAt(), 400, 0);
     expect(basisOf('a')).toBe('100px');
     expect(basisOf('b')).toBe('500px');
-    drag(handleAt(), 400, 1000); // +600 → clamped at max
+    drag(handleAt(), 400, 1000);
     expect(basisOf('a')).toBe('500px');
     expect(basisOf('b')).toBe('100px');
   });
@@ -209,13 +207,11 @@ describe('Resizable pointer resizing', () => {
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 400 });
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 440 });
     expect(basisOf('a')).toBe('340px');
-    // testing-library has no pointercancel helper — dispatch it natively.
     fireEvent(
       handle,
       new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })
     );
     expect(onResizeCommit).not.toHaveBeenCalled();
-    // The gesture is over: late moves must not resize anything.
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 600 });
     expect(basisOf('a')).toBe('340px');
   });
@@ -234,7 +230,6 @@ describe('Resizable keyboard resizing (WCAG 2.5.7)', () => {
     );
     const handle = screen.getByRole('separator');
     expect(handle).toHaveAttribute('tabindex', '0');
-    // Horizontal group = vertical grip bar (its own physical orientation).
     expect(handle).toHaveAttribute('aria-orientation', 'vertical');
     expect(handle).toHaveAttribute('aria-valuenow', '300');
     expect(handle).toHaveAttribute('aria-valuemin', '120');
@@ -315,7 +310,6 @@ describe('Resizable keyboard resizing (WCAG 2.5.7)', () => {
     for (let i = 0; i < 10; i += 1) {
       fireEvent.keyDown(handle, { key: 'ArrowRight' });
     }
-    // a would reach 460 unclamped; pair pin (b ≥ 280) binds it to 320.
     expect(basisOf('a')).toBe('320px');
     for (let i = 0; i < 10; i += 1) {
       fireEvent.keyDown(handle, { key: 'ArrowLeft' });
@@ -339,7 +333,6 @@ describe('Resizable keyboard resizing (WCAG 2.5.7)', () => {
     fireEvent.keyDown(handle, { key: 'Home' });
     expect(basisOf('a')).toBe('120px');
     fireEvent.keyDown(handle, { key: 'End' });
-    // End is pair-bounded: b keeps its 150px minimum.
     expect(basisOf('a')).toBe('450px');
     expect(basisOf('b')).toBe('150px');
   });
@@ -357,7 +350,6 @@ describe('Resizable keyboard resizing (WCAG 2.5.7)', () => {
     );
     fireEvent.keyDown(handleAt(0), { key: 'ArrowRight' });
     expect(onResizeCommit).toHaveBeenCalledTimes(1);
-    // Flexible b is not part of the payload — only explicitly sized panels.
     expect(onResizeCommit).toHaveBeenCalledWith({ a: 316, c: 200 });
   });
 
@@ -451,7 +443,6 @@ describe('Resizable collapse', () => {
     expect(a.style.flexBasis).toBe('0px');
     expect(a.style.flexGrow).toBe('0');
     expect(a).toHaveAttribute('data-collapsed', 'true');
-    // The separator reports the collapsed size.
     expect(screen.getByRole('separator')).toHaveAttribute(
       'aria-valuenow',
       '0'
@@ -523,7 +514,6 @@ describe('Resizable collapse', () => {
     expect(screen.getByTestId('state')).toHaveTextContent('true');
     expect(basisOf('a')).toBe('0px');
     expect(panelEl('a')).toHaveAttribute('data-collapsed', 'true');
-    // The expander handle drives the same control back open.
     fireEvent.keyDown(handleAt(), { key: 'Enter' });
     expect(screen.getByTestId('state')).toHaveTextContent('false');
     expect(basisOf('a')).toBe('300px');
@@ -570,7 +560,6 @@ describe('nested ResizableGroups', () => {
 
   it('the inner handle resizes only the inner panels', () => {
     render(<NestedFixture />);
-    // Document order: outer grip (a|nested), inner grip (b|c), outer grip (nested|d).
     fireEvent.keyDown(handleAt(1), { key: 'ArrowRight' });
     expect(basisOf('b')).toBe('266px');
     expect(basisOf('c')).toBe('234px');
@@ -580,12 +569,10 @@ describe('nested ResizableGroups', () => {
 
   it('an outer handle never resolves across the nested group boundary', () => {
     render(<NestedFixture />);
-    // Grip between the nested group and d: only d is resizable.
     fireEvent.keyDown(handleAt(2), { key: 'ArrowRight' });
     expect(basisOf('d')).toBe('184px');
     expect(basisOf('b')).toBe('250px');
     expect(basisOf('c')).toBe('250px');
-    // Grip between a and the nested group: only a is resizable.
     fireEvent.keyDown(handleAt(0), { key: 'ArrowRight' });
     expect(basisOf('a')).toBe('216px');
     expect(basisOf('b')).toBe('250px');
@@ -641,8 +628,6 @@ describe('external size declaration changes (single source of truth)', () => {
     const update = renderPair();
     drag(handleAt(), 400, 440);
     expect(basisOf('a')).toBe('340px');
-    // The typical loop: onResizeCommit written back into a Control that
-    // feeds defaultSize — the fresh declaration must win over the override.
     update({ defaultSize: 420 });
     expect(basisOf('a')).toBe('420px');
   });
@@ -653,8 +638,6 @@ describe('external size declaration changes (single source of truth)', () => {
     expect(basisOf('a')).toBe('340px');
     update({ defaultSize: 340 });
     expect(basisOf('a')).toBe('340px');
-    // The override is gone: the next keyboard step counts from the
-    // declaration, not from a hidden stale override.
     fireEvent.keyDown(handleAt(), { key: 'ArrowRight' });
     expect(basisOf('a')).toBe('356px');
   });
@@ -673,16 +656,12 @@ describe('external size declaration changes (single source of truth)', () => {
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 400 });
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 440 });
     expect(basisOf('a')).toBe('340px');
-    // Mid-gesture external change: the drag keeps its override…
     view.rerender(tree(420));
     expect(basisOf('a')).toBe('340px');
-    // …the gesture keeps driving from the override…
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 460 });
     expect(basisOf('a')).toBe('360px');
-    // …commits the gesture's own final sizes…
     fireEvent.pointerUp(handle, { pointerId: 1, clientX: 460 });
     expect(onResizeCommit).toHaveBeenLastCalledWith({ a: 360, b: 240 });
-    // …and only then converges on the fresh declaration.
     expect(basisOf('a')).toBe('420px');
   });
 
@@ -691,12 +670,10 @@ describe('external size declaration changes (single source of truth)', () => {
     drag(handleAt(), 400, 440);
     expect(basisOf('a')).toBe('340px');
     update({ maxSize: 320 });
-    // The stale override is dropped — the declaration is the truth again.
     expect(basisOf('a')).toBe('300px');
     fireEvent.keyDown(handleAt(), { key: 'ArrowRight' });
     expect(basisOf('a')).toBe('316px');
     fireEvent.keyDown(handleAt(), { key: 'ArrowRight' });
-    // 332 unclamped — the new max pins it.
     expect(basisOf('a')).toBe('320px');
   });
 });
@@ -715,8 +692,6 @@ describe('Resizable RTL mirroring', () => {
   }
 
   it('mirrors pointer drags: rightward motion shrinks the lead panel', () => {
-    // Under rtl flex paints the DOM-lead panel on the divider's RIGHT —
-    // dragging right moves the divider into it.
     renderRtlPair();
     drag(handleAt(), 400, 440);
     expect(basisOf('a')).toBe('260px');
@@ -766,10 +741,6 @@ describe('Resizable gesture lifecycle', () => {
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 400 });
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 440 });
     expect(basisOf('a')).toBe('340px');
-    // The handle unmounts mid-gesture — no pointerup ever reaches it.
-    // The unmount cleanup must end the gesture: the leaked ownership
-    // would freeze the drag's override and swallow the fresh 420px
-    // declaration arriving in the same commit.
     view.rerender(tree(false, 420));
     expect(basisOf('a')).toBe('420px');
   });

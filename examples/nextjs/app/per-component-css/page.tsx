@@ -1,20 +1,5 @@
 'use client';
 
-// Per-component CSS mode: instead of the full `haze-ui/styles.css` bundle
-// (imported once in app/layout.tsx), this page imports only the CSS families
-// it renders. App Router allows global CSS imports in any page/component
-// (Next 13.4+); each import is hoisted into the route's stylesheet.
-//
-// The family list comes from haze-ui's css-manifest.json:
-//   - `tokens` is always required — it defines the `lightTheme`/`spacing`/
-//     `typography` classes applied to <body> in the root layout, plus every
-//     --haze-* custom property the component classes reference.
-//   - Button/ButtonLink -> `button` (+ `spinner`, its flattened closure)
-//   - Switch            -> `switch`
-//   - Datepicker        -> `datepicker` (+ `calendar` closure)
-//   - Toast/useToast    -> `toast`
-// `dependencies` in css-manifest.json is the flattened closure per export,
-// so the files below are complete — nothing further to chase by hand.
 import 'haze-ui/css/tokens.css';
 import 'haze-ui/css/button.css';
 import 'haze-ui/css/spinner.css';
@@ -62,7 +47,6 @@ const body = {
   margin: 0,
 } as const;
 
-// useToast needs a <ToastContainer> ancestor (see app/page.tsx).
 function ToastActions() {
   const toast = useToast();
 

@@ -5,7 +5,6 @@ import { TabBar, TabBarItem } from './index';
 
 const icon = (testId: string) => <svg data-testid={testId} viewBox="0 0 16 16" />;
 
-/** handlers are module-level so each test can assert call isolation. */
 const handlers = {
   home: vi.fn(),
   homeReselect: vi.fn(),
@@ -66,8 +65,6 @@ describe('TabBar', () => {
     expect(home).toHaveAttribute('type', 'button');
     expect(home).toHaveAttribute('data-slot', 'tab-bar-item');
 
-    // The icon slot is hidden from the name computation; the visible label
-    // supplies the accessible name (proven by the role queries above).
     const iconSlot = screen.getByTestId('icon-home').parentElement;
     expect(iconSlot).toHaveAttribute('data-slot', 'tab-bar-item-icon');
     expect(iconSlot).toHaveAttribute('aria-hidden', 'true');
@@ -145,7 +142,6 @@ describe('TabBar', () => {
     render(<BarFixture />);
     await user.tab();
     expect(item('Home')).toHaveFocus();
-    // Enter on the active item fires the reselect branch via keyboard too.
     await user.keyboard('{Enter}');
     expect(handlers.homeReselect).toHaveBeenCalledTimes(1);
     expect(handlers.home).not.toHaveBeenCalled();
@@ -158,9 +154,6 @@ describe('TabBar', () => {
 
   it('carries the horizontal-scroll track class', () => {
     render(<BarFixture />);
-    // jsdom cannot compute Linaria CSS (css: false) — the observable
-    // contract is that the track element wears the `bar` class, the one
-    // declaring overflow-x: auto for the crowded/too-many-items case.
     expect(barRoot()).toHaveClass('haze-TabBar__bar');
   });
 

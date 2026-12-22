@@ -41,7 +41,6 @@ describe('TimeField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<TimeField onChange={onChange} />);
-    // 9 has no valid two-digit continuation beyond 23: complete at once.
     await user.type(hour(), '9');
     expect(minute()).toHaveFocus();
     await user.type(minute(), '30');
@@ -57,7 +56,6 @@ describe('TimeField', () => {
     render(<TimeField value='23:59' onChange={onChange} />);
     await user.click(hour());
     await user.keyboard('[ArrowUp]');
-    // 23 wraps to 00 — no carry into other segments.
     expect(hour()).toHaveTextContent('00');
     expect(onChange).toHaveBeenLastCalledWith('00:59');
     await user.click(minute());
@@ -155,7 +153,6 @@ describe('TimeField', () => {
     render(<TimeField value='09:15' onChange={onChange} />);
     await user.click(minute());
     await user.keyboard('[Backspace]2');
-    // "2" can still extend to 20–29: buffered, not committed.
     expect(onChange).not.toHaveBeenCalled();
     expect(minute()).toHaveTextContent('2');
     await user.tab();

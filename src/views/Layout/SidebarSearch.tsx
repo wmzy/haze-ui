@@ -8,12 +8,6 @@ import { Search, X } from 'lucide-react';
 import { Icon } from '@/lib';
 import { useSiteLocale } from '@/views/i18n';
 
-/*
- * Search box for the sidebar COMPONENTS list.
- *
- * Scoring tiers (prefix / word-initial / substring / subsequence) live in
- * ./search-score — a pure module, unit-tested there.
- */
 
 const markHit = css`
   background: var(--haze-color-primary-subtle);
@@ -31,7 +25,6 @@ function toRanges(indices: readonly number[]): [number, number][] {
   return ranges;
 }
 
-/** Renders `text` with the matched character positions wrapped in <mark>. */
 export function MatchText({
   text,
   indices,

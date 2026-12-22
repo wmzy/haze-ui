@@ -30,7 +30,6 @@ function SidebarFixture({ defaultCollapsed }: { defaultCollapsed?: boolean } = {
   );
 }
 
-/** Controlled harness exposing the internal collapsed state. */
 function ControlledFixture() {
   const [collapsed, setCollapsed, collapsedCtrl] = useControl(undefined, false);
   return (
@@ -100,8 +99,6 @@ describe('Sidebar', () => {
     expect(screen.getByTestId('collapsed-state').textContent).toBe('true');
     expect(rootAside()).toHaveAttribute('data-state', 'collapsed');
 
-    // An external write through the same control drives the sidebar back,
-    // and re-reads the shared state.
     await user.click(screen.getByRole('button', { name: 'External flip' }));
     expect(screen.getByTestId('collapsed-state').textContent).toBe('false');
     expect(rootAside()).toHaveAttribute('data-state', 'expanded');
@@ -110,7 +107,6 @@ describe('Sidebar', () => {
   it('shows item labels as tooltips when collapsed', async () => {
     const user = userEvent.setup();
     render(<SidebarFixture />);
-    // Expanded: no tooltip wiring at all.
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
@@ -119,7 +115,6 @@ describe('Sidebar', () => {
       'Dashboard',
       'Settings',
     ]);
-    // Each tooltip describes its collapsed item's trigger wrapper.
     const dashboard = screen.getByRole('link', { name: 'Dashboard' });
     expect(dashboard.parentElement).toHaveAttribute('aria-describedby', tooltips[0]!.id);
   });
@@ -130,8 +125,6 @@ describe('Sidebar', () => {
     const inactive = screen.getByRole('link', { name: 'Settings' });
     expect(active).toHaveAttribute('aria-current', 'page');
     expect(inactive).not.toHaveAttribute('aria-current');
-    // Same className set minus the active variant class proves the active
-    // style is applied without hardcoding Linaria hashes.
     expect(inactive.className).not.toBe(active.className);
   });
 
@@ -229,8 +222,6 @@ describe('Sidebar', () => {
       </Sidebar>,
     );
     await user.click(screen.getByRole('link', { name: 'About' }));
-    // The event arrives un-prevented: the caller decides whether to
-    // prevent the navigation (an SPA router Link does).
     expect(seen).toEqual([false]);
   });
 
@@ -275,7 +266,6 @@ describe('Sidebar', () => {
     expect(() => render(<SidebarToggle />)).toThrow(
       'Sidebar compound components must be used within <Sidebar>',
     );
-    // SidebarFooter is pure layout: no sidebar context, renders standalone.
     expect(() => render(<SidebarFooter>Footer</SidebarFooter>)).not.toThrow();
   });
 

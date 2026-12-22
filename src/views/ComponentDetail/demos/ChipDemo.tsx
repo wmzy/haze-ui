@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Chip ───────────────────────────────────────────────────────
 export default function ChipDemo() {
   return (
     <DemoPage

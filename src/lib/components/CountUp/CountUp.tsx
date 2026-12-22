@@ -7,26 +7,15 @@ import { cachedFormatter } from '../../utils/intl-cache';
 import { tabularNums } from '../../utils/tabular-nums';
 
 type CountUpProps = {
-  /** Animation target — changes animate from the currently shown value. */
   to: number;
-  /** Mount value; the first animation starts here (default 0). */
   from?: number;
-  /** Animation length in milliseconds (default 1200). */
   duration?: number;
-  /** Fraction digits kept by the default formatter (default 0). */
   decimals?: number;
-  /** Value → display string. Default: cached `Intl.NumberFormat` with
-   * thousand grouping and `decimals` fraction digits. */
   format?: (value: number) => string;
-  /** Animate on mount (default true). `false` renders `from` until the
-   * `to` prop changes. */
   autostart?: boolean;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'children'>;
 
-/* Intl.NumberFormat construction is comparatively expensive; the default
- * formatter caches one instance per decimal count (utils/intl-cache
- * owns the Map — DateFieldCore's per-locale cache is the sibling). */
 const getGroupFormatter = cachedFormatter(
   (decimals: number) =>
     new Intl.NumberFormat(undefined, {
@@ -51,8 +40,6 @@ export default function CountUp({
 }: CountUpProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [displayed, setDisplayed] = useState(from);
-  // Mirror of `displayed` readable inside the animation effect without
-  // re-arming it on every frame.
   const shownRef = useRef(from);
   const rafRef = useRef(0);
   const firstRunRef = useRef(true);
@@ -61,8 +48,6 @@ export default function CountUp({
     const isFirst = firstRunRef.current;
     firstRunRef.current = false;
 
-    // autostart=false: mount renders `from` verbatim — the animation
-    // only arms once `to` moves.
     if (isFirst && !autostart) return;
 
     const start = shownRef.current;
@@ -75,10 +60,7 @@ export default function CountUp({
 
     const startedAt = performance.now();
     const step = (now: number) => {
-      // Clamp on both ends: late frames past the deadline land exactly
-      // on `to`, never overshoot.
       const t = Math.min(Math.max((now - startedAt) / duration, 0), 1);
-      // ease-out cubic — fast start, gentle landing.
       const eased = 1 - (1 - t) ** 3;
       const value = start + (to - start) * eased;
       shownRef.current = value;

@@ -47,11 +47,6 @@ import {
 
 type SalesDatum = { month: string; sales: number; costs: number };
 
-/**
- * jsdom 31's computed style cannot resolve a var() reference without a
- * registered property (it reports transparent), so authored waffle colors
- * are asserted on the inline declaration instead of via toHaveStyle.
- */
 const backgroundOf = (el: Element | null | undefined) =>
   el ? (el as HTMLElement).style.background : undefined;
 
@@ -61,17 +56,12 @@ const DATA: SalesDatum[] = [
   { month: 'Mar', sales: 9, costs: 7 },
 ];
 
-/** The semantic palette cycle pie sectors repeat (mirrors cycleColor). */
 const CYCLED = [
   'var(--haze-color-primary)',
   'var(--haze-color-info)',
   'var(--haze-color-success)',
 ];
 
-/* jsdom reports ResponsiveContainer's box as 0×0, so real recharts never
- * draws a chart. The module mock swaps every component for a vi.fn that
- * renders a data-* div, making both the props Chart passes (via mock call
- * arguments) and the resulting structure (via the DOM) observable. */
 vi.mock('recharts', async () => {
   const { createElement } = await import('react');
 
@@ -94,9 +84,6 @@ vi.mock('recharts', async () => {
       })
     );
 
-  /* Stand-in payload recharts would hand a custom tooltip content function
-   * — the mocked Tooltip invokes `content` with it so the bridge mapping
-   * and the rendered output stay observable. */
   const tooltipPayloadItem = {
     name: 'Revenue',
     value: 12,
@@ -142,9 +129,6 @@ vi.mock('recharts', async () => {
     Bar: plotted('bar'),
     Radar: plotted('radar'),
     Scatter: plotted('scatter'),
-    /* Gauge arcs: one RadialBar per concern (track / threshold band /
-     * value), each reading its own dataKey field off the chart's single
-     * datum — expose key/fill/opacity so the arc stack stays observable. */
     RadialBar: vi.fn((props: Record<string, unknown>) =>
       createElement('div', {
         'data-radial-bar': '',
@@ -252,7 +236,6 @@ describe('seriesElement', () => {
     expect(seriesElement('line', { key: 'a', label: 'a' }, 1).props).toEqual(
       expect.objectContaining({ stroke: 'var(--haze-color-info)' })
     );
-    // sixth series wraps back around the five-token palette
     expect(seriesElement('bar', { key: 'a', label: 'a' }, 5).props).toEqual(
       expect.objectContaining({ fill: 'var(--haze-color-primary)' })
     );
@@ -276,7 +259,6 @@ describe('seriesElement', () => {
         stackId: 'total',
       }
     );
-    // stacking is an Area/Bar concern — Line has no baseline to stack onto
     expect(seriesElement('line', { ...entry, stackId: 'total' }).props).toEqual(
       {
         dataKey: 'sales',
@@ -341,7 +323,6 @@ describe('pieRingRadii', () => {
 
 describe('waffleCellColors', () => {
   it('colors one square per unit and pads whole rows with the muted track color', () => {
-    // 7 + 3 = 10: exactly one row of 10, no remainder
     expect(
       waffleCellColors(
         [
@@ -355,7 +336,6 @@ describe('waffleCellColors', () => {
       ...Array.from({ length: 3 }, () => 'var(--haze-color-warning)'),
     ]);
 
-    // 7 + 8 = 15: rounded up to two rows of 10, 5 muted remainder squares
     expect(
       waffleCellColors(
         [
@@ -618,7 +598,6 @@ describe('Chart', () => {
         ]}
       />
     );
-    // both element families render inside the single line chart container
     const bars = container.querySelectorAll('[data-line-chart] [data-bar]');
     expect(bars).toHaveLength(1);
     expect(bars[0]).toHaveAttribute('data-key', 'sales');
@@ -691,8 +670,6 @@ describe('Chart', () => {
         ]}
       />
     );
-    // one polygon per series: the cartesian-only overrides change neither
-    // the element shape nor the stacking, and nothing crashes
     expect(container.querySelectorAll('[data-radar]')).toHaveLength(2);
     expect(container.querySelector('[data-bar]')).not.toBeInTheDocument();
     expect(container.querySelector('[data-line]')).not.toBeInTheDocument();
@@ -722,7 +699,6 @@ describe('Chart', () => {
         showLegend
       />
     );
-    // Grid and tooltip dropped from the tree — their mock counts stay put.
     expect(CartesianGrid).toHaveBeenCalledTimes(1);
     expect(Tooltip).toHaveBeenCalledTimes(1);
     expect(Legend).toHaveBeenCalledTimes(1);
@@ -739,7 +715,6 @@ describe('Chart', () => {
     );
     expect(Pie).toHaveBeenCalledWith(
       expect.objectContaining({
-        // per-datum `fill` presentation props replace the deprecated <Cell>
         data: DATA.map((datum, i) => ({
           ...datum,
           fill: CYCLED[i] ?? 'var(--haze-color-warning)',
@@ -752,7 +727,6 @@ describe('Chart', () => {
       undefined
     );
 
-    // polar chart: no cartesian axes or grid
     expect(XAxis).not.toHaveBeenCalled();
     expect(YAxis).not.toHaveBeenCalled();
     expect(CartesianGrid).not.toHaveBeenCalled();
@@ -807,7 +781,6 @@ describe('Chart', () => {
       undefined
     );
 
-    // ring 0 cycles per datum, ring 1 is pinned by its explicit series color
     const ringData = (n: number) =>
       vi.mocked(Pie).mock.calls[n - 1]?.[0] as { data: { fill?: string }[] };
     expect(ringData(1).data.map((d) => d.fill)).toEqual([
@@ -865,7 +838,6 @@ describe('Chart', () => {
       expect.objectContaining({ data: DATA, layout: 'vertical' }),
       undefined
     );
-    // the axes swap roles: X counts values, Y carries the xKey categories
     expect(XAxis).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'number' }),
       undefined
@@ -907,7 +879,6 @@ describe('Chart', () => {
       'data-color',
       'var(--haze-color-info)'
     );
-    // polar chart: no cartesian grid or X/Y axes
     expect(CartesianGrid).not.toHaveBeenCalled();
     expect(XAxis).not.toHaveBeenCalled();
     expect(YAxis).not.toHaveBeenCalled();
@@ -948,8 +919,6 @@ describe('Chart', () => {
       expect.objectContaining({ type: 'number' }),
       undefined
     );
-    // YAxis carries no dataKey: each Scatter resolves its own series key
-    // as the Y column (recharts falls back to the item dataKey)
     const yAxisProps = vi.mocked(YAxis).mock.calls[0]?.[0] as Record<
       string,
       unknown
@@ -1025,8 +994,6 @@ describe('Chart', () => {
       />
     );
     const table = screen.getByRole('table');
-    // wrapped in the sr-only container, as a sibling of the role='img'
-    // graphic so the image role cannot swallow it
     expect(
       table.closest("[data-slot='fallback-table']")
     ).toBeInTheDocument();
@@ -1083,7 +1050,6 @@ describe('Chart', () => {
       />
     );
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // the graphic itself stays named
     expect(screen.getByRole('img', { name: 'Line chart: sales' })).toBeInTheDocument();
   });
 
@@ -1127,8 +1093,6 @@ describe('Chart', () => {
     expect(
       container.querySelector("[data-slot='chart-empty']")
     ).not.toBeInTheDocument();
-    // the chart branch renders: recharts mounts, and the (row-less)
-    // fallback table still exposes the headers
     expect(ResponsiveContainer).toHaveBeenCalledWith(
       expect.objectContaining({ width: '100%', height: '100%' }),
       undefined
@@ -1211,8 +1175,6 @@ describe('Chart', () => {
         referenceDots={[{ x: 'Feb', y: 18, r: 4 }]}
       />
     );
-    // each annotation reaches recharts verbatim — consumers own
-    // stroke/fill/label styling
     expect(ReferenceLine).toHaveBeenCalledWith(
       expect.objectContaining({
         y: 12,
@@ -1229,7 +1191,6 @@ describe('Chart', () => {
       expect.objectContaining({ x: 'Feb', y: 18, r: 4 }),
       undefined
     );
-    // and mounts inside the cartesian container, under the series
     expect(
       container.querySelector('[data-line-chart] [data-reference-line]')
     ).toBeInTheDocument();
@@ -1276,20 +1237,17 @@ describe('Chart', () => {
       expect.objectContaining({ type: 'number', domain: [0, 100] }),
       undefined
     );
-    // one shared datum: every arc reads its own [from, to] tuple field
     const chartData = vi.mocked(RadialBarChart).mock.calls[0]?.[0] as {
       data: Record<string, [number, number]>[];
     };
     expect(chartData.data[0]?.track).toEqual([0, 100]);
     expect(chartData.data[0]?.value).toEqual([0, 72]);
-    // two arcs: the muted full-domain track, then the value arc on top
     const bars = container.querySelectorAll('[data-radial-bar]');
     expect(bars).toHaveLength(2);
     expect(bars[0]).toHaveAttribute('data-key', 'track');
     expect(bars[0]).toHaveAttribute('data-fill', 'var(--haze-color-bg-muted)');
     expect(bars[1]).toHaveAttribute('data-key', 'value');
     expect(bars[1]).toHaveAttribute('data-fill', 'var(--haze-color-primary)');
-    // the svg-level a11y contract: the graphic is a named role='img'
     expect(
       container.querySelector("[data-slot='gauge-value']")
     ).toHaveTextContent('72%');
@@ -1309,8 +1267,6 @@ describe('Chart', () => {
         ]}
       />
     );
-    // arc stack in paint order: track, the two bands, then the value arc
-    // in the color of the 60–85 band the value falls in
     expect(
       vi.mocked(RadialBar).mock.calls.map(
         (call) =>
@@ -1344,7 +1300,6 @@ describe('Chart', () => {
         cornerRadius: 999,
       },
     ]);
-    // bands split the domain at the threshold bounds
     const chartData = vi.mocked(RadialBarChart).mock.calls[0]?.[0] as {
       data: Record<string, [number, number]>[];
     };
@@ -1387,12 +1342,10 @@ describe('Chart', () => {
         ]}
       />
     );
-    // 7 + 3 = 10 units = one full row of the default 10 columns
     const cells = container.querySelectorAll("[data-slot='waffle-cell']");
     expect(cells).toHaveLength(10);
     expect(backgroundOf(cells[0])).toBe('var(--haze-color-success)');
     expect(backgroundOf(cells[7])).toBe('var(--haze-color-warning)');
-    // built-in legend: one item per series with its swatch color
     const legendItems = container.querySelectorAll(
       "[data-slot='waffle-legend-item']"
     );
@@ -1404,7 +1357,6 @@ describe('Chart', () => {
         container.querySelector("[data-slot='waffle-legend-swatch']")
       )
     ).toBe('var(--haze-color-success)');
-    // no recharts involved in the waffle branch
     expect(ResponsiveContainer).not.toHaveBeenCalled();
   });
 
@@ -1419,13 +1371,11 @@ describe('Chart', () => {
         ]}
       />
     );
-    // 15 units round up to two rows: 15 colored + 5 muted cells
     const cells = container.querySelectorAll("[data-slot='waffle-cell']");
     expect(cells).toHaveLength(20);
     expect(backgroundOf(cells[14])).toBe('var(--haze-color-info)');
     expect(backgroundOf(cells[15])).toBe('var(--haze-color-bg-muted)');
     expect(backgroundOf(cells[19])).toBe('var(--haze-color-bg-muted)');
-    // the grid carries its column count for the CSS grid template
     expect(
       container
         .querySelector<HTMLElement>("[data-slot='waffle-grid']")

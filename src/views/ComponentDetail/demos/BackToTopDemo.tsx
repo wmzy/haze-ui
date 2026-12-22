@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── BackToTop ──────────────────────────────────────────────────
 export default function BackToTopDemo() {
   return (
     <DemoPage

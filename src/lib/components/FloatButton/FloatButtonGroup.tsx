@@ -21,33 +21,13 @@ import {
 import { PlusGlyph } from './float-button-glyphs';
 import { FloatButtonGroupContext } from './float-button-context';
 
-/**
- * A `FloatButton` whose trigger expands a stack of `FloatButton`
- * children — the classic FAB menu. The trigger owns the fixed anchor
- * (`--haze-float-button-offset`), rotates its plus into an × as the menu
- * opens, and reports the state through `aria-expanded` /
- * `aria-controls`. Activating a child button dismisses the menu (the
- * child's own `onClick` runs first); Escape closes it too.
- *
- * `open` follows the controllable-state contract: a control drives it
- * live, a plain boolean is the uncontrolled initial value.
- */
 type FloatButtonGroupProps = {
-  /** Expanded state; a Control drives it live, a plain boolean is the
-   * uncontrolled initial value. */
   open?: ControlOrValue<boolean>;
-  /** Fires whenever the expanded state changes through user
-   * interaction — trigger toggle, child activation or Escape. */
   onOpenChange?: (open: boolean) => void;
-  /** Icon of the trigger button; defaults to a plus glyph (rotates 45°
-   * into an × while open). */
   icon?: ReactNode;
-  /** Text beside the trigger icon; doubles as its accessible name. */
   description?: ReactNode;
   shape?: 'circle' | 'square';
-  /** Button-aligned color variant over the same tokens. */
   variant?: 'solid' | 'outline' | 'ghost';
-  /** `FloatButton` items revealed by the trigger. */
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 

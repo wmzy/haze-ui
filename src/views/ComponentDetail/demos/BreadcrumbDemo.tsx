@@ -11,11 +11,6 @@ import {
   DemoSection,
 } from './shared';
 
-// Router-shaped `as`: BreadcrumbItem accepts any component that
-// forwards props to a DOM element — here a minimal Link stand-in whose
-// navigation prop is `to` rather than `href`. The item wears the link
-// skin, and the trail semantics (nav/ol, aria-current on the last
-// <li>) are unchanged.
 function RouterLink({
   to,
   children,
@@ -28,7 +23,6 @@ function RouterLink({
   );
 }
 
-// ─── Breadcrumb ────────────────────────────────────────────────
 export default function BreadcrumbDemo() {
   return (
     <DemoPage

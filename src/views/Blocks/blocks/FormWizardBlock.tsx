@@ -18,16 +18,6 @@ import {
   zodResolver,
 } from '@/lib';
 
-/*
- * Form wizard block: a centered Card walking a three-step workspace setup.
- * One react-f0rm Form wraps every step so values survive step changes, a
- * single zod schema defines the record (each field validated by its slice
- * through zodResolver — field-level, so the per-step trigger() actually
- * runs it), and the Stepper's activeStep is a Control the host app can
- * drive or observe. Next awaits trigger() on just the current step's
- * fields (gated advancement, first error focused), and the final submit
- * lands in an Alert receipt.
- */
 
 type WizardValues = {
   fullName: string;
@@ -49,9 +39,6 @@ const wizardSchema = z.object({
   weeklyDigest: z.boolean(),
 });
 
-// Field-level validators sliced out of the one schema — trigger() with
-// explicit names runs field validators only (form-level validate is
-// skipped), so this is the channel per-step gating has to go through.
 const validateFullName = zodResolver(wizardSchema.shape.fullName);
 const validateWorkEmail = zodResolver(wizardSchema.shape.workEmail);
 const validateWorkspaceName = zodResolver(wizardSchema.shape.workspaceName);
@@ -79,21 +66,14 @@ function WizardForm() {
       productNews: true,
       weeklyDigest: false,
     },
-    // Step fields unmount on every step change; the library default
-    // (tombstone) would drop their values, but a wizard's whole point is
-    // one record accumulating across steps.
     shouldUnregister: false,
   });
-  // Step cursor is user-facing state — a Control, so a host app can deep
-  // link or observe progress. `created` is demo-local display state.
   const [step, setStep, stepCtrl] = useControl(undefined, 0);
   const [created, setCreated] = useControl(undefined, false);
   const lastStep = STEPS.length - 1;
 
   async function goNext() {
     const fields = STEPS[step]?.fields ?? [];
-    // Validate just this step's slice of the schema; only a clean step
-    // advances (the first errored field takes focus via shouldFocus).
     const ok =
       fields.length === 0
         ? true
@@ -253,8 +233,6 @@ function WizardForm() {
           {step < lastStep ? (
             <Button onClick={() => void goNext()}>Next step</Button>
           ) : (
-            /* Button's native `type` is pinned to 'button' — submit through
-                the owning form so the zod chain runs first. */
             <Button disabled={created} onClick={(e) => e.currentTarget.form?.requestSubmit()}>
               Create workspace
             </Button>

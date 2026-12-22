@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Transfer ───────────────────────────────────────────────────
 export default function TransferDemo() {
   const [targetKeys, setTargetKeys] = useState<string[]>(['b']);
 

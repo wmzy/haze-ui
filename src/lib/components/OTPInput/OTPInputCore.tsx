@@ -13,7 +13,6 @@ type OTPInputCoreProps = {
   value: string;
   onChange: (value: string) => void;
   className?: string;
-  /** Forwarded to the first cell's `<input>`. */
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -23,13 +22,6 @@ const container = css`
   font-family: var(--haze-font-sans);
 `;
 
-/* The cell surface (border/radius/fill) and the :focus ring come from
- * utils/field-skin.ts (fieldChrome + fieldFocusRing — as a leaf input
- * the cell focuses under :focus, not :focus-within); the cell keeps
- * its own box (space-10 wide, space-10 + space-1 = 44px tall), mono
- * typography, the border/shadow transition and the unconditional
- * outline reset (not inside the focus arm — the skin's arm-scoped
- * reset is not enough for a cell that must never paint the UA ring). */
 const cell = css`
   width: var(--haze-space-10);
   height: calc(var(--haze-space-10) + var(--haze-space-1));
@@ -41,9 +33,6 @@ const cell = css`
   transition: border-color var(--haze-duration-fast), box-shadow var(--haze-duration-fast);
 `;
 
-/* A cell is blank when it holds no char or a space placeholder —
- * non-sequential fills pad the gap with spaces so digit positions
- * stay stable (see handleChange). */
 const isBlank = (ch: string | undefined) => !ch || ch === ' ';
 
 export default function OTPInputCore({
@@ -55,18 +44,11 @@ export default function OTPInputCore({
 }: OTPInputCoreProps) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const strings = useStrings('otpInput');
-  // The forwarded ref rides cell 0 — the first cell is the component's
-  // focus entry point.
   const setFirstCellRef = useCallbackRef(ref);
 
   const handleChange = useCallback(
     (index: number, char: string) => {
       const next = value.split('');
-      // Filling a cell beyond the value's end leaves sparse holes in
-      // next — join('') collapses them, so the digit would land right
-      // after the last existing char while focus advances past the
-      // typed cell. Pad the gap with space placeholders so each digit
-      // keeps its position ('1' + typing into cell 4 → '1  4').
       const pad = index > next.length ? ' '.repeat(index - next.length) : '';
       next[index] = pad + char.slice(-1);
       const joined = next.join('').slice(0, length);
@@ -117,9 +99,6 @@ export default function OTPInputCore({
             autoComplete="one-time-code"
             maxLength={1}
             aria-label={formatString(strings.digitLabel, { index: i + 1, total: length })}
-            /* A space placeholder renders as an empty cell — the native
-             * value must not carry the space or maxLength={1} would
-             * block typing over it. */
             value={ch === ' ' ? '' : ch}
             onChange={(e) => handleChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}

@@ -1,14 +1,3 @@
-/**
- * OKLCH-derived color palette — the single source of truth for haze-ui color
- * tokens.
- *
- * Primitive 12-step scales are seeded from the hex values of the previous
- * hand-tuned token system, so every semantic base color lands within ΔE ≤ 1.0
- * of its predecessor. Semantic tokens alias primitive steps; interaction
- * states (hover / active / subtle / focus-ring / border-hover) are emitted as
- * CSS relative-color formulas so consumer overrides of a base color propagate
- * to its derived states at runtime.
- */
 
 import type {Oklch} from './oklch';
 
@@ -17,41 +6,25 @@ import {clampChroma, formatOklch, parseHex, parseOklch} from './oklch';
 export type Mode = 'light' | 'dark';
 export type Family = 'gray' | 'blue' | 'green' | 'amber' | 'red';
 
-/** Brand families available as preset themes — see BRAND_SEEDS / brands.ts. */
 type BrandFamily = 'violet' | 'teal' | 'cyan' | 'orange' | 'rose';
 
 export type PrimitiveScales = Record<Mode, Record<Family, readonly string[]>>;
 
 export type SemanticColorToken = {
-  /** CSS custom property name, e.g. '--haze-color-primary'. */
   name: string;
-  /** Human-readable label for the docs registry. */
   label: string;
-  /** Emitted CSS value per mode: a primitive alias or a relative-color formula. */
   css: Record<Mode, string>;
-  /** Concrete computed value per mode (formula math applied to the aliased base). */
   resolved: Record<Mode, Oklch>;
 };
 
 type ModeParams = {
-  /** Hue-preserving lightness shift for hover states (added to l). */
   hover: number;
-  /** Lightness shift for active states (added to l). */
   active: number;
-  /** Lightness shift for border-hover (added to l). */
   borderHover: number;
-  /** Fixed lightness used by subtle backgrounds. */
   subtleL: number;
-  /** Chroma damping factor used by subtle backgrounds (multiplied into c). */
   subtleC: number;
 };
 
-/**
- * Interaction-state parameters. The values are chosen so the resolved states
- * reproduce the previous hand-tuned primary states within ΔE ≤ 1
- * (light #0052cc/#003d99/#e6f0ff, dark #6aa6ff/#80b3ff/#1a2e4a). The same
- * parameters are applied to every semantic family.
- */
 const DERIVED_PARAMS: Record<Mode, ModeParams> = {
   light: {hover: -0.045, active: -0.09, borderHover: -0.09, subtleL: 0.945, subtleC: 0.2},
   dark: {hover: 0.05, active: 0.09, borderHover: 0.08, subtleL: 0.26, subtleC: 0.35},
@@ -59,27 +32,13 @@ const DERIVED_PARAMS: Record<Mode, ModeParams> = {
 
 const FOCUS_RING_ALPHA = 0.4;
 
-/** Standard modal scrim opacity (dialog/drawer/sheet backdrops, spotlights). */
 const SCRIM_ALPHA = 0.4;
-/** Heavy scrim for full-screen lightboxes (image preview). */
 const SCRIM_STRONG_ALPHA = 0.72;
 
-/**
- * Lightness nudge applied to the gray-9 anchor (= text-muted). Needed to
- * clear the 3.0:1 contrast floor on bg-muted in both modes; the resulting ΔE
- * against the old hexes (0.008 light / 0.014 dark) is far inside the ≤ 1.0
- * migration budget.
- */
 const TEXT_MUTED_ADJUST: Record<Mode, number> = {light: -0.008, dark: 0.014};
 
 type ScaleSeed = Readonly<Record<number, string>>;
 
-/**
- * Migration seeds: step → previous hex value. Anchored steps are reproduced
- * exactly (up to 3-decimal OKLCH rounding); the remaining steps are
- * interpolated (lightness monotonic 1→12, chroma peaking at the anchor steps
- * and tapering toward both ends).
- */
 const SEEDS: Record<Mode, Record<Family, ScaleSeed>> = {
   light: {
     gray: {1: '#ffffff', 2: '#f7f8fa', 3: '#eef0f4', 4: '#e0e0e0', 9: '#8a8a8a', 11: '#4a4a4a', 12: '#1a1a1a'},
@@ -97,16 +56,6 @@ const SEEDS: Record<Mode, Record<Family, ScaleSeed>> = {
   },
 };
 
-/**
- * Brand preset seeds. Anchors sit near Tailwind's 600/700 steps (light) and
- * one step brighter (dark), mirroring how blue's dark anchors sit one step
- * above their light counterparts. Where a floor could not be cleared at the
- * nearest Tailwind step, the seed is darkened — the same policy as green-9
- * (#16a34a → #15803d): teal/cyan/orange light anchors move a full step to
- * 700 for white-on-primary 4.5:1, and rose-600 is nudged ΔE 0.011 darker so
- * primary-on-primary-subtle clears the 4.0 ratchet. Anchored steps 9/10
- * (light) and 8/9 (dark) match the primary/info STATUS_STEP slots.
- */
 const BRAND_SEEDS: Record<BrandFamily, Record<Mode, ScaleSeed>> = {
   violet: {light: {9: '#7c3aed', 10: '#6d28d9'}, dark: {8: '#9b76fa', 9: '#a78bfa'}},
   teal: {light: {9: '#0f766e', 10: '#134e4a'}, dark: {8: '#14b8a6', 9: '#2dd4bf'}},
@@ -115,7 +64,6 @@ const BRAND_SEEDS: Record<BrandFamily, Record<Mode, ScaleSeed>> = {
   rose: {light: {9: '#dd1645', 10: '#be123c'}, dark: {8: '#f43f5e', 9: '#fb7185'}},
 };
 
-/** Endpoints of chromatic scales: light runs near-white → near-black, dark the inverse. */
 const CHROMATIC_ENDPOINTS: Record<Mode, {l1: number; l12: number; c1: number; c12: number}> = {
   light: {l1: 0.982, l12: 0.16, c1: 0.018, c12: 0.045},
   dark: {l1: 0.155, l12: 0.982, c1: 0.03, c12: 0.012},
@@ -123,7 +71,6 @@ const CHROMATIC_ENDPOINTS: Record<Mode, {l1: number; l12: number; c1: number; c1
 
 type Point = {x: number; y: number};
 
-/** Piecewise-linear interpolation over sorted points (clamped at both ends). */
 function interpolateAt(points: readonly Point[], x: number): number {
   const first = points[0]!;
   if (x <= first.x) return first.y;
@@ -144,8 +91,6 @@ function seedAnchors(seed: ScaleSeed, mode: Mode, gray: boolean): readonly {step
       const parsed = parseHex(hex);
       const isTextMutedStep = gray && Number(step) === 9;
       const l = isTextMutedStep ? parsed.l + TEXT_MUTED_ADJUST[mode] : parsed.l;
-      // The gray family is achromatic by definition: drop the residual chroma
-      // the old hexes carried (~0.005 — imperceptible, ΔE-wise).
       return {step: Number(step), color: gray ? {l, c: 0, h: 0} : parsed};
     })
     .sort((a, b) => a.step - b.step);
@@ -154,7 +99,6 @@ function seedAnchors(seed: ScaleSeed, mode: Mode, gray: boolean): readonly {step
 function formatSteps(luminancePoints: readonly Point[], chromaAt: (step: number) => number, hueAt: (step: number) => number): readonly string[] {
   const steps: string[] = [];
   for (let step = 1; step <= 12; step++) {
-    // Gamut-clamp (chroma reduction at fixed lightness/hue) every step.
     steps.push(formatOklch(clampChroma({l: interpolateAt(luminancePoints, step), c: chromaAt(step), h: hueAt(step)})));
   }
   return steps;
@@ -169,11 +113,6 @@ function buildChromaticScale(seed: ScaleSeed, mode: Mode): readonly string[] {
   return chromaticScaleFromAnchors(seedAnchors(seed, mode, false), mode);
 }
 
-/**
- * Chromatic scale from pre-parsed anchors — the shared tail of the hex-seed
- * path above and the runtime-seed path createBrandTheme uses (its derived
- * anchors are OKLCH math results, so they must not round-trip through hex).
- */
 function chromaticScaleFromAnchors(anchors: readonly {step: number; color: Oklch}[], mode: Mode): readonly string[] {
   const endpoints = CHROMATIC_ENDPOINTS[mode];
   const luminancePoints = [{x: 1, y: endpoints.l1}, ...anchors.map((a) => ({x: a.step, y: a.color.l})), {x: 12, y: endpoints.l12}];
@@ -207,11 +146,6 @@ const PRIMITIVES: PrimitiveScales = {
   },
 };
 
-/**
- * Primitive scales for one theme: family name → 12 formatted steps, per
- * mode. Default themes carry gray/blue/green/amber/red; brand themes carry
- * gray/{brand}/green/amber/red with the brand scale in blue's slot.
- */
 type ThemeScales = Readonly<Record<Mode, Readonly<Record<string, readonly string[]>>>>;
 
 function stepAt(scales: ThemeScales, mode: Mode, family: string, step: number): string {
@@ -222,11 +156,6 @@ function stepAt(scales: ThemeScales, mode: Mode, family: string, step: number): 
   return value;
 }
 
-/**
- * Semantic-token generation context: which primitive scales to alias into
- * and which family each status color routes to. The default theme routes
- * primary/info to blue; brand themes reroute both to the brand family.
- */
 type ThemeContext = {
   scales: ThemeScales;
   statusFamily: Readonly<Record<StatusKey, string>>;
@@ -234,7 +163,6 @@ type ThemeContext = {
 
 const DEFAULT_STATUS_FAMILY: Readonly<Record<StatusKey, string>> = {primary: 'blue', success: 'green', warning: 'amber', danger: 'red', info: 'blue'};
 
-/** Steps are fitted to lightness order: light scales darken toward 12, dark scales lighten. */
 const STATUS_STEP: Record<Mode, Record<StatusKey, number>> = {
   light: {primary: 9, success: 9, warning: 9, danger: 9, info: 10},
   dark: {primary: 9, success: 8, warning: 8, danger: 8, info: 8},
@@ -258,7 +186,6 @@ const primitiveVar = (family: string, step: number): string => `var(--haze-${fam
 
 const lightnessCalc = (delta: number): string => `calc(l ${delta < 0 ? '-' : '+'} ${Math.abs(delta)})`;
 
-/** CSS relative-color formula: derived at runtime from the base token, so base overrides propagate. */
 function derivedCss(mode: Mode, baseVar: string, kind: DerivedKind): string {
   const params = DERIVED_PARAMS[mode];
   switch (kind) {
@@ -275,7 +202,6 @@ function derivedCss(mode: Mode, baseVar: string, kind: DerivedKind): string {
   }
 }
 
-/** Same math the relative-color formulas perform, applied in TypeScript. */
 function derivedResolved(mode: Mode, base: Oklch, kind: DerivedKind): Oklch {
   const params = DERIVED_PARAMS[mode];
   switch (kind) {
@@ -331,11 +257,6 @@ function neutralToken(ctx: ThemeContext, key: NeutralKey, label: string): Semant
   return aliasToken(ctx, `--haze-color-${key}`, label, 'gray', {light: NEUTRAL_STEP[key], dark: NEUTRAL_STEP[key]});
 }
 
-/**
- * Text inverse sits on saturated fills, not on the theme background: light
- * mode is pure white, dark mode reuses the light scale's darkest gray (the
- * previous #1a1a1a) rather than any dark-mode step.
- */
 const textInverseToken = (ctx: ThemeContext): SemanticColorToken => ({
   name: '--haze-color-text-inverse',
   label: 'Text Inverse',
@@ -343,13 +264,6 @@ const textInverseToken = (ctx: ThemeContext): SemanticColorToken => ({
   resolved: {light: {l: 1, c: 0, h: 0}, dark: parseOklch(stepAt(ctx.scales, 'light', 'gray', 12))},
 });
 
-/**
- * Modal scrims (dialog/drawer ::backdrop, bottom-sheet and confirm
- * overlays, tour/image-crop spotlights) sit ABOVE the page rather than
- * inside it: both modes dim with the same black overlay, independent of
- * any family scale — the historical rgba(0, 0, 0, …) values expressed as
- * OKLCH. They carry no text pair, so the contrast gate does not apply.
- */
 const scrimToken = (name: string, label: string, alpha: number): SemanticColorToken => ({
   name,
   label,
@@ -357,11 +271,6 @@ const scrimToken = (name: string, label: string, alpha: number): SemanticColorTo
   resolved: {light: {l: 0, c: 0, h: 0, alpha}, dark: {l: 0, c: 0, h: 0, alpha}},
 });
 
-/**
- * Full semantic token set for one theme context: the primary group, the
- * neutral aliases, border + border-hover, the success/warning/danger/info
- * groups, the primary-derived focus ring, and the fixed scrim overlays.
- */
 function buildSemanticTokens(ctx: ThemeContext): readonly SemanticColorToken[] {
   const primaryTokens = statusGroup(ctx, 'primary');
   const primaryBase = primaryTokens[0]!;
@@ -392,21 +301,15 @@ const SEMANTIC_COLOR_TOKENS: readonly SemanticColorToken[] = buildSemanticTokens
   statusFamily: DEFAULT_STATUS_FAMILY,
 });
 
-/** Brand families shipped as preset theme classes (see tokens/brands.ts). */
 const BRAND_FAMILIES: readonly BrandFamily[] = ['violet', 'teal', 'cyan', 'orange', 'rose'];
 
 type BrandThemeDef = {
-  /** The brand family taking blue's slot (primary/info/focus-ring route here). */
   family: BrandFamily;
-  /** The theme's primitive scales: gray/{family}/green/amber/red per mode. */
   primitives: ThemeScales;
-  /** The full semantic token set with primary/info rerouted to the brand. */
   semanticTokens: readonly SemanticColorToken[];
-  /** Class-ready declarations per mode — the exact shape colors.ts emits. */
   declarations: Record<Mode, string>;
 };
 
-/** One brand family's scale set: the brand takes blue's slot in the family order. */
 function brandScales(family: BrandFamily): ThemeScales {
   const withBrand = (mode: Mode): Record<string, readonly string[]> =>
     Object.fromEntries<readonly string[]>([
@@ -419,13 +322,6 @@ function brandScales(family: BrandFamily): ThemeScales {
   return {light: withBrand('light'), dark: withBrand('dark')};
 }
 
-/**
- * Build a complete brand preset theme: the brand's primitive scale in
- * blue's slot plus the full semantic set with primary/info rerouted to it
- * (focus-ring follows primary transitively through its relative-color
- * formula). Neutrals and success/warning/danger stay on the default
- * scales, so only the primary/info groups and focus-ring differ.
- */
 function buildBrandTheme(family: BrandFamily): BrandThemeDef {
   const primitives = brandScales(family);
   const semanticTokens = buildSemanticTokens({
@@ -443,11 +339,6 @@ function buildBrandTheme(family: BrandFamily): BrandThemeDef {
   };
 }
 
-/**
- * The declarations a theme class carries: primitive scales first, then
- * semantic aliases with their relative-color formulas. colors.ts emits the
- * same shape for the default themes; brands.ts emits it per preset.
- */
 function themeDeclarations(mode: Mode, scales: ThemeScales, semanticTokens: readonly SemanticColorToken[]): string {
   const primitives = Object.entries(scales[mode])
     .flatMap(([family, steps]) => steps.map((value, index) => `--haze-${family}-${index + 1}: ${value};`))
@@ -456,59 +347,28 @@ function themeDeclarations(mode: Mode, scales: ThemeScales, semanticTokens: read
   return `${primitives}\n\n${semantic}`;
 }
 
-/** Class-ready declarations for one brand preset theme — what brands.ts interpolates. */
 function brandDeclarations(family: BrandFamily, mode: Mode): string {
   return buildBrandTheme(family).declarations[mode];
 }
 
-/**
- * Families a custom brand name may not take: their scales carry the fixed
- * neutrals and the success/warning/danger statuses every theme routes to.
- */
 const NEUTRAL_FAMILIES: ReadonlySet<string> = new Set(['gray', 'green', 'amber', 'red']);
 
-/** The family name becomes CSS custom-property idents (`--haze-{name}-*`), so kebab-lowercase only. */
 const FAMILY_NAME_RE = /^[a-z][a-z0-9-]*$/;
 
-/**
- * Seed-derivation offsets, fitted to the mean light→dark relationship
- * measured in OKLCH across the six seed families (blue + the five brand
- * presets): the dark primary anchor sits 0.2 higher in lightness than the
- * light one, and each mode's info anchor sits 0.07 below its primary
- * (step 10 in light, step 8 in dark). Chroma and hue are preserved, so the
- * derived dark keeps the seed's identity; a hex passed as `dark` always
- * wins over the derivation.
- */
 const DERIVED_SEED_OFFSETS = {infoStep: -0.07, darkPrimary: 0.2} as const;
 
 export type BrandSeedOverrides = {
-  /** Extra light-mode anchors merged over the derived ones, e.g. `{10: '#6d28d9'}`. */
   light?: ScaleSeed;
-  /** Extra dark-mode anchors merged over the derived ones, e.g. `{8: '#9b76fa'}`. */
   dark?: ScaleSeed;
 };
 
 export type CreateBrandThemeOptions = {
-  /**
-   * Brand family name — becomes the primitive scale's custom-property
-   * prefix (`--haze-{name}-1…12`). Lowercase kebab (`brand`, `acme-corp`).
-   * A preset name ('violet' … 'rose') reproduces that preset's slots;
-   * 'blue' re-seeds the default theme's own scale.
-   */
   name: string;
-  /** Light-mode primary seed (hex) — anchors scale step 9. */
   light: string;
-  /**
-   * Dark-mode primary seed (hex) — anchors dark step 9. Omit to derive it
-   * from `light` via the family lightness relationship (see
-   * DERIVED_SEED_OFFSETS).
-   */
   dark?: string;
-  /** Explicit anchors merged over the derived seeds — same slots the presets pin. */
   overrides?: BrandSeedOverrides;
 };
 
-/** Runtime-built brand theme: class-ready declaration blocks per mode (see brands.ts for the preset shape). */
 export type BrandThemeCss = {name: string; light: string; dark: string};
 
 const clampLightness = (l: number): number => Math.min(1, Math.max(0, l));
@@ -516,7 +376,6 @@ const clampLightness = (l: number): number => Math.min(1, Math.max(0, l));
 const shiftLightness = (color: Oklch, delta: number): Oklch =>
   clampChroma({l: clampLightness(color.l + delta), c: color.c, h: color.h});
 
-/** Merge hex-seed overrides over derived anchors; later entries win, result stays step-sorted. */
 function mergeAnchors(base: readonly {step: number; color: Oklch}[], seed: ScaleSeed | undefined): readonly {step: number; color: Oklch}[] {
   const byStep = new Map(base.map((anchor) => [anchor.step, anchor.color]));
   for (const [step, hex] of Object.entries(seed ?? {})) {
@@ -528,19 +387,6 @@ function mergeAnchors(base: readonly {step: number; color: Oklch}[], seed: Scale
   return [...byStep.entries()].map(([step, color]) => ({step, color})).sort((a, b) => a.step - b.step);
 }
 
-/**
- * Build a complete custom brand theme at runtime from one or two seed hexes
- * — the same pipeline the build-time presets go through (primitive scales,
- * semantic rerouting of primary/info to the brand family, relative-color
- * interaction states), so the output is byte-compatible with
- * `brandDeclarations()` given equivalent seeds.
- *
- * The returned blocks are bare custom-property declarations (no selector):
- * hand them to a `<style>` tag or a Linaria `css` template as
- * `.my-brand-light { … }` / `.my-brand-dark { … }` classes, exactly like the
- * preset theme classes. As with the presets, the blocks are complete theme
- * REPLACEMENTS for lightTheme/darkTheme — never stack them on top.
- */
 function createBrandTheme({name, light, dark, overrides}: CreateBrandThemeOptions): BrandThemeCss {
   if (!FAMILY_NAME_RE.test(name)) {
     throw new Error(`Invalid brand name "${name}" — use a lowercase kebab identifier (letters, digits, hyphens)`);

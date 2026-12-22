@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── TokenCounter ─────────────────────────────────────────────
 export default function TokenCounterDemo() {
   return (
     <DemoPage

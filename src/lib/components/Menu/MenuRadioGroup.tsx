@@ -8,15 +8,9 @@ import {
 import { useMenuClassNames } from './MenuContext';
 
 type MenuRadioGroupProps = MenuRadioGroupBaseProps & {
-  /** The group's `MenuRadioItem`s. */
   children: ReactNode;
 };
 
-/**
- * State container for a single-select cluster of `MenuRadioItem`s
- * (`role="group"`): owns the selected value through the standard
- * `ControlOrValue` prop and exposes it to the items.
- */
 export default function MenuRadioGroup({
   value,
   onValueChange,

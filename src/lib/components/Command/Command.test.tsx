@@ -188,7 +188,6 @@ describe('Command', () => {
       </Command>
     );
     await user.type(screen.getByPlaceholderText('Search'), 'sa');
-    // Prefix hit (Save) outranks the middle hit (Mesa); the miss (Banana) drops.
     expect(
       screen.getAllByRole('option').map((option) => option.textContent)
     ).toEqual(['Save', 'Mesa']);
@@ -431,7 +430,6 @@ describe('CommandList virtualized', () => {
     renderMany();
     const options = screen.getAllByRole('option');
     expect(options.length).toBeGreaterThan(0);
-    // 300 mounted rows would defeat the point of virtualization.
     expect(options.length).toBeLessThan(50);
     expect(screen.getByText('Command 1')).toBeInTheDocument();
     expect(screen.queryByText('Command 300')).not.toBeInTheDocument();
@@ -442,7 +440,6 @@ describe('CommandList virtualized', () => {
     const port = container.querySelector<HTMLElement>('[data-virtualized]');
     expect(port).not.toBeNull();
     if (!port) throw new Error('virtualized scrollport missing');
-    // Row height 37 × item 250 — deep in the list.
     port.scrollTop = 37 * 250;
     fireEvent.scroll(port);
     expect(screen.getByText('Command 251')).toBeInTheDocument();
@@ -455,8 +452,6 @@ describe('CommandList virtualized', () => {
     await user.type(screen.getByPlaceholderText('Search'), 'Command 29');
     const options = screen.getAllByRole('option');
     expect(options.length).toBeLessThan(50);
-    // Best score first: the contiguous 'Command 29' outranks 'Command 209'
-    // (scattered digits); ties keep source order.
     expect(options[0]?.textContent).toBe('Command 29');
     expect(screen.queryByText('Command 5')).not.toBeInTheDocument();
   });
@@ -509,7 +504,6 @@ describe('CommandList virtualized', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtualized'));
     expect(screen.getByText('Fruit')).toBeInTheDocument();
     expect(screen.getByText('Apple')).toBeInTheDocument();
-    // Plain path: no VirtualList port mounted.
     expect(
       screen.getByRole('listbox').querySelector('[data-virtualized]')
     ).toBeNull();

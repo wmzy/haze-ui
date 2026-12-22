@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ApprovalCard ─────────────────────────────────────────────
 export default function ApprovalCardDemo() {
   const [status, setStatus] = useState<'pending' | 'approved' | 'denied'>('pending');
 

@@ -14,10 +14,8 @@ import {
   PropsSection,
 } from './shared';
 
-/** Card heading: a tight bottom margin so the description sits close. */
 const cardTitleStyle: CSSProperties = { margin: '0 0 4px' };
 
-// ─── Card ──────────────────────────────────────────────────────
 export default function CardDemo() {
   return (
     <DemoPage
@@ -57,10 +55,6 @@ export default function CardDemo() {
           forwarding props to a DOM element (e.g. a router{' '}
           <code>Link</code>) works the same way.
         </p>
-        {/* Whole-card links must not contain nested interactive elements:
-         * anchors/buttons don't nest (invalid HTML, SR/keyboard trap).
-         * Keep secondary actions outside the linked card, or use a
-         * stretched-link overlay on a non-interactive card body. */}
         <div className={row} style={{ alignItems: 'stretch' }}>
           <Card as='a' href='#card'>
             <h3 style={cardTitleStyle}>Linked card</h3>

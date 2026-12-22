@@ -13,10 +13,6 @@ import {
 
 import Tooltip from './Tooltip';
 
-/**
- * Controlled harness exposing the internal open state — jsdom applies no
- * CSS, so the hidden-class toggle is not observable directly.
- */
 function TooltipHarness(
   props: Omit<Partial<TooltipProps>, 'children' | 'open' | 'content'> & {
     content: ReactNode;
@@ -34,8 +30,6 @@ function TooltipHarness(
 }
 
 function hover() {
-  // React synthesizes onMouseEnter from mouseover (mouseenter itself does
-  // not bubble), so drive the synthetic pair.
   fireEvent.mouseOver(screen.getByText('Hover me'));
 }
 
@@ -210,8 +204,6 @@ describe('Tooltip', () => {
       });
       expect(bubble).toHaveAttribute('data-state', 'open');
       leave();
-      // 'closed' lands immediately — it drives the fade-out; the hidden
-      // handover is what waits out the exit animation.
       expect(bubble).toHaveAttribute('data-state', 'closed');
     } finally {
       vi.useRealTimers();
@@ -242,13 +234,7 @@ describe('Tooltip', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Anchored-tier collision: the bubble span is nudged back into the
-// padded viewport via `translate` (jsdom's permissive CSS.supports keeps
-// the anchor branch active once the popover API is installed).
-// ---------------------------------------------------------------------------
 
-// The native-popover jsdom double lives in utils/testing/popover-mock.
 
 describe('Tooltip (anchored-tier collision)', () => {
   afterEach(() => {
@@ -257,7 +243,6 @@ describe('Tooltip (anchored-tier collision)', () => {
 
   it('nudges the bubble inside the padded viewport with collisionPadding', () => {
     installNativePopover();
-    // Bubble overflows the right edge by 50px: left 924 + width 150 > 1024.
     const rectSpy = vi
       .spyOn(Element.prototype, 'getBoundingClientRect')
       .mockImplementation(function (this: HTMLElement) {
@@ -278,13 +263,7 @@ describe('Tooltip (anchored-tier collision)', () => {
           <button>Hover me</button>
         </Tooltip>
       );
-      // jsdom's UA sheet gives a not-really-open [popover] element
-      // display:none, so the role query must opt into hidden results.
       const bubble = screen.getByRole('tooltip', { hidden: true });
-      // 1024 − 24 − 150 − 924 = −74 on the cross axis; 'top' placement
-      // keeps the primary axis to position-try-fallbacks. jsdom 31 drops
-      // the zero y component from the serialized shorthand, so compare the
-      // components with the implicit 0px default.
       const [x, y = '0px'] = bubble.style.translate.split(/\s+/);
       expect([x, y]).toEqual(['-74px', '0px']);
     } finally {

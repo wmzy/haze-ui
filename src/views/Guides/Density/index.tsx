@@ -22,13 +22,6 @@ import { SPACING_DEFAULTS } from '@/lib/tokens/spacing';
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Density guide. Prose and code samples live in ./guide-content (en
- * source + zh translation). The scale table and the live default-vs-
- * compact comparison stay here (data-driven / stateful) and arrive via
- * slots; demo fixtures (buttons, options, ship rows) stay English like
- * every other demo on the site.
- */
 
 const islandRow = css`
   display: flex;
@@ -107,8 +100,6 @@ const scaleTable = css`
 
 const px = (value: string): number => Number.parseFloat(value);
 
-// Scale table rows come straight from the shipped constants, so the guide
-// can never drift from what the classes actually declare.
 const SCALE_ROWS = Object.entries(SPACING_DEFAULTS)
   .map(([token, value]) => ({
     token,
@@ -124,7 +115,6 @@ const SHIP_ROWS = [
   { name: 'Bob', role: 'Designer', status: 'Away' },
 ];
 
-/** The sample set both density islands render — only the container differs. */
 function DensitySamples() {
   return (
     <div className={islandSample}>
@@ -164,12 +154,6 @@ function DensitySamples() {
   );
 }
 
-/**
- * Live default-vs-compact comparison. The right island re-declares the
- * spacing class next to compact — custom properties substitute eagerly at
- * the element that declares them, so a compact island inside a page that
- * already carries spacing must re-declare the scale locally.
- */
 function DensityCompareDemo({
   statusOn,
   statusOff,
@@ -183,7 +167,6 @@ function DensityCompareDemo({
   compactTitle: string;
   switchLabel: string;
 }) {
-  // Control triple: the Switch takes the control, nothing else writes it.
   const [compactOn, , compactCtrl] = useControl(undefined, false);
 
   return (

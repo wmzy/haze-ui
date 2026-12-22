@@ -1,12 +1,5 @@
 import { japaneseAdapter } from './japanese';
 
-/**
- * The japanese adapter keeps Gregorian structure and the Gregorian
- * year number; only the era *label* segments at imperial accessions.
- * The fixed pairs below double as identity anchors, and the Intl oracle
- * grid reconstructs the Gregorian year from the era-relative year part
- * (Reiwa 8 = 2018 + 8 = 2026) — the same relationship ICU renders.
- */
 const FIXED_PAIRS: readonly {
   gregorian: { year: number; month: number; day: number };
   japanese: { year: number; month: number; day: number };
@@ -19,9 +12,6 @@ const FIXED_PAIRS: readonly {
 
 const DAY_MS = 86400000;
 
-/** Era accession years (Gregorian year in which era year 1 began)
- * minus one — gregorian = base + era-relative year. 2020–2025 sit
- * wholly inside Reiwa (base 2018). */
 const ERA_BASE_YEARS: Readonly<Record<string, number>> = {
   Reiwa: 2018,
   Heisei: 1988,
@@ -46,8 +36,6 @@ describe('japaneseAdapter', () => {
   });
 
   it('agrees with Intl on a 47-day grid across 2020–2024 (oracle)', () => {
-    // The era-relative year part plus the era name reconstructs the
-    // Gregorian year; month/day compare directly.
     const fmt = new Intl.DateTimeFormat('en-u-ca-japanese', {
       timeZone: 'UTC',
       year: 'numeric',
@@ -99,7 +87,6 @@ describe('japaneseAdapter', () => {
   it('delegates month lengths to the Gregorian leap rules', () => {
     expect(japaneseAdapter.getDaysInMonth(2024, 1)).toBe(29);
     expect(japaneseAdapter.getDaysInMonth(2026, 1)).toBe(28);
-    // Century rules: 2000 leaps, 2100 does not.
     expect(japaneseAdapter.getDaysInMonth(2000, 1)).toBe(29);
     expect(japaneseAdapter.getDaysInMonth(2100, 1)).toBe(28);
   });

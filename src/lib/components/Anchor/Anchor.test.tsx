@@ -12,7 +12,6 @@ const SECTIONS = [
   { id: 'api', label: 'API' },
 ];
 
-/** Anchor + the sections it targets, in one tree. */
 function renderPage(props: Omit<AnchorProps, 'items'> = {}) {
   return render(
     <main>
@@ -51,7 +50,6 @@ class MockIntersectionObserver {
   }
 }
 
-/** jsdom has no IntersectionObserver — install the mock and clean it up. */
 function useMockIO() {
   window.IntersectionObserver =
     MockIntersectionObserver as unknown as typeof IntersectionObserver;
@@ -85,8 +83,6 @@ describe('Anchor', () => {
       await user.click(screen.getByRole('link', { name: 'Usage' }));
 
       expect(scrollTo).toHaveBeenCalledTimes(1);
-      // jsdom rects are all zero and scrollY is 0, so the target offset is
-      // exactly -offsetTop — the offset contract under test.
       expect(scrollTo).toHaveBeenCalledWith({
         top: -40,
         behavior: 'smooth',
@@ -126,8 +122,6 @@ describe('Anchor', () => {
       </main>
     );
     const scrollBox = containerRef.current!;
-    // jsdom ships no Element.scrollTo — install the call-shape spy both
-    // branches of scrollToId share (window branch: the spy above).
     const scrollTo = vi.fn();
     scrollBox.scrollTo = scrollTo;
     vi.spyOn(scrollBox, 'getBoundingClientRect').mockReturnValue({
@@ -139,7 +133,6 @@ describe('Anchor', () => {
 
     await user.click(screen.getByRole('link', { name: 'API' }));
 
-    // section top (350) - container top (100) + current scrollTop (0) - offset (10)
     expect(scrollTo).toHaveBeenCalledWith({
       top: 240,
       behavior: 'smooth',
@@ -161,7 +154,6 @@ describe('Anchor', () => {
     render(<Controlled />);
     expect(screen.getByTestId('mirror')).toHaveTextContent('[basics]');
 
-    // external write drives the highlight…
     await user.click(screen.getByText('jump'));
     expect(screen.getByTestId('mirror')).toHaveTextContent('[api]');
     expect(screen.getByRole('link', { name: 'API' })).toHaveAttribute(
@@ -169,7 +161,6 @@ describe('Anchor', () => {
       'true'
     );
 
-    // …and clicking a link writes back to the parent
     await user.click(screen.getByRole('link', { name: 'Usage' }));
     expect(screen.getByTestId('mirror')).toHaveTextContent('[usage]');
     expect(screen.getByRole('link', { name: 'Usage' })).toHaveAttribute(
@@ -184,7 +175,6 @@ describe('Anchor', () => {
       const { unmount } = renderPage({ offsetTop: 24 });
       const observer = MockIntersectionObserver.instances.at(-1);
       expect(observer).toBeDefined();
-      // window container → viewport root; offsetTop moves the activation line
       expect(observer?.options?.root).toBeNull();
       expect(observer?.options?.rootMargin).toBe('-24px 0px 0px 0px');
       expect(observer?.observed).toEqual([
@@ -193,7 +183,6 @@ describe('Anchor', () => {
         document.getElementById('api'),
       ]);
 
-      // 'api' enters, 'usage' leaves → topmost visible is 'api'
       act(() => {
         observer?.callback(
           [
@@ -209,7 +198,6 @@ describe('Anchor', () => {
         'true'
       );
 
-      // scrolling back up: 'usage' re-enters → it wins as the topmost visible
       act(() => {
         observer?.callback(
           [
@@ -223,7 +211,6 @@ describe('Anchor', () => {
         'true'
       );
 
-      // unmount disconnects the observer
       const disconnect = observer?.disconnect;
       unmount();
       expect(disconnect).toHaveBeenCalled();
@@ -259,7 +246,6 @@ describe('Anchor', () => {
   });
 
   it('degrades to a static list without IntersectionObserver', () => {
-    // jsdom ships no IntersectionObserver — exactly the degraded path
     renderPage();
     expect(screen.getAllByRole('link')).toHaveLength(3);
     expect(screen.getByRole('link', { name: 'Basics' })).toHaveAttribute(
@@ -278,7 +264,6 @@ describe('Anchor', () => {
     );
     try {
       fireEvent.scroll(window);
-      // 'usage' is the last section whose top is within the bounds line
       expect(screen.getByRole('link', { name: 'Usage' })).toHaveAttribute(
         'aria-current',
         'true'
@@ -334,7 +319,6 @@ describe('Anchor', () => {
         </main>
       );
       const nav = screen.getByRole('navigation');
-      // depth-first document order: nested links sit between parent and successor
       const links = within(nav).getAllByRole('link');
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
         '#basics',
@@ -344,8 +328,6 @@ describe('Anchor', () => {
         '#api',
       ]);
 
-      // the sub-list is a second ul inside the parent li — native nested
-      // list semantics, no extra aria
       const lists = within(nav).getAllByRole('list');
       expect(lists).toHaveLength(2);
       const [outerList, nestedList] = lists as [HTMLElement, HTMLElement];
@@ -357,7 +339,6 @@ describe('Anchor', () => {
       ).toBeInTheDocument();
       expect(within(nestedList).getAllByRole('listitem')).toHaveLength(2);
 
-      // activeId stays a flat id match across levels
       await user.click(screen.getByRole('link', { name: 'Recipes' }));
       expect(screen.getByRole('link', { name: 'Recipes' })).toHaveAttribute(
         'aria-current',
@@ -387,12 +368,9 @@ describe('Anchor', () => {
         "[data-slot='indicator']"
       )!;
       expect(indicator).toBeInstanceOf(HTMLElement);
-      // decorative — hidden from the a11y tree
       expect(indicator).toHaveAttribute('aria-hidden', 'true');
-      // jsdom geometry: the initial active link (Basics) sits at 0
       expect(indicator.style.transform).toBe('translateY(0px)');
 
-      // measured geometry drives the slide on highlight change
       const usageLink = screen.getByRole('link', { name: 'Usage' });
       Object.defineProperty(usageLink, 'offsetTop', {
         configurable: true,

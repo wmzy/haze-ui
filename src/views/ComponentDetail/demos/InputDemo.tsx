@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Input ─────────────────────────────────────────────────────
 export default function InputDemo() {
   return (
     <DemoPage

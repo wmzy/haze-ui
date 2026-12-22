@@ -15,8 +15,6 @@ import Upload from './Upload';
 import UploadCore from './UploadCore';
 import UploadList from './UploadList';
 
-/** Flushes the microtask chain of the async beforeUpload gate
- * (Promise.all → single emit) inside act, so state commits settle. */
 async function flushGates() {
   await act(async () => {
     await Promise.resolve();
@@ -24,8 +22,6 @@ async function flushGates() {
   });
 }
 
-/** Deeper flush for the upload chain: request settle → status commit →
- * list re-render (plus the value→entries→autostart effect rounds). */
 async function flushUploads() {
   await act(async () => {
     await Promise.resolve();
@@ -42,9 +38,6 @@ type DeferredCall = {
   reject: (reason?: unknown) => void;
 };
 
-/** A controllable `request` mock: each call parks until the test
- * resolves/rejects it, and honors `signal` like a real transport
- * (abort → AbortError rejection). */
 function makeDeferredRequest() {
   const calls: DeferredCall[] = [];
   const request: UploadRequest = (file, options) =>
@@ -68,8 +61,6 @@ function getFileInput() {
   return document.querySelector<HTMLInputElement>('input[type="file"]')!;
 }
 
-/** Controllable XHR stand-in for `action` mode — jsdom has no real
- * upload transport. */
 class FakeXHR {
   static instances: FakeXHR[] = [];
   status = 0;
@@ -190,7 +181,6 @@ describe('Upload', () => {
     await flushGates();
     expect(onChange).not.toHaveBeenCalled();
 
-    // value stayed empty: the next accepted pick is not masked by the ghost
     rerender(<Upload multiple beforeUpload={() => true} onChange={onChange} />);
     const accepted = new File(['2'], 'yes.txt', { type: 'text/plain' });
     await userEvent.upload(
@@ -270,7 +260,6 @@ describe('UploadCore', () => {
     await userEvent.upload(input, fileB);
     expect(onChange).toHaveBeenLastCalledWith([fileA, fileB]);
 
-    // parent applied the emitted value; the next pick builds on it
     rerender(<UploadCore value={[fileA, fileB]} onChange={onChange} multiple />);
     const again = new File(['3'], 'three.txt', { type: 'text/plain' });
     await userEvent.upload(input, again);
@@ -330,14 +319,11 @@ describe('UploadCore', () => {
     const { container } = render(<UploadCore value={[]} onChange={() => undefined} />);
     const zone = container.firstChild as HTMLElement;
     fireEvent.dragOver(zone);
-    // jsdom has no DragEvent, so fireEvent's init cannot carry relatedTarget
-    // (the Event constructor drops it) — define it on a plain bubbling event
     const dragLeaveTo = (target: Node | null) => {
       const event = new Event('dragleave', { bubbles: true, cancelable: true });
       Object.defineProperty(event, 'relatedTarget', { value: target });
       fireEvent(zone, event);
     };
-    // moving onto the icon (a child) fires dragleave with relatedTarget inside
     dragLeaveTo(zone.querySelector('svg'));
     expect(zone).toHaveAttribute('data-dragover', 'true');
     dragLeaveTo(null);
@@ -471,7 +457,6 @@ describe('UploadCore', () => {
       dataTransfer: { files: [skip, first, second] },
     });
     await flushGates();
-    // verdicts first (skip dropped, first/second survive), then the cap
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith([first, second]);
   });
@@ -485,7 +470,6 @@ describe('UploadCore', () => {
     fireEvent.drop(container.firstChild as HTMLElement, {
       dataTransfer: { files: [extra] },
     });
-    // existing entries win: the list is re-emitted unchanged
     expect(onChange).toHaveBeenCalledWith([fileA, fileB]);
   });
 });
@@ -499,7 +483,6 @@ describe('Upload — auto upload (request mode)', () => {
       new File(['1'], 'a.txt', { type: 'text/plain' })
     );
     await flushUploads();
-    // pure collection mode: no status callbacks, no list, no requests
     expect(onStatusChange).not.toHaveBeenCalled();
     expect(document.querySelector('ul')).toBeNull();
   });
@@ -515,7 +498,6 @@ describe('Upload — auto upload (request mode)', () => {
     await userEvent.upload(getFileInput(), [a, b]);
     await flushUploads();
 
-    // both files started immediately with the runtime handed over
     expect(calls.map((c) => c.file)).toEqual([a, b]);
     expect(calls.every((c) => c.signal instanceof AbortSignal)).toBe(true);
     const uploading = onStatusChange.mock.calls.at(-1)![0];
@@ -662,7 +644,6 @@ describe('Upload — manual mode & handle', () => {
     expect(
       Array.from(document.querySelectorAll('li[data-status="idle"]'))
     ).toHaveLength(2);
-    // files stay in the list — abort is a stop, not a remove
     expect(screen.getByText('a.txt')).toBeInTheDocument();
     expect(screen.getByText('b.txt')).toBeInTheDocument();
   });
@@ -693,8 +674,6 @@ describe('Upload — manual mode & handle', () => {
     const { unmount } = render(
       <Upload ref={ref} request={request} manual showUploadList />
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -732,12 +711,10 @@ describe('Upload — concurrency queue', () => {
     await userEvent.upload(getFileInput(), files);
     await flushUploads();
 
-    // the first two started; the rest queue in value order
     expect(calls.map((c) => c.file)).toEqual([files[0], files[1]]);
     expect(uploadingRows()).toHaveLength(2);
     expect(idleRows()).toHaveLength(4);
 
-    // a success and a failure each free a slot → the next two start
     calls[0]!.resolve();
     calls[1]!.reject(new Error('boom'));
     await flushUploads();
@@ -761,13 +738,11 @@ describe('Upload — concurrency queue', () => {
     ).toHaveLength(5);
     expect(document.querySelector('li[data-status="error"]')).not.toBeNull();
 
-    // no snapshot along the way ever showed more than two uploading
     for (const snapshot of onStatusChange.mock.calls.map(([s]) => s)) {
       expect(
         snapshot.filter((entry) => entry.status === 'uploading').length
       ).toBeLessThanOrEqual(2);
     }
-    // and the final snapshot has every file at a terminal status
     const final = onStatusChange.mock.calls.at(-1)![0];
     expect(
       final.every(
@@ -783,7 +758,6 @@ describe('Upload — concurrency queue', () => {
     await userEvent.upload(getFileInput(), files);
     await flushUploads();
     expect(calls.map((c) => c.file)).toEqual(files.slice(0, 4));
-    // settling one lets the fifth in — the queue keeps draining
     calls[0]!.resolve();
     await flushUploads();
     expect(calls).toHaveLength(5);
@@ -856,10 +830,8 @@ describe('Upload — concurrency queue', () => {
 
     calls[0]!.reject(new Error('boom'));
     await flushUploads();
-    // the failure freed the only slot — b stepped in
     expect(calls.map((c) => c.file)).toEqual([a, b]);
 
-    // retrying a while b runs parks it in the queue again
     await userEvent.click(screen.getByRole('button', { name: 'Retry upload' }));
     await flushUploads();
     expect(calls).toHaveLength(2);
@@ -886,7 +858,6 @@ describe('Upload — concurrency queue', () => {
     await flushUploads();
     expect(calls.map((x) => x.file)).toEqual([a, b]);
 
-    // the first row's cancel aborts a and removes it — c steps in
     await userEvent.click(screen.getAllByRole('button', { name: 'Cancel upload' })[0]!);
     await flushUploads();
     expect(calls.map((x) => x.file)).toEqual([a, b, c]);
@@ -918,7 +889,6 @@ describe('Upload — concurrency queue', () => {
 
     act(() => ref.current!.abort());
     await flushUploads();
-    // the queued file never started; the in-flight one dropped to idle
     expect(calls).toHaveLength(1);
     expect(calls[0]!.signal.aborted).toBe(true);
     expect(idleRows()).toHaveLength(2);
@@ -941,7 +911,6 @@ describe('Upload — built-in list', () => {
     expect(calls[0]!.signal.aborted).toBe(true);
     expect(screen.queryByText('a.txt')).not.toBeInTheDocument();
     expect(document.querySelector('ul')).toBeNull();
-    // removal is not a pick: the sugar's onChange stays silent
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
@@ -949,7 +918,6 @@ describe('Upload — built-in list', () => {
     const onChange = vi.fn();
     const { calls, request } = makeDeferredRequest();
     const file = new File(['1'], 'a.txt', { type: 'text/plain' });
-    // fully controlled Core: removal flows through onChange verbatim
     const { rerender } = render(
       <UploadCore
         value={[file]}
@@ -1016,8 +984,6 @@ describe('Upload — built-in list', () => {
     calls[0]!.resolve();
     calls[1]!.reject(new Error('boom'));
     await flushUploads();
-    // one success row (icon + remove), one error row (icon + retry +
-    // remove + danger progress), zone included
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -1127,8 +1093,6 @@ describe('Upload — action mode (XHR)', () => {
 });
 
 describe('Upload — picture-card list', () => {
-  // jsdom ships no Blob URL support (URL.createObjectURL is undefined)
-  // — stub the pair the thumbnail cells use.
   const createObjectURL = vi.fn(() => 'blob:card-thumb');
   const revokeObjectURL = vi.fn();
 
@@ -1188,8 +1152,6 @@ describe('Upload — picture-card list', () => {
     const item = document.querySelector('li[data-status]')!;
     expect(item.querySelector('img')).toBeNull();
     expect(createObjectURL).not.toHaveBeenCalled();
-    // svg without intrinsic dimensions collapses to 0×0 in flex — the
-    // fallback icon must carry explicit width/height
     const icon = item.querySelector('span[role="img"] svg')!;
     expect(icon).toHaveAttribute('width', '24');
     expect(icon).toHaveAttribute('height', '24');
@@ -1253,7 +1215,6 @@ describe('Upload — picture-card list', () => {
     );
     await flushUploads();
     expect(document.querySelector('li[data-status]')).toBeNull();
-    // the card left with the applied value — its blob URL went with it
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:card-thumb');
   });
 
@@ -1326,7 +1287,6 @@ describe('Upload — server file echo (UploadFile)', () => {
     const item = document.querySelector('li[data-status]')!;
     expect(item).toHaveAttribute('data-status', 'success');
     expect(screen.getByTitle('remote.png')).toBeInTheDocument();
-    // echo rows never re-enter the pipeline: no retry, no progress bar
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove file' })).toBeInTheDocument();
   });
@@ -1343,7 +1303,6 @@ describe('Upload — server file echo (UploadFile)', () => {
       'data-status',
       'error'
     );
-    // no local File to resend — retry is a File-only action
     expect(screen.queryByRole('button', { name: 'Retry upload' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove file' })).toBeInTheDocument();
   });
@@ -1355,7 +1314,6 @@ describe('Upload — server file echo (UploadFile)', () => {
     const { rerender } = render(
       <UploadCore value={[echo, local]} onChange={onChange} multiple showUploadList />
     );
-    // echo row first in value order
     const rows = Array.from(
       document.querySelectorAll<HTMLElement>('li[data-status]')
     );
@@ -1363,7 +1321,6 @@ describe('Upload — server file echo (UploadFile)', () => {
     await userEvent.click(
       within(rows[0]!).getByRole('button', { name: 'Remove file' })
     );
-    // the echo object comes back out by reference; the local file stays
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith([local]);
     rerender(
@@ -1397,15 +1354,12 @@ describe('Upload — server file echo (UploadFile)', () => {
     const liB = screen.getByTitle('b.png').closest('li');
     expect(liA).not.toBe(liB);
 
-    // same objects in a fresh array: entries keep their identity, so
-    // React reuses the DOM nodes (an unstable key would remount them)
     rerender(
       <UploadCore value={[echoA, echoB]} onChange={() => undefined} showUploadList />
     );
     expect(screen.getByTitle('a.png').closest('li')).toBe(liA);
     expect(screen.getByTitle('b.png').closest('li')).toBe(liB);
 
-    // reordering follows the items, not the position
     rerender(
       <UploadCore value={[echoB, echoA]} onChange={() => undefined} showUploadList />
     );
@@ -1427,14 +1381,12 @@ describe('Upload — server file echo (UploadFile)', () => {
       />
     );
     await flushUploads();
-    // auto mode: terminal status ≠ idle, nothing started
     expect(calls).toHaveLength(0);
 
     act(() => ref.current!.upload());
     await flushUploads();
     act(() => ref.current!.uploadAll());
     await flushUploads();
-    // error echoes are skipped by every entry point — there is no File
     expect(calls).toHaveLength(0);
   });
 
@@ -1531,8 +1483,6 @@ describe('Upload — server file echo (UploadFile)', () => {
   it('has no axe violations for mixed echo and local rows', async () => {
     const { axe } = await import('jest-axe');
     const { calls, request } = makeDeferredRequest();
-    // bare value = uncontrolled initial list: the echo rides along while
-    // the fresh pick enters the internal state and uploads
     render(
       <Upload
         value={[{ name: 'remote.png', status: 'error' }]}
@@ -1557,7 +1507,6 @@ describe('Upload — server file echo (UploadFile)', () => {
 });
 
 describe('Upload — picture list type', () => {
-  // same jsdom gap as the picture-card suite: no Blob URL support
   const createObjectURL = vi.fn(() => 'blob:row-thumb');
   const revokeObjectURL = vi.fn();
 
@@ -1585,13 +1534,11 @@ describe('Upload — picture list type', () => {
     await userEvent.upload(getFileInput(), image);
     await flushUploads();
 
-    // inline row (list), not a grid card: same li/item structure as text
     const item = document.querySelector('li[data-status]')!;
     const thumb = item.querySelector<HTMLElement>('[data-thumb]')!;
     expect(thumb.querySelector('img')).not.toBeNull();
     expect(thumb.querySelector('img')).toHaveAttribute('src', 'blob:row-thumb');
     expect(createObjectURL).toHaveBeenCalledWith(image);
-    // row keeps the text-list affordances: live percent + cancel
     expect(screen.getByText('Uploading 0%')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel upload' })).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
@@ -1634,7 +1581,6 @@ describe('Upload — picture list type', () => {
     const onChange = vi.fn();
     const { request } = makeDeferredRequest();
     const image = new File(['img'], 'photo.png', { type: 'image/png' });
-    // manual keeps the row at idle, where the text-row action is remove
     const { rerender } = render(
       <UploadCore
         value={[image]}
@@ -1713,14 +1659,12 @@ describe('Upload — onPreview', () => {
     );
     const hit = screen.getByRole('button', { name: 'remote.png' });
     expect(hit).toHaveAttribute('data-action', 'preview');
-    // the media is named by the button — no double announcement
     expect(hit.querySelector('img')).toHaveAttribute('alt', '');
 
     await userEvent.click(hit);
     expect(onPreview).toHaveBeenCalledTimes(1);
     expect(onPreview).toHaveBeenCalledWith(echo);
 
-    // removing stays an independent action on the same row
     await userEvent.click(screen.getByRole('button', { name: 'Remove file' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
     expect(onPreview).toHaveBeenCalledTimes(1);
@@ -1755,7 +1699,6 @@ describe('Upload — onPreview', () => {
     );
     await flushUploads();
     expect(document.querySelector('[data-action="preview"]')).toBeNull();
-    // the plain img keeps its own name
     expect(document.querySelector('li[data-status] img')).toHaveAttribute('alt', 'a.png');
   });
 
@@ -1799,8 +1742,6 @@ describe('Upload — paste intake', () => {
       <UploadCore value={[]} onChange={onChange} paste multiple />
     );
     const zone = container.firstChild as HTMLElement;
-    // paste rides the zone's existing focusability (role=button) —
-    // keyboard users tab to the zone and press Ctrl/Cmd+V.
     expect(zone).toHaveAttribute('tabindex', '0');
     const pasted = new File(['p'], 'pasted.txt', { type: 'text/plain' });
     fireEvent.paste(zone, { clipboardData: { files: [pasted] } });
@@ -1853,7 +1794,6 @@ describe('Upload — paste intake', () => {
     });
     await flushGates();
     expect(onChange).toHaveBeenCalledTimes(1);
-    // gate first (skip dropped, first/second survive), then the cap
     expect(onChange).toHaveBeenCalledWith([first]);
   });
 
@@ -1901,7 +1841,6 @@ describe('Upload — paste intake', () => {
 });
 
 describe('Upload — maxSize validation', () => {
-  /** `2.00 KB` of content against a `1.00 KB` cap. */
   const bigFile = () =>
     new File(['x'.repeat(2048)], 'big.png', { type: 'image/png' });
   const smallFile = () => new File(['s'], 'small.png', { type: 'image/png' });
@@ -1923,7 +1862,6 @@ describe('Upload — maxSize validation', () => {
     await userEvent.upload(getFileInput(), [big, small]);
     await flushUploads();
 
-    // only the in-limit file ever reaches the executor
     expect(calls.map((c) => c.file)).toEqual([small]);
     const statuses = onStatusChange.mock.calls.at(-1)![0];
     expect(statuses[0]).toEqual({
@@ -1935,7 +1873,6 @@ describe('Upload — maxSize validation', () => {
     expect(statuses[1]!.file).toBe(small);
     expect(statuses[1]!.status).toBe('uploading');
 
-    // the rejected row: error state + message, no retry, remove only
     const rows = document.querySelectorAll('li[data-status]');
     expect(rows[0]).toHaveAttribute('data-status', 'error');
     expect(
@@ -1949,7 +1886,6 @@ describe('Upload — maxSize validation', () => {
     expect(
       within(rows[0] as HTMLElement).getByRole('button', { name: 'Remove file' })
     ).toBeInTheDocument();
-    // the icon names the rejection, not a generic upload failure
     expect(
       within(rows[0] as HTMLElement).getByRole('img', {
         name: '2.00 KB exceeds the 1.00 KB limit',
@@ -1999,8 +1935,6 @@ describe('Upload — maxSize validation', () => {
       dataTransfer: { files: [big] },
     });
     expect(onChange).toHaveBeenCalledWith([big]);
-    // the controlled consumer commits the emitted list — the rejected
-    // file renders as an error row
     rerender(<UploadCore value={[big]} onChange={onChange} {...props} />);
     expect(document.querySelector('li[data-status]')).toHaveAttribute(
       'data-status',
@@ -2028,9 +1962,6 @@ describe('Upload — maxSize validation', () => {
       dataTransfer: { files: [skip, big, first, second] },
     });
     await flushGates();
-    // gate first (skip dropped), then the size mark (big stays, as an
-    // error row), then the cap — rejected rows occupy list slots, so
-    // the second in-limit file falls off the end silently
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith([big, first]);
   });
@@ -2061,7 +1992,6 @@ describe('Upload — maxSize validation', () => {
     act(() => ref.current!.upload(big));
     await flushUploads();
     expect(calls).toHaveLength(0);
-    // no retry affordance either — the file itself violates the cap
     expect(
       screen.queryByRole('button', { name: 'Retry upload' })
     ).not.toBeInTheDocument();
@@ -2080,8 +2010,6 @@ describe('Upload — maxSize validation', () => {
       />
     );
     await flushUploads();
-    // the cap gates intake (picks/drops/pastes) only — a File the
-    // consumer commits through value is their call and uploads
     expect(calls.map((c) => c.file)).toEqual([big]);
   });
 
@@ -2132,8 +2060,6 @@ describe('Upload — maxSize validation', () => {
       'error'
     );
 
-    // remove the rejected file, raise the cap, re-pick the same File:
-    // the fresh intake verdict wins — no stale rejection sticks
     await userEvent.click(screen.getByRole('button', { name: 'Remove file' }));
     rerender(
       <Upload request={request} maxSize={4096} multiple showUploadList />
@@ -2153,8 +2079,6 @@ describe('Upload — maxSize validation', () => {
         listType="picture-card"
       />
     );
-    // non-image payload: the card takes the type-icon fallback (the
-    // object-URL path is covered by the picture-card suite)
     const big = new File(['x'.repeat(2048)], 'big.txt', {
       type: 'text/plain',
     });
@@ -2184,7 +2108,6 @@ describe('Upload — maxSize validation', () => {
     await flushUploads();
     calls[0]!.resolve();
     await flushUploads();
-    // one rejected row (icon + message + remove), one success row
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

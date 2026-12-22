@@ -16,27 +16,15 @@ import TokensTable from '../TokensTable';
 
 import { intro, section } from '../styles';
 
-export const noop = () => {
-  /* demo placeholder */
-};
+export const noop = () => undefined;
 
-// ─── Demo page template ─────────────────────────────────────────
-//
-// Every component page has the same skeleton — an <h1>, a one-paragraph
-// intro, then a run of <h2> sections — so demos compose it from these parts
-// instead of repeating the markup. Each part renders exactly the h1 /
-// p.intro / div.section > h2 it replaces.
 
 type DemoPageProps = {
-  /** Component name; the page `<h1>`. */
   title: string;
-  /** Intro paragraph under the title: plain text, or a fragment when it needs inline `<code>`. */
   description: ReactNode;
-  /** The sections that follow the intro. */
   children: ReactNode;
 };
 
-/** Page chrome of one component demo: `<h1>`, intro paragraph, then the sections. */
 export function DemoPage({ title, description, children }: DemoPageProps) {
   return (
     <>
@@ -48,12 +36,10 @@ export function DemoPage({ title, description, children }: DemoPageProps) {
 }
 
 type DemoSectionProps = {
-  /** Section heading. The two boilerplate headings have their own wrappers below. */
   title: string;
   children: ReactNode;
 };
 
-/** One section block: `div.section > h2 + content`. */
 export function DemoSection({ title, children }: DemoSectionProps) {
   return (
     <div className={section}>
@@ -63,7 +49,6 @@ export function DemoSection({ title, children }: DemoSectionProps) {
   );
 }
 
-/** The standard single-table Props section. */
 export function PropsSection({ of }: { of: string }) {
   return (
     <DemoSection title='Props'>
@@ -72,7 +57,6 @@ export function PropsSection({ of }: { of: string }) {
   );
 }
 
-/** The standard Accessibility section: the note box under an `Accessibility` heading. */
 export function AccessibilitySection({ children }: { children: ReactNode }) {
   return (
     <DemoSection title='Accessibility'>
@@ -91,37 +75,25 @@ export function CssVarsSection({ component }: { component: string }) {
   );
 }
 
-// ─── Shared style objects ───────────────────────────────────────
-//
-// Inline `style={{ … }}` literals that recur across demos. They stay plain
-// objects (not Linaria classes) so a demo renders the same `style` attribute
-// as it did before the literal was hoisted.
 
-/** Small secondary text — the base of the note styles below. */
 export const hintStyle: CSSProperties = {
   fontSize: 'var(--haze-text-sm)',
   color: 'var(--haze-color-text-secondary)',
 };
 
-/** The standard note paragraph under a demo: hint text with breathing room below. */
 export const noteStyle: CSSProperties = { ...hintStyle, margin: '0 0 var(--haze-space-3)' };
 
-/** A note paragraph inside a container that supplies its own spacing (cards, tours). */
 export const flushNoteStyle: CSSProperties = { ...hintStyle, margin: 0 };
 
-/** A note paragraph that sits below the control it describes. */
 export const offsetNoteStyle: CSSProperties = { ...hintStyle, marginTop: 'var(--haze-space-2)' };
 
-/** Tiny muted label under an icon or glyph. */
 export const captionStyle: CSSProperties = {
   fontSize: 'var(--haze-text-xs)',
   color: 'var(--haze-color-text-muted)',
 };
 
-/** Drops the default paragraph margins inside tight layouts. */
 export const flushStyle: CSSProperties = { margin: 0 };
 
-// Width caps: keep a single control from stretching across the whole demo column.
 export const maxWidth320: CSSProperties = { maxWidth: 320 };
 export const maxWidth360: CSSProperties = { maxWidth: 360 };
 export const maxWidth400: CSSProperties = { maxWidth: 400 };
@@ -129,7 +101,6 @@ export const maxWidth420: CSSProperties = { maxWidth: 420 };
 export const maxWidth480: CSSProperties = { maxWidth: 480 };
 export const maxWidth640: CSSProperties = { maxWidth: 640 };
 
-/** A vertical stack of meters or progress bars at the default demo width. */
 export const meterGroupStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -137,7 +108,14 @@ export const meterGroupStyle: CSSProperties = {
   maxWidth: 400,
 };
 
-// ─── Shared SVG helpers ─────────────────────────────────────────
+export function DemoIcon() {
+  return (
+    <svg viewBox='0 0 16 16' fill='none' aria-hidden='true'>
+      <rect x='2' y='2' width='12' height='12' rx='3' stroke='currentColor' strokeWidth='1.5' />
+    </svg>
+  );
+}
+
 export function StrokeSvg() {
   return (
     <svg viewBox='0 0 24 24'>

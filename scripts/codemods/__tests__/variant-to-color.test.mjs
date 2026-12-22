@@ -30,7 +30,6 @@ function run(source, options = {}) {
 test('fixture: transform output matches expected-output.tsx exactly', () => {
   const { out, reports } = run(input);
   assert.equal(out, expected);
-  // two advisory reports: opaque Meter thresholds + Tag variant/color conflict
   assert.equal(reports.length, 2);
   assert.match(reports[0], /Meter thresholds is not an inline literal/);
   assert.match(reports[1], /Tag: both variant and color are set/);

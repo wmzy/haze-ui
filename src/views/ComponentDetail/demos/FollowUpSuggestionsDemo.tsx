@@ -47,7 +47,6 @@ function FollowUpSuggestionsPlayground() {
   );
 }
 
-// ─── FollowUpSuggestions ───────────────────────────────────────
 export default function FollowUpSuggestionsDemo() {
   return (
     <DemoPage

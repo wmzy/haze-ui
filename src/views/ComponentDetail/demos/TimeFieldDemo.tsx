@@ -1,16 +1,10 @@
-import { useState } from 'react';
 import { useControl } from 'react-use-control';
 
-import {
-  Button,
-  Form,
-  FormItem,
-  TimeField,
-  TimeFieldCore,
-  useForm,
-} from '@/lib';
+import { TimeField, TimeFieldCore } from '@/lib';
 
 import { fieldRow } from '../styles';
+
+import FieldFormDemo from './FieldFormDemo';
 
 import {
   AccessibilitySection,
@@ -21,7 +15,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── TimeField ─────────────────────────────────────────────────
 export default function TimeFieldDemo() {
   const [, , valueCtrl] = useControl(undefined, '');
   const [value] = useControl(valueCtrl);
@@ -84,7 +77,7 @@ export default function TimeFieldDemo() {
           <code>input</code> channel binds it declaratively — same wiring
           as InputCore.
         </p>
-        <TimeFieldForm />
+        <FieldFormDemo name='start' label='Starts at' input={TimeFieldCore} />
       </DemoSection>
 
       <DemoSection title='Disabled'>
@@ -120,36 +113,5 @@ export default function TimeFieldDemo() {
 
       <CssVarsSection component='time-field' />
     </DemoPage>
-  );
-}
-
-function TimeFieldForm() {
-  const form = useForm({ initialValues: { start: '' } });
-  const [submitted, setSubmitted] = useState<string | null>(null);
-
-  return (
-    <Form form={form} onValidSubmit={(values) => setSubmitted(values.start)}>
-      <div className={fieldRow}>
-        <FormItem
-          form={form}
-          name='start'
-          label='Starts at'
-          input={TimeFieldCore}
-          mode='onBlur'
-        />
-      </div>
-      <div className={fieldRow}>
-        {/* haze Button renders type="button" — drive the form's submit
-            flow explicitly, as the CRUD recipe does. */}
-        <Button onClick={(e) => e.currentTarget.form?.requestSubmit()}>
-          Submit
-        </Button>
-        {submitted !== null && (
-          <span style={hintStyle}>
-            Submitted: {submitted || '(empty)'}
-          </span>
-        )}
-      </div>
-    </Form>
   );
 }

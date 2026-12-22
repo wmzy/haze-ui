@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ToolCallCard ─────────────────────────────────────────────
 export default function ToolCallCardDemo() {
   return (
     <DemoPage

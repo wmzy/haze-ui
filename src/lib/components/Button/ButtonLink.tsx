@@ -35,23 +35,16 @@ type ButtonLinkProps = {
   variant?: 'solid' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   square?: boolean;
-  /** Busy state — same visual contract as Button's `loading`. */
   loading?: boolean | { icon?: ReactNode; text?: ReactNode };
-  /** The rendered anchor (React 19 ref-as-prop — no forwardRef wrapper). */
   ref?: Ref<HTMLAnchorElement>;
 } & ComponentPropsWithoutRef<'a'>;
 
 // eslint-disable-next-line @typescript-eslint/no-deprecated -- 声明点本身必须引用自己的类型
 export default function ButtonLink({ size: sizeProp, ref, ...props }: ButtonLinkProps) {
-  // During render on purpose: "first use" is the first render, on the
-  // server as on the client — the dedup Set keeps it to one line either way.
   warnDeprecated(
     'ButtonLink.alias',
     "ButtonLink is deprecated — use <Button as='a'> instead; the alias is removed in the next major."
   );
-  // ButtonLink keeps its own ConfigProvider section: before the `as`
-  // delegation it read 'ButtonLink', and existing consumers keep that
-  // tier — explicit prop > ButtonLink config > Button's resolution.
   const config = useConfigDefaults('ButtonLink');
   const size = sizeProp ?? config.size;
   return <Button as='a' ref={ref} size={size} {...props} />;

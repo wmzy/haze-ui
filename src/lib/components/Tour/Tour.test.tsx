@@ -8,10 +8,6 @@ import { stubScrollIntoView } from '../../utils/testing/stub-scroll-into-view';
 
 import Tour from './Tour';
 
-// jsdom does not implement scrollIntoView (Carousel precedent); the stub
-// is kept in a variable so call assertions never dereference the method.
-// clearMocks (vitest default) resets it between tests; the prototype is
-// restored after the file's last test.
 const { fn: scrollIntoView, restore: restoreScrollIntoView } =
   stubScrollIntoView();
 afterAll(restoreScrollIntoView);
@@ -26,7 +22,6 @@ const steps: TourProps['steps'] = [
   },
 ];
 
-/** Page harness: three targets plus the tour under test. */
 function renderTour(props?: Partial<TourProps>) {
   return render(
     <>
@@ -55,7 +50,6 @@ describe('Tour', () => {
     expect(screen.getByRole('dialog', { name: 'First stop' })).toBeInTheDocument();
     expect(screen.getByText('Step one content')).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
-    // Title-less steps fall back to the counter as the accessible name.
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(screen.getByRole('dialog', { name: 'Step 2 of 3' })).toBeInTheDocument();
   });
@@ -112,7 +106,6 @@ describe('Tour', () => {
     expect(screen.getByText('Step two content')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
     expect(screen.getByText('Step one content')).toBeInTheDocument();
-    // ArrowLeft before the first step and ArrowRight past the last are no-ops.
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
     expect(screen.getByText('Step one content')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'ArrowRight' });
@@ -136,7 +129,6 @@ describe('Tour', () => {
     const input = screen.getByRole('textbox', { name: 'editable' });
     input.focus();
     fireEvent.keyDown(input, { key: 'ArrowRight' });
-    // No navigation happened: still step 1 of 1.
     expect(screen.getByText('Step 1 of 1')).toBeInTheDocument();
   });
 
@@ -197,7 +189,6 @@ describe('Tour', () => {
       />
     );
     const card = screen.getByRole('dialog', { name: 'Orphan' });
-    // No JS placement, no spotlight hole — a full mask instead.
     expect(card.style.top).toBe('');
     expect(card.style.left).toBe('');
     expect(document.querySelector('[data-haze-tour-spotlight]')).toBeNull();
@@ -220,7 +211,6 @@ describe('Tour', () => {
     const card = screen.getByRole('dialog', { name: 'First stop' });
     expect(card).toHaveAttribute('aria-modal', 'false');
     expect(card).toHaveAttribute('tabindex', '-1');
-    // jsdom layout is zero-sized, so the full mask renders (aria-hidden).
     expect(document.querySelector('[data-haze-tour-spotlight]')).toBeNull();
     expect(document.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
   });
@@ -246,11 +236,6 @@ describe('Tour', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Geometry: spotlight rect + card placement from the target rect, and the
-// resize/scroll re-placement. jsdom has no layout (all rects zero), so
-// Element.prototype.getBoundingClientRect is mocked per the Popover tests.
-// ---------------------------------------------------------------------------
 
 type MockRect = {
   top: number;
@@ -261,13 +246,10 @@ type MockRect = {
   height: number;
 };
 
-// Plain object (cast at the mock's return): spreading a DOMRect-typed
-// value would drop its class prototype.
 const zeroRect = () =>
   ({ top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) });
 
 describe('Tour geometry', () => {
-  // jsdom viewport: 1024 x 768. Target 80x40 at (200,100); card 320x200.
   let targetRect: MockRect = {
     top: 100,
     left: 200,
@@ -285,7 +267,6 @@ describe('Tour geometry', () => {
     height: 200,
   };
 
-  /** Point card/target elements at controlled rects; jsdom layout is zero. */
   function mockRects() {
     return vi
       .spyOn(Element.prototype, 'getBoundingClientRect')
@@ -308,15 +289,12 @@ describe('Tour geometry', () => {
         '[data-haze-tour-spotlight]'
       )!;
       expect(spotEl).not.toBeNull();
-      // target rect padded by SPOTLIGHT_PAD (8)
       expect(spotEl.style.top).toBe('92px');
       expect(spotEl.style.left).toBe('192px');
       expect(spotEl.style.width).toBe('96px');
       expect(spotEl.style.height).toBe('56px');
 
       const card = screen.getByRole('dialog');
-      // default 'bottom' placement: below the target, start-aligned,
-      // CARD_GAP (16) clear of it
       expect(card.style.top).toBe('156px');
       expect(card.style.left).toBe('200px');
     } finally {

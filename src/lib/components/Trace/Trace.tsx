@@ -25,33 +25,20 @@ import {
   timelineList,
 } from '../../utils/timeline-skin';
 
-/**
- * Line-by-line reasoning trace for agentic UIs (the shadcn Trace shape):
- * `<Trace>` lays out `<TraceItem>` steps, each carrying a status marker,
- * a title, an optional custom icon and an optional disclosure revealing
- * `details` below the line. Status transitions are mirrored to screen
- * readers through a per-item sr-only live region.
- */
 
 type TraceStatus = AgenticStatus;
 
 type TraceProps = {
-  /** `TraceItem` steps composing the trace, one per line. */
   children: ReactNode;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
 type TraceItemProps = {
-  /** The step's headline — the line's visible text. */
   title: ReactNode;
   status?: TraceStatus;
-  /** Replaces the status glyph inside the marker (the marker keeps its status ring). */
   icon?: ComponentType;
-  /** Payload revealed by the line's disclosure toggle; omit for a plain line. */
   details?: ReactNode;
-  /** Controlled/uncontrolled expanded state of the details panel (default `false`). */
   open?: ControlOrValue<boolean>;
-  /** Fires on every expand/collapse transition, whatever drove it. */
   onOpenChange?: (open: boolean) => void;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'title'>;
@@ -73,22 +60,12 @@ const item = css`
   }
 `;
 
-/* Plain lines lay the marker and title out in a flex row; expandable
-   ones stack the shared header button above the panel (itemStacked in
-   utils/timeline-skin). The two display arms are applied exclusively —
-   a shared `block` arm could never win the same-specificity tie
-   against this file's flex row by stylesheet order alone. */
 const itemRow = css`
   display: flex;
   align-items: flex-start;
   gap: var(--haze-space-3);
 `;
 
-/* The status ring rides the shared statusDot geometry and arm set, and
-   the title the shared label skin (utils/timeline-skin — the former
-   local titleStyle was declaration-identical); only the Trace-specific
-   row chrome above and the sr-only announcement wiring below are
-   local. */
 const markerMap: Record<TraceStatus, string> = {
   pending: statusDotPending,
   running: statusDotRunning,
@@ -106,41 +83,20 @@ export function TraceItem({
   className,
   ...rest
 }: TraceItemProps) {
-  // Screen-reader status words come from the toolCallCard locale section
-  // — the same localized copy ToolCallCard's status label ships, so a
-  // localized app announces localized words. Trace itself carries no
-  // section of its own: consumers word step titles (e.g. "Searching…")
-  // for visible status copy, the shadcn Trace guidance.
   const strings = useStrings('toolCallCard');
-  // A line carrying no details renders as a plain row; one carrying
-  // details stacks the shared disclosure header above the panel
-  // (itemStacked in utils/timeline-skin). The dead-button guard itself
-  // lives in the shared TimelineDisclosure.
   const expandable = details != null;
 
-  // Screen-reader mirror of the status (StreamingText/ChatMessage
-  // pattern): a transition rewrites the hidden role='status' region
-  // exactly once — content present at mount is not a live-region
-  // change, and re-renders that keep the status never touch the region,
-  // so a settled trace stays silent instead of re-announcing per render.
   const [announced, setAnnounced] = useState('');
   const prevStatus = usePrevious(status);
   const titleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // usePrevious yields undefined on the first render: content present
-    // at mount is not a live-region change (see the comment above).
     if (prevStatus === undefined || prevStatus === status) return;
-    // Prefix the announcement with the line's text so concurrent steps
-    // stay distinguishable ("read_file: Done", not a bare "Done").
     const titleText = titleRef.current?.textContent.trim();
     const word = agenticStatusLabel(status, strings);
     setAnnounced(titleText ? `${titleText}: ${word}` : word);
   }, [status, prevStatus, strings]);
 
-  /* Decorative marker: the glyph/icon duplicates what the live region
-     announces on change; data-status on the line carries the state for
-     consumer styling. */
   const indicator = (
     <span
       data-slot='indicator'
@@ -164,9 +120,6 @@ export function TraceItem({
       x-class={[item, expandable ? itemStacked : itemRow, className]}
       {...rest}
     >
-      {/* The live region sits outside the disclosure button on purpose:
-          its mutations must not leak into the button's accessible name,
-          and it has to stay reachable while the panel collapses. */}
       <span data-slot='live-region' role='status' x-class={[srOnly]}>
         {announced}
       </span>

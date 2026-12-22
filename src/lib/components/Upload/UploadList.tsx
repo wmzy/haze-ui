@@ -17,42 +17,18 @@ import { outlineFocusVisible } from '../../utils/focus-ring';
 import { truncate } from '../../utils/truncate';
 
 type UploadListProps = {
-  /** Tracked rows, in value order. */
   entries: UploadEntry[];
-  /** Rendering style of the built-in list: `text` rows (default), a
-   * `picture` text row with a 32px inline thumbnail, or a
-   * `picture-card` grid of square thumbnail cards. */
   listType?: 'text' | 'picture' | 'picture-card';
-  /** Overrides the remove-button label (text rows and picture-card
-   * corners alike); defaults to the locale string. */
   removeLabel?: string;
-  /** Replaces the default row/cell rendering entirely. */
   itemRender?: UploadListItemRender;
-  /** Click handler for `picture` / `picture-card` thumbnails. */
   onPreview?: (file: UploadValueItem) => void;
   onRemove: (file: UploadValueItem) => void;
   onRetry: (file: UploadValueItem) => void;
   onCancel: (file: UploadValueItem) => void;
-  /**
-   * Semantic slot classes handed down from `<Upload>`/`<UploadCore>` —
-   * the `list`/`item`/`progress` slots of {@link UploadClassNames}
-   * this component owns.
-   */
   classNames?: Pick<UploadClassNames, 'list' | 'item' | 'progress'>;
-  /**
-   * Forwarded to the list root `<ul>` (`data-slot='list'`) — the
-   * Upload family's DOM-ref surface (the `Upload`/`UploadCore` `ref`
-   * is the imperative `UploadHandle`, a command object, and the family
-   * renders no single root element).
-   */
   ref?: Ref<HTMLUListElement>;
 };
 
-/** Inline glyph geometry shared by the default rows and the
- * picture-card cells — `currentColor` strokes over viewBox 0 0 24 24.
- * Inner nodes only where the two call sites size the `<svg>`
- * differently; `retryGlyph` is the whole svg because both sites draw
- * it at 16px. Geometry is pinned by the e2e visual baselines. */
 const errorGlyph = (
   <>
     <circle cx="12" cy="12" r="10" />
@@ -157,13 +133,11 @@ const actionButton = css`
     color: var(--haze-color-text);
   }
 
-  /* the outline itself composes shared outlineFocusVisible */
   &:focus-visible {
     outline-offset: 1px;
   }
 `;
 
-// ─── picture-card ───────────────────────────────────────────────
 
 const cardGrid = css`
   display: grid;
@@ -199,8 +173,6 @@ const cardRemove = css`
     color: var(--haze-color-danger);
   }
 
-  /* keyboard users never hover: reveal on focus itself; the outline
-     itself composes shared outlineFocusVisible */
   &:focus-visible {
     opacity: 1;
     outline-offset: 1px;
@@ -222,7 +194,6 @@ const cardBase = css`
     border-color: var(--haze-color-danger);
   }
 
-  /* the corner remove button floats in on card hover / focus-within */
   &:hover [data-card-remove],
   &:focus-within [data-card-remove] {
     opacity: 1;
@@ -295,7 +266,6 @@ const cardErrorOverlay = css`
   text-align: center;
 `;
 
-// ─── picture (inline thumbnail rows) ────────────────────────────
 
 const picThumb = css`
   display: flex;
@@ -320,7 +290,6 @@ const picThumbImg = css`
   object-fit: cover;
 `;
 
-// ─── thumbnail preview hit area (picture + picture-card) ────────
 
 const previewHit = css`
   display: flex;
@@ -334,7 +303,6 @@ const previewHit = css`
   background: transparent;
   cursor: zoom-in;
 
-  /* the outline itself composes shared outlineFocusVisible */
   &:focus-visible {
     outline-offset: 1px;
   }
@@ -353,10 +321,6 @@ function actionsFor(
   };
 }
 
-/** Resolves the thumbnail source for one value item: the remote `url`
- * for `UploadFile` echoes, an object URL for image `File`s (created
- * once, revoked when the item swaps or the row unmounts), `null` for
- * everything else (the type-icon fallback). */
 function useThumbSource(file: UploadValueItem): string | null {
   const isLocalImage = file instanceof File && file.type.startsWith('image/');
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -370,14 +334,6 @@ function useThumbSource(file: UploadValueItem): string | null {
   return objectUrl;
 }
 
-/** The default row: an optional leading thumbnail (the `picture` list
- * type), status icon + name + state text + per-state actions, with
- * the progress bar underneath while uploading/errored. Echo entries
- * (`UploadFile`) sit at a terminal status: they remove but never
- * retry — there is no local `File` to send again. Intake-rejected
- * entries (over `maxSize`) carry their rejection message instead of
- * the retry + danger-progress affordances: the file never uploads, so
- * remove is their only action. */
 function DefaultRow({
   entry,
   actions,
@@ -389,7 +345,6 @@ function DefaultRow({
   actions: UploadListItemActions;
   removeLabel?: string;
   thumb?: ReactNode;
-  /** The `classNames.progress` slot handed down from UploadList. */
   progressClassName?: string;
 }) {
   const strings = useStrings('upload');
@@ -422,8 +377,6 @@ function DefaultRow({
           </span>
         )}
         {status === 'error' && error != null && (
-          // Intake rejection (over maxSize): the message replaces the
-          // upload state — nothing was ever transferred.
           <span data-slot='status' x-class={[errorText]}>
             {error}
           </span>
@@ -483,10 +436,6 @@ function DefaultRow({
   );
 }
 
-/** The 32px inline thumbnail heading a `picture` row: an image when a
- * source resolves (echo `url` or an object URL), a type icon
- * otherwise; the whole box turns into the preview hit area when
- * `onPreview` is wired. */
 function PictureThumb({
   file,
   onPreview,
@@ -526,12 +475,6 @@ function PictureThumb({
   );
 }
 
-/** One picture-card cell: an image thumbnail (an object URL for image
- * files, the `url` for echo entries), a type-icon fallback for
- * everything else; the upload mask with live percent, the danger error
- * overlay with retry (local files only — echoes carry no `File` to
- * resend), and the corner remove button layered on top. The media
- * area doubles as the preview hit area when `onPreview` is wired. */
 function PictureCard({
   entry,
   actions,
@@ -543,7 +486,6 @@ function PictureCard({
   actions: UploadListItemActions;
   removeLabel?: string;
   onPreview?: (file: UploadValueItem) => void;
-  /** The `classNames.progress` slot handed down from UploadList. */
   progressClassName?: string;
 }) {
   const strings = useStrings('upload');

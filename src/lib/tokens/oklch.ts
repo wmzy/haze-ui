@@ -1,11 +1,3 @@
-/**
- * Pure OKLCH / OKLab color math. Zero dependencies.
- *
- * Conversion matrices and transfer functions follow Björn Ottosson's OKLab
- * reference implementation (https://bottosson.github.io/posts/oklab/):
- * sRGB gamma encode/decode, the linear-RGB→LMS matrix, the cube/cbrt
- * non-linearity, and the LMS'→OKLab matrix (plus its inverse).
- */
 
 export type Oklch = {l: number; c: number; h: number; alpha?: number};
 
@@ -14,7 +6,6 @@ type Lab = {L: number; a: number; b: number};
 
 const SRGB_LINEAR_CUTOFF = 0.04045;
 const LINEAR_SRGB_CUTOFF = 0.0031308;
-/** Tolerance used when testing whether a linear-RGB triple is inside the sRGB gamut. */
 const GAMUT_EPSILON = 1e-5;
 
 function srgbToLinear(channel: number): number {
@@ -68,15 +59,10 @@ function inGamut(rgb: LinearRgb): boolean {
   );
 }
 
-/** Convert to linear sRGB, gamut-clamped via chroma reduction. */
 function clampToGamut(color: Oklch): LinearRgb {
   return oklabToLinearRgb(lchToLab(clampChroma(color)));
 }
 
-/**
- * Reduce chroma until the color fits the sRGB gamut, preserving lightness and
- * hue exactly (unlike an 8-bit hex round-trip, which quantizes all channels).
- */
 export function clampChroma(color: Oklch): Oklch {
   const l = Math.min(1, Math.max(0, color.l));
   const hue = (color.h * Math.PI) / 180;
@@ -98,7 +84,6 @@ function channelToHex(channel: number): string {
   return value.toString(16).padStart(2, '0');
 }
 
-/** Parse `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` into OKLCH. */
 export function parseHex(hex: string): Oklch {
   const match = /^#([0-9a-f]{3,8})$/i.exec(hex.trim());
   const digits = match?.[1];
@@ -118,11 +103,6 @@ export function parseHex(hex: string): Oklch {
   return alpha === undefined ? lch : {...lch, alpha};
 }
 
-/**
- * Parse an `oklch(l c h)` or `oklch(l c h / a)` string. Lightness/chroma may
- * be given as percentages (`62.8%`), hue as degrees (`30deg`); the `none`
- * keyword is accepted for any channel.
- */
 export function parseOklch(input: string): Oklch {
   const match = /^oklch\(\s*(none|[+-]?[\d.]+%?)\s+(none|[+-]?[\d.]+%?)\s+(none|[+-]?[\d.]+(?:deg)?)\s*(?:\/\s*(none|[+-]?[\d.]+%?)\s*)?\)$/i.exec(input.trim());
   if (!match) {
@@ -139,20 +119,17 @@ export function parseOklch(input: string): Oklch {
   return alphaMatch === undefined ? {l, c, h} : {l, c, h, alpha: Math.min(1, Math.max(0, toNumber(alphaMatch)))};
 }
 
-/** Convert OKLCH to an sRGB hex string, gamut-clamped via chroma reduction. */
 export function oklchToHex(color: Oklch): string {
   const rgb = clampToGamut(color);
   const hex = `#${channelToHex(linearToSrgb(rgb.r))}${channelToHex(linearToSrgb(rgb.g))}${channelToHex(linearToSrgb(rgb.b))}`;
   return color.alpha === undefined ? hex : hex + channelToHex(color.alpha);
 }
 
-/** Format as a CSS `oklch()` string: l/c to 3 decimals, h to 1 decimal. */
 export function formatOklch(color: Oklch): string {
   const channels = `${color.l.toFixed(3)} ${color.c.toFixed(3)} ${color.h.toFixed(1)}`;
   return color.alpha === undefined ? `oklch(${channels})` : `oklch(${channels} / ${color.alpha.toFixed(3)})`;
 }
 
-/** WCAG 2.x contrast ratio via sRGB relative luminance. */
 export function wcagContrast(a: Oklch, b: Oklch): number {
   const luminance = (color: Oklch): number => {
     const {r, g, b: blue} = oklabToLinearRgb(lchToLab(color));
@@ -165,7 +142,6 @@ export function wcagContrast(a: Oklch, b: Oklch): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Perceptual distance: Euclidean distance in OKLab space. */
 export function deltaE(a: Oklch, b: Oklch): number {
   const labA = lchToLab(a);
   const labB = lchToLab(b);

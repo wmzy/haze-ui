@@ -17,17 +17,6 @@ function readJsonBody(req: Connect.IncomingMessage): Promise<string> {
   });
 }
 
-/**
- * A tiny in-process POST /api/chat endpoint so this recipe runs with a
- * single `pnpm dev` — no separate server to start. In a real app the same
- * handler body lives on your backend (Node route, Next.js route handler,
- * ...); the client side (`useChat` defaults to POST /api/chat) does not
- * change.
- *
- * The OpenAI credentials are read per request, never at build time:
- * `pnpm build` succeeds without any key, and a missing key only surfaces
- * as a runtime error on the first message.
- */
 function chatApiPlugin(env: Record<string, string>): Plugin {
   const handler: Connect.NextHandleFunction = async (req, res) => {
     try {
@@ -36,7 +25,6 @@ function chatApiPlugin(env: Record<string, string>): Plugin {
       };
       const apiKey = env.OPENAI_API_KEY ?? process.env.OPENAI_API_KEY;
       if (!apiKey) {
-        // plain text body: useChat surfaces it verbatim as error.message
         res.statusCode = 500;
         res.setHeader('content-type', 'text/plain');
         res.end(
@@ -73,7 +61,6 @@ function chatApiPlugin(env: Record<string, string>): Plugin {
       server.middlewares.use('/api/chat', handler);
     },
     configurePreviewServer(server) {
-      // also serves the endpoint for `vite preview` (production bundle)
       server.middlewares.use('/api/chat', handler);
     },
   };
@@ -83,9 +70,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), chatApiPlugin(env)],
-    // `haze-ui` is a live symlink (link:../..) into the repository root, so
-    // its own peer deps would otherwise resolve to the root's react copy.
-    // Dedupe pins every resolution to this app's react/react-dom instance.
     resolve: { dedupe: ['react', 'react-dom'] },
   };
 });

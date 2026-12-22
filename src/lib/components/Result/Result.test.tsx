@@ -1,6 +1,4 @@
 import { render, screen } from '@testing-library/react';
-// vitest's expect — jest-axe's @types pollution narrows the global one
-// (no message-argument overload); explicit import restores it.
 import { expect } from 'vitest';
 
 import Result from './Result';

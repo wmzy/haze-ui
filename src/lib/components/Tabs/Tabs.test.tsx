@@ -182,7 +182,6 @@ describe('Tabs classNames slots', () => {
     );
     expect(container.firstChild).toHaveClass('t-root');
     expect(screen.getByRole('tablist')).toHaveClass('t-list');
-    // one record themes every tab / every panel, not just the active one
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab).toHaveClass('t-tab');
     }
@@ -206,9 +205,6 @@ describe('Tabs classNames slots', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Document tabs: closable / icon / status on <Tab>
-// ---------------------------------------------------------------------------
 
 type DocTab = {
   value: string;
@@ -263,9 +259,6 @@ describe('Tab document affordances', () => {
     render(<DocTabsFixture tabs={docTabs} />);
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
     const close = screen.getByRole('button', { name: 'Close' });
-    // The × lives inside its tab (a div[role="tab"], since a button
-    // cannot nest in the tab <button>), so the tablist owns nothing
-    // but tabs — axe's aria-required-children contract.
     const tab = screen.getByRole('tab', { name: 'Tab 2' });
     expect(tab).toContainElement(close);
     const strip = screen.getByRole('tablist');
@@ -281,7 +274,6 @@ describe('Tab document affordances', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledWith('two');
-    // purely notifying: the selection never follows a close click
     expect(screen.getByRole('tab', { name: 'Tab 2' })).toHaveAttribute(
       'aria-selected',
       'false'
@@ -364,7 +356,6 @@ describe('Tab document affordances', () => {
     await user.keyboard('{Delete}');
     expect(onClose).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledWith('two');
-    // notifying only: selection untouched
     expect(screen.getByRole('tab', { name: 'Tab 2' })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -401,16 +392,8 @@ describe('Tab document affordances', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// TabList overflow: ⋯ menu when the strip runs out of room
-// ---------------------------------------------------------------------------
 
 describe('TabList overflow menu', () => {
-  // jsdom 30 has neither layout nor a ResizeObserver: the width
-  // getters are prototype-spied (scrollWidth/clientWidth fabricate the
-  // overflow) and the observer records instances with a manual
-  // `report` so tests can drive a resize — the DataTable/VirtualList
-  // mock pattern.
   type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
   const observers: MockResizeObserver[] = [];
@@ -512,20 +495,15 @@ describe('TabList overflow menu', () => {
       'false'
     );
 
-    // A tab scrolled out of view stays selectable through the menu.
     await user.click(screen.getByRole('menuitemradio', { name: 'Tab 2' }));
     expect(screen.getByRole('tab', { name: /Tab 2/ })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     expect(screen.getByText('Panel Tab 2')).toBeVisible();
-    // jsdom applies no stylesheets, so the closed panel is asserted by
-    // the hidden class handover (the floating.test idiom) — the exit
-    // animation settles through two animation frames.
     const menu = screen.getByRole('menu');
     await waitFor(() => expect(menu).toHaveClass(floatingHidden));
 
-    // Reopening reflects the new active tab on its radio.
     await user.click(screen.getByRole('button', { name: 'More tabs' }));
     expect(
       screen.getByRole('menuitemradio', { name: 'Tab 2' })
@@ -549,11 +527,6 @@ describe('TabList overflow menu', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Variants: line / card / pill strip skins (data-variant is the DOM handle;
-// jsdom applies no stylesheets, so the skin swap is asserted by the class
-// handover on the strip and the tabs)
-// ---------------------------------------------------------------------------
 
 describe('Tabs variants', () => {
   it('defaults to the line variant on the strip and every tab', () => {
@@ -600,9 +573,6 @@ describe('Tabs variants', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// items: the data-driven rendering path (same TabList underneath)
-// ---------------------------------------------------------------------------
 
 const sampleItems: TabData[] = [
   { value: 'one', label: 'Item One', panel: 'Panel One' },
@@ -621,7 +591,6 @@ describe('Tabs items (data-driven)', () => {
       'true'
     );
     expect(screen.getByText('Panel One')).toBeVisible();
-    // every panel renders — the tabs' aria-controls targets never dangle
     expect(screen.getByText('Panel Two')).toBeInTheDocument();
   });
 
@@ -643,8 +612,6 @@ describe('Tabs items (data-driven)', () => {
     expect(disabled).toBeDisabled();
     await user.click(disabled);
     expect(disabled).toHaveAttribute('aria-selected', 'false');
-    // the roving arrows skip the disabled tab: from tab two the wrap
-    // lands back on tab one, never on three
     screen.getByRole('tab', { name: 'Item Two' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Item One' })).toHaveFocus();
@@ -683,7 +650,6 @@ describe('Tabs items (data-driven)', () => {
       );
       expect(error).toHaveBeenCalledTimes(1);
       expect(error.mock.calls[0]![0]).toContain('mutually exclusive');
-      // the items path renders, the compound child does not
       expect(screen.getAllByRole('tab')).toHaveLength(3);
       expect(screen.queryByRole('tab', { name: 'Compound' })).toBeNull();
     } finally {
@@ -708,9 +674,6 @@ describe('Tabs items (data-driven)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// destroyInactiveTabPane: unmount vs keep-alive
-// ---------------------------------------------------------------------------
 
 describe('Tabs destroyInactiveTabPane', () => {
   it('keeps inactive panels mounted (hidden) by default', () => {
@@ -733,10 +696,6 @@ describe('Tabs destroyInactiveTabPane', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// lazy: panels mount on first activation (then keep-alive or destroy
-// per destroyInactiveTabPane) — items and compound paths alike
-// ---------------------------------------------------------------------------
 
 describe('Tabs lazy panels', () => {
   it('mounts only the initially active panel', () => {
@@ -751,8 +710,6 @@ describe('Tabs lazy panels', () => {
     render(<TabsFixture lazy />);
     await user.click(screen.getByRole('tab', { name: 'Tab 2' }));
     expect(screen.getByText('Panel 2')).toBeInTheDocument();
-    // panel 1 stays mounted (hidden) after its activation — the lazy
-    // counterpart of the default keep-alive
     expect(screen.getByText('Panel 1')).toBeInTheDocument();
     expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
     await user.click(screen.getByRole('tab', { name: 'Tab 1' }));
@@ -773,12 +730,10 @@ describe('Tabs lazy panels', () => {
         </TabPanel>
       </Tabs>
     );
-    // never activated: the input does not exist yet
     expect(screen.queryByLabelText('second panel input')).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Tab 2' }));
     await user.type(screen.getByLabelText('second panel input'), 'kept');
     await user.click(screen.getByRole('tab', { name: 'Tab 1' }));
-    // activated once: the panel stays mounted (hidden) with its state
     expect(screen.getByLabelText('second panel input')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Tab 2' }));
     expect(screen.getByLabelText('second panel input')).toHaveValue('kept');
@@ -804,8 +759,6 @@ describe('Tabs lazy panels', () => {
     expect(screen.queryByText('Panel Two')).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Item Two' }));
     expect(screen.getByText('Panel Two')).toBeInTheDocument();
-    // panel one stays mounted after its activation; the disabled tab
-    // three was never activatable, so its panel never mounts
     expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
     expect(screen.queryByText('Panel Three')).toBeNull();
   });
@@ -820,9 +773,6 @@ describe('Tabs lazy panels', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// addable: the strip-tail + button
-// ---------------------------------------------------------------------------
 
 describe('Tabs addable', () => {
   it('renders the + button outside the tablist with the default name', () => {
@@ -936,18 +886,14 @@ describe('Tab as polymorphism', () => {
     );
     const tab1 = screen.getByRole('tab', { name: 'Tab 1' });
     const tab2 = screen.getByRole('tab', { name: 'Tab 2' });
-    // role="tab" wins over the link role — the tablist contract first
     expect(tab1.tagName).toBe('A');
     expect(tab1).toHaveAttribute('href', '/one');
     expect(tab1).toHaveAttribute('data-track', 'tab');
-    // the button-only default is gated — anchors don't carry it
     expect(tab1).not.toHaveAttribute('type');
-    // roving tabindex wiring follows the rendered element
     expect(tab1).toHaveAttribute('aria-selected', 'true');
     expect(tab1).toHaveAttribute('tabindex', '0');
     expect(tab2).toHaveAttribute('tabindex', '-1');
 
-    // selection wiring + consumer click both fire on the anchor shape
     await user.click(tab2);
     expect(tab2).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('tab', { name: 'Tab 1' }));
@@ -983,7 +929,6 @@ describe('Tab as polymorphism', () => {
     const tab2 = screen.getByRole('tab', { name: 'Tab 2' });
     expect(tab1.tagName).toBe('BUTTON');
     expect(tab1).toHaveAttribute('type', 'button');
-    // closable tabs keep the div[role="tab"] shape regardless of `as`
     expect(tab2.tagName).toBe('DIV');
   });
 });

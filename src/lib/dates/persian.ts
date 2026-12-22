@@ -1,19 +1,3 @@
-/**
- * Persian (Solar Hijri / Jalaali) adapter — the arithmetic calendar in
- * official use in Iran and Afghanistan. Twelve solar months (six 31-day,
- * five 30-day, Esfand 29 or 30) kept equinox-locked by the public-domain
- * Borkowski algorithm that jalaali-js / moment-jalaali popularized: a
- * breaks table that restarts the 33-year leap pattern at observed
- * corrections, tracking the astronomical calendar across 1178–1633 AP
- * (Gregorian 1799–2255). Node and browsers compute `persian` in full ICU
- * with the same arithmetic, so this implementation and Intl agree over
- * the whole supported range — persian.test.ts's Intl oracle grid is the
- * standing proof.
- *
- * Like the other algorithmic adapters (hebrew, ethiopic), all math runs
- * on integer Julian Day Numbers (whole days, no DST drift) and results
- * materialize as local-midnight Dates per the date-math.ts civil semantics.
- */
 import type { CivilDateParts, HazeDateAdapter } from './adapter';
 
 import {
@@ -23,24 +7,14 @@ import {
   UNIX_EPOCH_JDN,
 } from './adapter';
 
-/** Break years of the Borkowski table (verbatim from jalaali-js): at
- * each break the 33-year leap pattern restarts to re-sync with the
- * observed equinox. Bounds the algorithm's domain to years −61..3177 AP
- * (Gregorian 561–3799). */
 const BREAKS: readonly number[] = [
   -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060,
   2097, 2192, 2262, 2324, 2394, 2456, 3178,
 ];
 
-/** Truncating division/remainder — the exact semantics the jalaali
- * arithmetic was derived against. */
 const div = (a: number, b: number): number => Math.trunc(a / b);
 const mod = (a: number, b: number): number => a - Math.trunc(a / b) * b;
 
-/** Gregorian year paired with `march`, the Gregorian day of March on
- * which Nowruz of Persian year `jy` falls, plus the year's leap marker
- * (years elapsed since the last leap year; 0 means `jy` itself is
- * leap). Throws `RangeError` outside the breaks table's domain. */
 function jalCal(jy: number): { gy: number; march: number; leap: number } {
   const first = BREAKS[0] ?? -61;
   const last = BREAKS[BREAKS.length - 1] ?? 3178;
@@ -69,7 +43,6 @@ function jalCal(jy: number): { gy: number; march: number; leap: number } {
   return { gy, march, leap };
 }
 
-/** JDN of a Gregorian date (1-based month, proleptic). */
 function gregorianToJdn(gy: number, gm: number, gd: number): number {
   let d =
     div((gy + div(gm - 8, 6) + 100100) * 1461, 4) +
@@ -80,7 +53,6 @@ function gregorianToJdn(gy: number, gm: number, gd: number): number {
   return d;
 }
 
-/** Gregorian date (1-based month) of a JDN. */
 function jdnToGregorian(jdn: number): {
   year: number;
   month: number;
@@ -95,17 +67,11 @@ function jdnToGregorian(jdn: number): {
   return { year, month, day };
 }
 
-/** JDN of a Persian date. `month` is 1-based (the jalaali arithmetic's
- * own convention); the first six months contribute 31 days, the next
- * five 30, and Esfand's variable tail is anchored on the *next* year's
- * Nowruz — never on a stored leap flag. */
 function jalaliToJdn(jy: number, jm: number, jd: number): number {
   const { gy, march } = jalCal(jy);
   return gregorianToJdn(gy, 3, march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
 }
 
-/** Persian parts of a JDN; month returned 0-based per the adapter
- * contract. */
 function jdnToJalali(jdn: number): CivilDateParts {
   const gy = jdnToGregorian(jdn).year;
   let jy = gy - 621;
@@ -118,10 +84,6 @@ function jdnToJalali(jdn: number): CivilDateParts {
     }
     k -= 186;
   } else {
-    // Before this year's Nowruz: the date belongs to the previous
-    // Persian year, whose length gains a day when that year was leap
-    // (leap === 1 means exactly one year has passed since the last
-    // leap year, i.e. the year being departed into was the leap one).
     jy -= 1;
     k += 179;
     if (leap === 1) k += 1;
@@ -129,33 +91,22 @@ function jdnToJalali(jdn: number): CivilDateParts {
   return { year: jy, month: 6 + div(k, 30), day: mod(k, 30) + 1 };
 }
 
-/** Length of a Persian month; `month` assumed normalized to 0–11. */
 function monthLength(jy: number, month: number): number {
   if (month < 6) return 31;
   if (month < 11) return 30;
   return jalaliToJdn(jy + 1, 1, 1) - jalaliToJdn(jy, 12, 1);
 }
 
-/** Days-since-epoch of a normalized Persian date: the jalaali JDN
- * (whose month parameter is 1-based) rebased onto the 1970 epoch the
- * shared adapter shell's day-number arithmetic rides on. */
 function toDayNumber(year: number, month: number, day: number): number {
   return jalaliToJdn(year, month + 1, day) - UNIX_EPOCH_JDN;
 }
 
-/** Persian parts of a days-since-epoch number. */
 function fromDayNumber(dayNumber: number): CivilDateParts {
   return jdnToJalali(dayNumber + UNIX_EPOCH_JDN);
 }
 
-/** Search anchor: 1404 AP = the common year spanning 2025-03-21 →
- * 2026-03-20, sitting mid-range of the table (verified against Intl —
- * Nowruz 1404 = 2025-03-21 is one of persian.test.ts's fixed pairs). */
 const PROBE_YEAR = 1404;
 
-/** Month-name sampling anchors: day 15 of every month of the probe
- * year (day 15 exists in every 29/30-day month), as UTC-civil
- * milliseconds. */
 const MONTH_ANCHORS: readonly number[] = Array.from(
   { length: 12 },
   (_, month) => toDayNumber(PROBE_YEAR, month, 15) * DAY_MS

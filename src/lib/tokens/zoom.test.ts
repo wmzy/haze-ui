@@ -1,12 +1,3 @@
-/*
- * Text-zoom preset contract (WCAG 1.4.4): remScale re-declares exactly
- * the space / text-size / radius token keys the base scales declare, at
- * an exact 16px = 1rem conversion — no key dropped, none invented, no
- * value drifting off its px source. Mirrors the density checks in
- * ./tokens.test.ts (constant assertions plus fs source assertions, since
- * vitest runs with css:false and the Linaria template text is not
- * observable at runtime).
- */
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

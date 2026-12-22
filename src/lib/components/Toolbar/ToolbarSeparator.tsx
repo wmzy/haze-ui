@@ -4,14 +4,6 @@ import { css } from '@linaria/core';
 
 import { useToolbarOrientation } from './ToolbarContext';
 
-/**
- * A visual divider between toolbar groups. Not a roving item — it takes
- * no focus and no arrow-key stops. Its orientation mirrors the owning
- * Toolbar's: a vertical rule inside a horizontal toolbar, a horizontal
- * rule inside a vertical one (non-focusable separators may omit
- * aria-orientation per ARIA; stating it keeps the presentation
- * explicit).
- */
 type ToolbarSeparatorProps = {
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'children'>;
@@ -24,7 +16,6 @@ const separator = css`
   background: var(--haze-color-border);
 `;
 
-/** Vertical toolbar: the rule runs horizontally instead. */
 const horizontalRule = css`
   inline-size: auto;
   block-size: 1px;

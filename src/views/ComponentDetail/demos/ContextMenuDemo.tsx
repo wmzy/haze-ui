@@ -10,7 +10,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── ContextMenu ────────────────────────────────────────────────
 export default function ContextMenuDemo() {
   return (
     <DemoPage

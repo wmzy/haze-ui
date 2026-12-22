@@ -1,10 +1,5 @@
 import { css } from '@linaria/core';
 
-/**
- * The text-size scale's numeric source of truth (px). The typography
- * class below and the 16px = 1rem text-zoom scale (./zoom) both derive
- * from these integers — same pattern as spacing's SPACE_PX.
- */
 export const TEXT_SIZE_PX = {
   '--haze-text-xs': 12,
   '--haze-text-sm': 14,
@@ -15,12 +10,6 @@ export const TEXT_SIZE_PX = {
   '--haze-text-3xl': 30,
 } as const;
 
-/**
- * The text-size declarations the typography class emits, one per size
- * step. Exported for the token tests — the css template interpolates
- * this exact function and Linaria evaluates it at build time
- * (spacingDeclarations precedent).
- */
 export function textSizeDeclarations(): string {
   return Object.entries(TEXT_SIZE_PX)
     .map(([token, px]) => `  ${token}: ${px}px;`)

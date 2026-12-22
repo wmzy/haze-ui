@@ -6,7 +6,6 @@ import { useControl } from 'react-use-control';
 import ColorPicker from './ColorPicker';
 import ColorPickerCore from './ColorPickerCore';
 
-/** A clickable rect mock for pointer-driven surfaces. */
 function rect(left: number, top: number, width: number, height: number): DOMRect {
   return {left, top, width, height, right: left + width, bottom: top + height, x: left, y: top} as DOMRect;
 }
@@ -19,17 +18,12 @@ async function openPanel(
   return screen.getByRole('dialog');
 }
 
-/** aria-labels of every button inside the open panel, in DOM order. */
 function panelButtonLabels(panel: HTMLElement): (string | null)[] {
   return [...panel.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
 }
 
-/** Rail order inside the panel (the role="slider" elements). */
 const RAILS = {sv: 0, hue: 1, alpha: 2} as const;
 
-/** Opens a picker whose value a control holds — the onChange spy never
- * moves it, so every key press starts from `value` — and returns one
- * of its rails. */
 async function openRail(
   user: ReturnType<typeof userEvent.setup>,
   value: string,
@@ -52,8 +46,6 @@ describe('ColorPicker', () => {
     const trigger = screen.getByRole('button', {name: 'Pick color'});
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    // The panel is linked but idle while closed (the hidden state rides
-    // data-state — jsdom applies no CSS, so visibility is not asserted).
     const panel = document.getElementById(trigger.getAttribute('aria-controls')!);
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveAttribute('data-state', 'closed');
@@ -71,7 +63,7 @@ describe('ColorPicker', () => {
     await user.click(screen.getByRole('button', {name: 'Pick color'}));
     expect(screen.getByRole('button', {name: 'Pick color'})).toHaveAttribute('aria-expanded', 'true');
     const sliders = screen.getAllByRole('slider');
-    expect(sliders.length).toBe(2); // SV + hue, no alpha by default
+    expect(sliders.length).toBe(2);
     expect(document.activeElement).toBe(sliders[0]);
   });
 
@@ -109,8 +101,6 @@ describe('ColorPicker', () => {
       return (
         <>
           <ColorPicker open={ctrl} value="#ff0000" />
-          {/* Fixed-direction buttons: an outside *toggle* would reopen
-              on the click that follows the pointerdown light-dismiss. */}
           <button type="button" onClick={() => setOpen(false)}>close-outer</button>
           <button type="button" onClick={() => setOpen(true)}>open-outer</button>
         </>
@@ -122,7 +112,6 @@ describe('ColorPicker', () => {
     expect(screen.getByRole('dialog')).toHaveAttribute('data-state', 'closed');
     await user.click(screen.getByRole('button', {name: 'open-outer'}));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    // The trigger still toggles through the same control.
     await user.click(screen.getByRole('button', {name: 'Pick color'}));
     expect(screen.getByRole('dialog')).toHaveAttribute('data-state', 'closed');
   });
@@ -142,14 +131,11 @@ describe('ColorPicker', () => {
     const sv = screen.getAllByRole('slider')[0]!;
     vi.spyOn(sv, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 200, 100));
 
-    // Center: hue 0 (red), s = 0.5, v = 0.5 → #804040.
     fireEvent.pointerDown(sv, {pointerId: 1, clientX: 100, clientY: 50});
     expect(onChange).toHaveBeenCalledWith('#804040');
-    // Drag moves stream values; no commit while the gesture runs.
     fireEvent.pointerMove(sv, {pointerId: 1, clientX: 200, clientY: 0});
     expect(onChange).toHaveBeenCalledWith('#ff0000');
     expect(panelButtonLabels(panel)).toEqual([]);
-    // Release commits the settled color (recent row records it).
     fireEvent.pointerUp(sv, {pointerId: 1, clientX: 200, clientY: 0});
     expect(panelButtonLabels(panel)).toEqual(['#ff0000']);
   });
@@ -185,13 +171,6 @@ describe('ColorPicker', () => {
     expect(onChange).toHaveBeenCalledWith('#ff0400');
   });
 
-  // Arrow keys step the focused rail by 1% (saturation/value, alpha)
-  // or 1° (hue), tenfold with Shift. On the SV surface horizontal
-  // arrows move saturation and vertical arrows value; on the one-axis
-  // hue and alpha rails Up/Right advance and Down/Left recede. Hue
-  // wraps around the circle, the others clamp. Every row starts from
-  // `value`: #804040 is hue 0 / saturation 0.5 / value ≈ 0.502, and
-  // #804045 sits at hue ≈ 355.3.
   const ARROW_STEPS: [
     label: string,
     rail: keyof typeof RAILS,
@@ -237,7 +216,6 @@ describe('ColorPicker', () => {
     render(<ColorPicker value="#ff0000" allowAlpha onChange={onChange} />);
     await openPanel(user);
     for (const rail of screen.getAllByRole('slider')) {
-      // Other keys keep their default (a cancelled dispatch returns false).
       expect(fireEvent.keyDown(rail, {key: 'PageDown'})).toBe(true);
       for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
         expect(fireEvent.keyDown(rail, {key})).toBe(false);
@@ -252,7 +230,7 @@ describe('ColorPicker', () => {
     render(<ColorPicker value="#ff0000" allowAlpha onChange={onChange} />);
     await openPanel(user);
     const sliders = screen.getAllByRole('slider');
-    expect(sliders.length).toBe(3); // SV + hue + alpha
+    expect(sliders.length).toBe(3);
     const alpha = sliders[2]!;
     vi.spyOn(alpha, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 100, 12));
     fireEvent.pointerDown(alpha, {pointerId: 1, clientX: 50, clientY: 6});
@@ -268,7 +246,6 @@ describe('ColorPicker', () => {
     const alpha = screen.getAllByRole('slider')[2]!;
     vi.spyOn(alpha, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 3, 12));
     fireEvent.pointerDown(alpha, {pointerId: 1, clientX: 1, clientY: 6});
-    // 1/3 opacity → 85/255 → 0x55.
     expect(onChange).toHaveBeenCalledWith('#ff000055');
   });
 
@@ -282,7 +259,6 @@ describe('ColorPicker', () => {
     fireEvent.change(input, {target: {value: 'rgb(0, 255, 0)'}});
     fireEvent.keyDown(input, {key: 'Enter'});
     expect(onChange).toHaveBeenCalledWith('rgb(0, 255, 0)');
-    // Serialized output follows the format prop.
     expect(input).toHaveValue('rgb(0, 255, 0)');
   });
 
@@ -314,7 +290,6 @@ describe('ColorPicker', () => {
     expect(input).toHaveValue('notacolor');
     fireEvent.keyDown(input, {key: 'Enter'});
     expect(onChange).not.toHaveBeenCalled();
-    // Draft discarded: the formatted value comes back.
     expect(input).toHaveValue('#ff0000');
   });
 
@@ -357,27 +332,24 @@ describe('ColorPicker', () => {
       />
     );
     const panel = await openPanel(user);
-    // Preset row only.
     expect(panelButtonLabels(panel)).toEqual(['#ff0000', '#00ff00', '#0000ff']);
 
     await user.click(screen.getByLabelText('#00ff00'));
     expect(panelButtonLabels(panel)).toEqual([
-      '#ff0000', '#00ff00', '#0000ff', // presets
-      '#00ff00', // recent
+      '#ff0000', '#00ff00', '#0000ff',
+      '#00ff00',
     ]);
 
     await user.click(screen.getByLabelText('#0000ff'));
     expect(panelButtonLabels(panel)).toEqual([
-      '#ff0000', '#00ff00', '#0000ff', // presets
-      '#0000ff', '#00ff00', // recent, newest first
+      '#ff0000', '#00ff00', '#0000ff',
+      '#0000ff', '#00ff00',
     ]);
 
-    // Re-picking an existing color moves it to the front, no duplicate.
-    // (The preset row renders first, so index 0 is the preset swatch.)
     await user.click(screen.getAllByLabelText('#00ff00')[0]!);
     const labels = panelButtonLabels(panel);
     expect(labels.slice(-2)).toEqual(['#00ff00', '#0000ff']);
-    expect(labels.filter((l) => l === '#00ff00').length).toBe(2); // preset + recent
+    expect(labels.filter((l) => l === '#00ff00').length).toBe(2);
   });
 
   it('caps recent colors at ten', async () => {
@@ -390,7 +362,6 @@ describe('ColorPicker', () => {
       fireEvent.change(input, {target: {value: hex}});
       fireEvent.keyDown(input, {key: 'Enter'});
     }
-    // 12 committed colors → recent capped at 10, newest first.
     const labels = panelButtonLabels(panel);
     expect(labels.length).toBe(10);
     expect(labels[0]).toBe('#00000c');
@@ -421,10 +392,8 @@ describe('ColorPicker', () => {
     render(<Harness />);
     await openPanel(user);
     expect(screen.getByRole('textbox')).toHaveValue('#ff0000');
-    // External write through the control drives the panel.
     await user.click(screen.getByRole('button', {name: 'ext'}));
     expect(screen.getByRole('textbox')).toHaveValue('#0000ff');
-    // Panel commits write back through the same control.
     await user.click(screen.getByLabelText('#00ff00'));
     expect(screen.getByRole('textbox')).toHaveValue('#00ff00');
   });
@@ -434,7 +403,6 @@ describe('ColorPicker', () => {
     expect(screen.queryByRole('button', {name: 'Pick color'})).toBeNull();
     expect(screen.getAllByRole('slider').length).toBe(2);
     expect(screen.getByRole('textbox')).toHaveValue('#ff0000');
-    // Inline root is the panel card: className lands there.
     const input = screen.getByRole('textbox');
     expect(input.closest('.custom')).not.toBeNull();
   });
@@ -489,8 +457,6 @@ describe('ColorPickerCore', () => {
     const onChange = vi.fn();
     render(<ColorPickerCore value="#ff0000" onChange={onChange} />);
     const input = screen.getByRole('textbox');
-    // a controlled core resets the DOM value to its `value` prop on every
-    // render, so set the whole string in one change event
     fireEvent.change(input, {target: {value: '#0000ff'}});
     expect(onChange).toHaveBeenCalledWith('#0000ff');
   });
@@ -586,11 +552,9 @@ describe('ColorPicker native form participation', () => {
 });
 
 describe('ColorPicker gradient mode', () => {
-  // What a solid #ff0000 opens into on the Gradient toggle.
   const DEFAULT_GRADIENT = 'linear-gradient(90deg, #ff0000 0%, #ffffff 100%)';
   const THREE_STOPS = 'linear-gradient(90deg, #ff0000 0%, #ffffff 50%, #0000ff 100%)';
 
-  /** jsdom's style attribute serializer normalizes hex colors to rgb(). */
   const rgbGradient = (gradient: string) =>
     gradient.replace(/#([0-9a-f]{6})/gi, (_m, hex: string) => {
       const channel = (from: number, to: number) =>
@@ -615,12 +579,9 @@ describe('ColorPicker gradient mode', () => {
     expect(gradientBtn).toHaveAttribute('aria-pressed', 'false');
     await user.click(gradientBtn);
     expect(onChange).toHaveBeenCalledWith(DEFAULT_GRADIENT);
-    // Mode is value-derived: the toggle and the editor follow.
     expect(gradientBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', {name: 'Solid'})).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByLabelText('Angle')).toHaveValue(90);
-    // The trigger swatch paints the gradient itself (asserted on the
-    // style attribute — jsdom's computed style drops gradient values).
     const fill = screen.getByRole('button', {name: 'Pick color'}).querySelector('span');
     expect(fill).toHaveAttribute('style', expect.stringContaining(rgbGradient(DEFAULT_GRADIENT)));
   });
@@ -650,7 +611,6 @@ describe('ColorPicker gradient mode', () => {
     expect(screen.getByLabelText('Angle')).toHaveValue(135);
     expect(screen.getByLabelText('Stop position 1')).toHaveValue(0);
     expect(screen.getByLabelText('Stop position 2')).toHaveValue(100);
-    // The text field edits the selected stop (the first by default).
     expect(screen.getByRole('textbox')).toHaveValue('#667eea');
   });
 
@@ -689,7 +649,6 @@ describe('ColorPicker gradient mode', () => {
     const onChange = vi.fn();
     render(<ColorPicker value={DEFAULT_GRADIENT} gradient onChange={onChange} />);
     await openPanel(user);
-    // Stop 1 is selected by default — the field shows its color.
     expect(screen.getByRole('textbox')).toHaveValue('#ff0000');
     await user.click(screen.getByRole('button', {name: 'Stop color 2: #ffffff'}));
     expect(screen.getByRole('textbox')).toHaveValue('#ffffff');
@@ -707,12 +666,10 @@ describe('ColorPicker gradient mode', () => {
     render(<ColorPicker value={DEFAULT_GRADIENT} gradient onChange={onChange} />);
     await openPanel(user);
     await user.click(screen.getByRole('button', {name: 'Add stop'}));
-    // #ff0000 + #ffffff averaged channel-wise at the 50% midpoint.
     expect(onChange).toHaveBeenCalledWith(
       'linear-gradient(90deg, #ff0000 0%, #ff8080 50%, #ffffff 100%)'
     );
     expect(screen.getByLabelText('Stop position 2')).toHaveValue(50);
-    // The new stop is selected — the field shows its mixed color.
     expect(screen.getByRole('textbox')).toHaveValue('#ff8080');
   });
 
@@ -726,7 +683,6 @@ describe('ColorPicker gradient mode', () => {
       'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)'
     );
     expect(screen.queryByLabelText('Stop position 3')).toBeNull();
-    // At two stops the removers disable — a gradient needs two ends.
     expect(screen.getByRole('button', {name: 'Remove stop 1'})).toBeDisabled();
     expect(screen.getByRole('button', {name: 'Remove stop 2'})).toBeDisabled();
   });
@@ -748,13 +704,11 @@ describe('ColorPicker gradient mode', () => {
       />
     );
     await openPanel(user);
-    // Labeled entry shows the label; unlabeled falls back to the value.
     const sunset = screen.getByRole('button', {name: 'Sunset'});
     expect(sunset).toHaveAttribute('style', expect.stringContaining(rgbGradient(SUNSET)));
     expect(
       screen.getByRole('button', {name: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'})
     ).toBeInTheDocument();
-    // Unparsable gradient presets are skipped like unparsable colors.
     expect(screen.queryByRole('button', {name: 'Broken'})).toBeNull();
     await user.click(sunset);
     expect(onChange).toHaveBeenCalledWith(SUNSET);
@@ -782,8 +736,6 @@ describe('ColorPicker gradient mode', () => {
       />
     );
     const panel = await openPanel(user);
-    // The flat list keeps its original "Presets" row; structured
-    // entries render after it in their given order.
     expect(panelButtonLabels(panel)).toEqual(['#0000ff', '#00ff00']);
     expect(screen.getByText('Brand')).toBeInTheDocument();
     expect(screen.getByText('Presets')).toBeInTheDocument();
@@ -795,9 +747,7 @@ describe('ColorPicker gradient mode', () => {
     await openPanel(user);
     await user.click(screen.getByRole('button', {name: 'Gradient'}));
     expect(screen.queryByText('Recent colors')).toBeNull();
-    // Mode switches and stop edits commit gradients — never recorded.
     await user.click(screen.getByRole('button', {name: 'Solid'}));
-    // The solid commit (mode switch back) is recorded.
     expect(screen.getByText('Recent colors')).toBeInTheDocument();
     expect(screen.getByLabelText('#ff0000')).toBeInTheDocument();
   });

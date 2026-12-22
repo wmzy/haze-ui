@@ -9,10 +9,7 @@ import { row, codeBlock } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── ActivityRail ──────────────────────────────────────────────
 export default function ActivityRailDemo() {
-  // Uncontrolled with an external read-back — the rail drives the active
-  // view, the paragraph below mirrors it (the ControlOrValue idiom).
   const [view, setView] = useControl(undefined, 'files');
 
   return (

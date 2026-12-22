@@ -1,36 +1,4 @@
-/**
- * variant-to-color — the "unify color prop" migration (haze-ui v1.34.0).
- *
- * Changelog evidence (CHANGELOG.md, v1.34.0 / 2026-10-24, Features):
- *   "add masked/phone inputs, rebuild ScrollArea, unify color prop
- *    ([1c4e323](https://github.com/wmzy/haze-ui/commit/1c4e32358552e1de8b34dc564932280dd6f4134f))"
- *
- * What the commit actually renamed (values were NOT remapped — every old
- * value is still valid on the new prop, so the `values` tables stay empty):
- *
- *   component   old prop       new prop   old values (all still valid)
- *   Alert       variant        color      info|success|warning|danger
- *   Badge       variant        color      default|success|warning|danger|info
- *   Banner      variant        color      info|success|warning|danger
- *   Tag         variant        color      default|primary|success|warning|danger
- *   Sparkline   tone           color      primary|success|warning|danger
- *   Meter       thresholds[].tone  thresholds[].color   success|warning|danger
- *
- * Sparkline's own `variant` ('line' | 'area') is unrelated and untouched;
- * likewise `variant` on other components (e.g. Button solid/outline/ghost).
- *
- * Scope: JSX attributes only (not React.createElement calls). Meter
- * thresholds renames only inline object literals; opaque expressions
- * (identifiers, member/call expressions) are reported and left alone.
- * Elements that already carry both the old and the new prop are reported
- * and skipped so the codemod never creates a duplicate attribute.
- */
 
-/**
- * Per-component prop renames: { Component: { oldProp: { to, values } } }.
- * `values` maps old string-literal values to new ones when a migration also
- * changed the value vocabulary; empty = values pass through unchanged.
- */
 const PROP_RENAMES = {
   Alert: { variant: { to: 'color', values: {} } },
   Badge: { variant: { to: 'color', values: {} } },
@@ -39,15 +7,10 @@ const PROP_RENAMES = {
   Sparkline: { tone: { to: 'color', values: {} } },
 };
 
-/**
- * Per-component renames for object keys inside array-ish attributes:
- * { Component: { attributeName: { oldKey: { to, values } } } }.
- */
 const ARRAY_FIELD_RENAMES = {
   Meter: { thresholds: { tone: { to: 'color', values: {} } } },
 };
 
-/** Expression kinds whose contents we cannot statically inspect. */
 const OPAQUE_EXPRESSION_TYPES = new Set([
   'Identifier',
   'MemberExpression',
@@ -69,9 +32,6 @@ function mapStringValue(literalNode, values) {
   }
 }
 
-/** Visit object-literal properties under `expression` (babel's ObjectProperty
- *  and estree's Property — only one exists per parser flavor, and
- *  Collection.find silently ignores array type args, hence two passes). */
 function forEachObjectProperty(j, expression, visitor) {
   for (const type of [j.ObjectProperty, j.Property]) {
     if (!type) continue;
@@ -79,7 +39,6 @@ function forEachObjectProperty(j, expression, visitor) {
   }
 }
 
-/** Bare component name: `Tag` -> Tag, `Haze.Tag` -> Tag, `ns:tag` -> null. */
 function bareName(node) {
   if (node.type === 'JSXIdentifier') return node.name;
   if (node.type === 'JSXMemberExpression') return bareName(node.property);

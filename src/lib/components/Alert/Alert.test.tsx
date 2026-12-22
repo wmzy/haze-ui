@@ -13,9 +13,6 @@ describe('Alert', () => {
   });
 
   it('maps every severity to its live-region role', () => {
-    // Only danger interrupts (role="alert", implicitly assertive);
-    // every other severity announces politely via role="status" —
-    // Toast's documented convention.
     const { rerender } = render(<Alert color="info">Info</Alert>);
     expect(screen.getByRole('status')).toBeInTheDocument();
     for (const color of ['default', 'primary', 'success', 'warning'] as const) {
@@ -86,8 +83,6 @@ describe('alertVariants exports', () => {
     render(<Alert color="warning">Skin</Alert>);
     const alert = screen.getByRole('status');
     expect(alert).toHaveClass(alertVariants.warning);
-    // The tinted pair comes from the shared status skin; Alert's own
-    // layer is the color-mix border composed over it.
     expect(alert).toHaveClass(borders.warning);
   });
 });

@@ -17,11 +17,6 @@ const STATUS_COLORS = [
 
 describe('status skin maps', () => {
   it('keys every map with the full semantic axis', () => {
-    // One css map per module (status-skin / status-solid-skin /
-    // status-stroke-skin): same-keyed maps in one module collide under
-    // Linaria's member-key class naming and the emitted css silently
-    // keeps a single rule per name — the wave-5 incident this split
-    // fixed. Assert the axis stays complete in each sibling.
     for (const map of [statusSubtleColors, statusSolidColors, statusStrokeColors]) {
       expect(Object.keys(map)).toEqual([...STATUS_COLORS]);
     }
@@ -37,9 +32,6 @@ describe('status skin maps', () => {
   });
 
   it('gives the sibling maps distinct class display names (collision guard)', () => {
-    // Two maps sharing a key MUST NOT share a class string — that is
-    // exactly the pre-split collision where one rule overwrote the
-    // other at extraction time.
     for (const color of STATUS_COLORS) {
       const classes = new Set([
         statusSubtleColors[color],

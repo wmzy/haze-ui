@@ -1,24 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/*
- * Docs-site locale layer: a client-side language switch with no routing
- * involvement (URLs stay locale-agnostic English slugs).
- *
- * Resolution order for the initial locale:
- *   1. localStorage('haze-docs-lang') — the user's last explicit choice;
- *   2. navigator.language starting with zh/ja/de/fr — browser preference;
- *   3. 'en' — the source dictionary, always complete.
- *
- * The active dictionary `t` is `en` deep-merged with the locale overrides,
- * so any key the locale file has not translated yet renders the English
- * fallback — the dictionary is incrementally expandable by design. Switching
- * persists the choice and syncs document.documentElement.lang for assistive
- * tech.
- *
- * Components under test (and any stray consumer outside the provider)
- * get a working English fallback instead of a throw: several suites
- * render Home / CommandPalette standalone (Home.test.tsx,
- * CommandPalette.test.tsx).
- */
 
 import type { ReactNode } from 'react';
 import type { RichText } from './en';
@@ -40,7 +20,6 @@ import { zh } from './zh';
 
 export type SiteLocale = 'en' | 'zh' | 'ja' | 'de' | 'fr';
 
-/** Every locale the site offers; keep in sync with DICTS/SiteLocale. */
 export const SITE_LOCALES = [
   'en',
   'zh',
@@ -49,7 +28,6 @@ export const SITE_LOCALES = [
   'fr',
 ] as const satisfies readonly SiteLocale[];
 
-/** Narrow an untrusted value (storage, switcher event) to a SiteLocale. */
 export function isSiteLocale(value: unknown): value is SiteLocale {
   return (
     typeof value === 'string' &&
@@ -62,11 +40,9 @@ export const LOCALE_STORAGE_KEY = 'haze-docs-lang';
 export type SiteLocaleValue = {
   locale: SiteLocale;
   setLocale: (locale: SiteLocale) => void;
-  /** Merged dictionary: locale overrides on top of the complete en base. */
   t: typeof en;
 };
 
-/** Locale dictionaries allowed by the provider; keep in sync with SiteLocale. */
 const DICTS: Partial<Record<SiteLocale, Record<string, unknown>>> = {
   zh,
   ja,
@@ -74,8 +50,6 @@ const DICTS: Partial<Record<SiteLocale, Record<string, unknown>>> = {
   fr,
 };
 
-/* <html lang> per locale; only zh needs a region tag (site copy is
- * Simplified Chinese, not zh-TW etc.). */
 const HTML_LANG: Record<SiteLocale, string> = {
   en: 'en',
   zh: 'zh-CN',
@@ -84,7 +58,6 @@ const HTML_LANG: Record<SiteLocale, string> = {
   fr: 'fr',
 };
 
-/** navigator.language prefix → locale, checked in order (en needs none). */
 const BROWSER_PREFIXES: readonly (readonly [string, SiteLocale])[] = [
   ['zh', 'zh'],
   ['ja', 'ja'],
@@ -92,13 +65,11 @@ const BROWSER_PREFIXES: readonly (readonly [string, SiteLocale])[] = [
   ['fr', 'fr'],
 ];
 
-/** Resolve the initial locale (storage > browser language > en). */
 export function resolveInitialLocale(): SiteLocale {
   try {
     const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
     if (isSiteLocale(stored)) return stored;
   } catch {
-    /* storage unavailable (privacy mode / SSR) */
   }
   if (typeof navigator !== 'undefined') {
     const language = navigator.language.toLowerCase();
@@ -112,7 +83,6 @@ export function resolveInitialLocale(): SiteLocale {
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Deep-merge an override dictionary onto the en base (maps merge, leaves replace). */
 export function mergeStrings<T>(base: T, override: Record<string, unknown>): T {
   const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
   for (const [key, value] of Object.entries(override)) {
@@ -137,7 +107,6 @@ export function SiteLocaleProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
-      /* storage unavailable — keep the in-memory switch working */
     }
   }, []);
 
@@ -162,7 +131,6 @@ export function SiteLocaleProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Standalone English fallback so provider-less renders (tests) keep working. */
 const fallbackValue: SiteLocaleValue = {
   locale: 'en',
   setLocale: () => undefined,
@@ -173,10 +141,6 @@ export function useSiteLocale(): SiteLocaleValue {
   return useContext(SiteLocaleContext) ?? fallbackValue;
 }
 
-/**
- * Expand `{placeholder}` tokens in a dictionary string. Unknown tokens are
- * left verbatim so a missing value is visible instead of silently dropped.
- */
 export function fill(
   template: string,
   values: Record<string, string | number>
@@ -187,7 +151,6 @@ export function fill(
   });
 }
 
-/** Render a RichText paragraph: strings pass through, code/strong/em/link get tags. */
 export function Rich({
   text,
   codeClass,

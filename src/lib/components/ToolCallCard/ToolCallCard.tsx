@@ -44,12 +44,6 @@ const statusIcon = css`
   flex-shrink: 0;
 `;
 
-/* Flat header discs — this family's own marker geometry (borderless,
-   half the ring size), filled through the shared solid status axis
-   (utils/status-solid-skin): each agentic tone picks its arm below,
-   the muted tone riding the `default` arm. No pulse animation:
-   `pulse` keyframes were never defined, so the declaration never ran
-   — the running state stays a solid primary disc. */
 const toneKey: Record<AgenticStatusTone, keyof typeof statusSolidColors> = {
   muted: 'default',
   primary: 'primary',
@@ -73,13 +67,10 @@ const sectionLabel = css`
   letter-spacing: 0.05em;
 `;
 
-/* Mono payload body: the shared disclosureMonoBody skin plus this
-   card's explicit text tone (Trace's TraceDetails inherits instead). */
 const content = css`
   color: var(--haze-color-text);
 `;
 
-/* Status label pinned to the header's trailing edge in the muted tone. */
 const statusLabel = css`
   margin-inline-start: auto;
   color: var(--haze-color-text-muted);

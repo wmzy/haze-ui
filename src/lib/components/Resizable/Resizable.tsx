@@ -29,24 +29,13 @@ import { gripBase, gripHorizontal, gripVertical } from '../../utils/grip-skin';
 import { clamp } from '../../utils/math';
 import { capturePointer } from '../../utils/pointer-capture';
 
-/**
- * px size overrides per panel id. A panel without an entry falls back to
- * its `defaultSize`; "explicitly sized" panels (those declaring
- * `defaultSize`) are the only ones that carry resizable state.
- */
 type PanelSizes = Record<string, number>;
 
-/** Live description of a panel, registered with its group by effect.
- * Handles resolve their neighbours through the DOM and read their
- * resize contract through this api — no index injection, so children
- * arrays, fragments and nested groups all resolve correctly. */
 type PanelApi = {
-  /** The panel declares `defaultSize` — participates in resize & commit. */
   fixed: boolean;
   defaultSize: number;
   minSize: number;
   maxSize: number | undefined;
-  /** Effective (collapsible-gated) collapse flag. */
   collapsed: boolean;
   setCollapsed: (next: boolean) => void;
 };
@@ -54,18 +43,11 @@ type PanelApi = {
 type ResizableContextValue = {
   direction: 'horizontal' | 'vertical';
   sizes: PanelSizes;
-  /** Applies px overrides; returns whether any panel visibly changed. */
   applySizes: (patch: PanelSizes) => boolean;
-  /** Fires `onResizeCommit` with every fixed panel's effective px. */
   commitSizes: () => void;
-  /** Drops one panel's override so a fresh declaration (defaultSize /
-   * min / max change) takes effect immediately — the override was
-   * negotiated against the old declaration and is stale by definition. */
   clearOverride: (id: string) => void;
   getPanelApi: (id: string | undefined) => PanelApi | undefined;
   registerPanel: (id: string, api: PanelApi) => () => void;
-  /** Pointer-drag ownership: the ids the in-flight gesture owns. A
-   * panel under gesture keeps its override until the gesture ends. */
   markGesture: (ids: readonly string[]) => void;
   endGesture: () => void;
   isGesturePanel: (id: string) => boolean;
@@ -85,20 +67,12 @@ function useResizableContext() {
   return ctx;
 }
 
-/** Arrow-key step in px (WCAG 2.5.7: the drag-styled handle must be
- * fully operable without a pointer). */
 const KEYBOARD_STEP = 16;
 
 const noop = (): void => undefined;
 
 const EMPTY_GESTURE_IDS: ReadonlySet<string> = new Set<string>();
 
-/* Adjacent-panel resolution happens on the DOM: panels and handles are
-   siblings inside the group container, so `previousElementSibling` /
-   `nextElementSibling` walks find the geometric neighbours regardless of
-   the React tree shape (arrays, fragments, conditionals). The walk stops
-   at nested groups — an outer handle must never reach across an inner
-   group's boundary. */
 function panelSibling(
   el: HTMLElement,
   dir: 'previousElementSibling' | 'nextElementSibling'
@@ -122,11 +96,6 @@ function panelSibling(
   return undefined;
 }
 
-/** The panel's fixed px size as rendered — the inline flex basis we
- * control. Collapsed panels read 0; flexible panels (grow) and anything
- * that is not a panel read undefined. Reading the rendered basis keeps
- * pointer and keyboard math in sync with what is on screen without
- * layout measurement (jsdom-friendly, subpixel-exact). */
 function readFixedSize(panel: HTMLElement | undefined): number | undefined {
   if (panel?.dataset.slot !== 'resizable-panel') {
     return undefined;
@@ -137,15 +106,11 @@ function readFixedSize(panel: HTMLElement | undefined): number | undefined {
   return Number.isFinite(px) ? px : undefined;
 }
 
-// ResizableGroup
 type ResizableGroupProps = {
   direction?: 'horizontal' | 'vertical';
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
-  /** Fired when a drag or keyboard resize ends: the effective px size of
-   * every explicitly sized panel, keyed by panel id — a shape ready to
-   * persist. Collapsed panels report 0. */
   onResizeCommit?: (sizes: Record<string, number>) => void;
 };
 
@@ -155,9 +120,6 @@ const groupBase = css`
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  /* Nested groups are flex items of their parent group and grow into the
-     space the parent's fixed panels leave behind. Outside a flex parent
-     the flex-* properties are inert, so top-level usage is unaffected. */
   flex: 1 1 0;
 `;
 
@@ -181,18 +143,11 @@ export function ResizableGroup({
   const [sizes, setSizes] = useState<PanelSizes>({});
   const sizesRef = useRef<PanelSizes>({});
   const panelsRef = useRef(new Map<string, PanelApi>());
-  // Panels owned by the in-flight pointer gesture. Bumping
-  // `gestureVersion` re-renders the context consumers once per gesture
-  // boundary, which is what lets panels digest declaration changes that
-  // arrived mid-gesture after the gesture ends.
   const gestureIdsRef = useRef<ReadonlySet<string>>(EMPTY_GESTURE_IDS);
   const [gestureVersion, setGestureVersion] = useState(0);
 
   const applySizes = useCallback((patch: PanelSizes): boolean => {
     const prev = sizesRef.current;
-    // Rebuild without delete: patched ids are dropped then re-added
-    // (or omitted when they land exactly on the default — resets leave
-    // no no-op entries behind and commit payloads stay honest).
     const next: PanelSizes = {};
     for (const [id, px] of Object.entries(prev)) {
       if (id in patch) continue;
@@ -309,17 +264,11 @@ export function ResizableGroup({
   );
 }
 
-// ResizablePanel
 type ResizablePanelProps = {
-  /** Stable identity within the group — the key `onResizeCommit` reports. */
   id: string;
-  /** Initial/fallback px size. Omit to make the panel flexible (it grows
-   * into the space the fixed panels leave). */
   defaultSize?: number;
-  /** px pins honored by both pointer drags and keyboard steps. */
   minSize?: number;
   maxSize?: number;
-  /** Opt-in to the collapse feature; without it `collapsed` is inert. */
   collapsible?: boolean;
   collapsed?: ControlOrValue<boolean>;
   onCollapsedChange?: (collapsed: boolean) => void;
@@ -334,8 +283,6 @@ const panelBase = css`
   overflow: auto;
 `;
 
-/* After panelBase on purpose: same-specificity source order lets the
-   collapsed overrides win while the panel keeps both classes. */
 const panelCollapsed = css`
   overflow: hidden;
   visibility: hidden;
@@ -357,13 +304,6 @@ export function ResizablePanel({
   const { sizes, registerPanel, clearOverride, isGesturePanel } =
     useResizableContext();
 
-  // Single source of truth for the declaration: when defaultSize/min/max
-  // props change from the outside (typically onResizeCommit written back
-  // into a Control), any override negotiated against the old declaration
-  // is stale and gets dropped so the new value applies immediately —
-  // landing on the new default is flicker-free (same rendered px).
-  // Mid-gesture panels are exempt: the gesture owns its override until
-  // it ends, and endGesture's context re-render hands control back here.
   const declarationRef = useRef({ defaultSize, minSize, maxSize });
   useEffect(() => {
     const declared = declarationRef.current;
@@ -434,26 +374,18 @@ export function ResizablePanel({
   );
 }
 
-// ResizableHandle
 type ResizableHandleProps = {
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'className'>;
 
-/* Resizable-local chrome layered on the shared grip skin
-   (utils/grip-skin): the bar owns the gesture itself, so it locks
-   touch-action, and it doubles as an expander affordance when the
-   panel ahead is collapsed. */
 const handleExtras = css`
   touch-action: none;
 
-  /* A collapsed panel ahead turns the grip into an expander — the cursor
-     swap is pure CSS so no render-time neighbour sniffing is needed. */
   &:has(+ [data-slot='resizable-panel'][data-collapsed]) {
     cursor: pointer;
   }
 `;
 
-/** One side of a handle's resize contract, captured at gesture start. */
 type PanelSide = {
   id: string;
   start: number;
@@ -467,8 +399,6 @@ type DragState = {
   origin: number;
   lead: PanelSide | null;
   trail: PanelSide | null;
-  /** Lead + trail at drag start when both sides are fixed — the pair
-   * trades size while the sum stays constant. */
   pairSum: number | null;
 };
 
@@ -514,14 +444,6 @@ export function ResizableHandle({
   const dragRef = useRef<DragState | null>(null);
   const dragChangedRef = useRef(false);
 
-  // Gesture ownership survives re-renders but not unmount: if the
-  // handle disappears mid-drag (Workbench's panelMaximized toggling the
-  // vertical handle, a consumer conditionally removing a slot …), the
-  // ending pointer event never arrives here and endGesture would never
-  // run — permanently pinning isGesturePanel for the involved panels,
-  // whose declaration effects then swallow every external size change.
-  // Release ownership on unmount; a completed drag leaves dragRef null
-  // and the cleanup a no-op.
   useEffect(
     () => () => {
       if (dragRef.current !== null) {
@@ -532,19 +454,9 @@ export function ResizableHandle({
     [endGesture]
   );
 
-  /** RTL mirror: in a horizontal group flex paints the DOM-lead panel
-   * on the RIGHT under rtl, so a rightward pointer delta / ArrowRight
-   * moves the divider INTO it and must shrink it — read the direction
-   * at event time (the src/lib/utils/direction convention; DataTable's
-   * column-resize separator does the same). Vertical groups are
-   * direction-invariant. */
   const mirrored = (): boolean =>
     gripMirrored(direction, handleRef.current);
 
-  // The separator's value mirrors the rendered basis of the leading
-  // fixed panel (trailing as fallback). Sibling styles are committed
-  // before effects run, so the DOM read is always in sync; the guarded
-  // updater keeps re-renders from looping.
   const [aria, setAria] = useState<
     { now: number; min?: number; max?: number } | undefined
   >(undefined);
@@ -617,8 +529,6 @@ export function ResizableHandle({
     const el = event.currentTarget;
     const { lead, trail, expand } = sidesOf(el);
     if (expand !== undefined) {
-      // Degenerate expander: the adjacent collapsible panel is collapsed,
-      // so there is nothing to drag — activate expands it.
       event.preventDefault();
       expand.setCollapsed(false);
       return;
@@ -655,14 +565,10 @@ export function ResizableHandle({
 
   const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!endPointerDrag(dragRef, event)) return;
-    // pointercancel aborts the gesture: the sizes moved live, but the
-    // consumer does not get a commit for an interrupted drag.
     if (event.type === 'pointerup' && dragChangedRef.current) {
       commitSizes();
     }
     dragChangedRef.current = false;
-    // Release gesture ownership last — the context re-render it triggers
-    // lets panels digest declaration changes that arrived mid-gesture.
     endGesture();
   };
 

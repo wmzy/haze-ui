@@ -3,24 +3,18 @@ import type { ControlOrValue } from 'react-use-control';
 
 import type { DateLabels, DatePlaceholder } from './DateFieldCore';
 
-import { useControl } from 'react-use-control';
+import { useControlledValue } from '../../utils/use-controlled-value';
 
 import DateFieldCore from './DateFieldCore';
 
 type DateFieldProps = {
-  /** `"YYYY-MM-DD"` (Datepicker's value semantics) or `''` when empty;
-   * commits fire only when every segment holds a valid date. */
   value?: ControlOrValue<string>;
   onChange?: (value: string) => void;
-  /** Locale feeding the month segment's aria-valuetext (localized long
-   * month names, e.g. locale="fr" reads "mars"). */
   locale?: string;
   disabled?: boolean;
   placeholder?: DatePlaceholder;
   labels?: DateLabels;
   className?: string;
-  /** Forwarded to the current tab-stop segment span — the element form
-   * bridges and `ref.current.focus()` reach. */
   ref?: Ref<HTMLSpanElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange'>;
 
@@ -35,11 +29,7 @@ export default function DateField({
   ref,
   ...rest
 }: DateFieldProps) {
-  const [value, setValue] = useControl(valueControl, '');
-  const commit = (next: string) => {
-    setValue(next);
-    onChange?.(next);
-  };
+  const [value, commit] = useControlledValue(valueControl, '', onChange);
 
   return (
     <DateFieldCore

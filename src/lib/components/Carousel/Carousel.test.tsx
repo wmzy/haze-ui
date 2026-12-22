@@ -15,15 +15,10 @@ import Carousel from './Carousel';
 
 import CarouselSlide from './CarouselSlide';
 
-// jsdom does not implement scrollIntoView; the stub is kept in a
-// variable so call assertions never dereference the method (Tour.test
-// precedent). clearMocks (vitest default) resets it between tests; the
-// prototype is restored after the file's last test.
 const { fn: scrollIntoView, restore: restoreScrollIntoView } =
   stubScrollIntoView();
 afterAll(restoreScrollIntoView);
 
-/** 受控探针：暴露当前幻灯片索引。 */
 function ProbeCarousel(props: Partial<ComponentProps<typeof Carousel>>) {
   const [current, , control] = useControl(undefined, 0);
   return (
@@ -43,7 +38,6 @@ const regionOf = () =>
 const trackOf = () => regionOf().firstElementChild as HTMLElement;
 const slideOf = () => screen.getByTestId('slide');
 
-/** 轨道没有固有尺寸（jsdom 无布局）：按需注入矩形。 */
 function mockWidth(el: HTMLElement, width: number) {
   el.getBoundingClientRect = () =>
     ({
@@ -180,7 +174,6 @@ describe('Carousel', () => {
     expect(screen.getByTestId('slide')).toHaveTextContent('1');
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByTestId('slide')).toHaveTextContent('0');
-    // Wraps in both directions.
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByTestId('slide')).toHaveTextContent('2');
     await user.keyboard('{End}');
@@ -197,7 +190,6 @@ describe('Carousel', () => {
       </div>
     );
     regionOf().focus();
-    // In rtl ← is the advance key (mirrored slide order).
     await user.keyboard('{ArrowLeft}');
     expect(slideOf()).toHaveTextContent('1');
     await user.keyboard('{ArrowRight}');
@@ -227,7 +219,7 @@ describe('Carousel', () => {
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(slideOf()).toHaveTextContent('0'); // 循环
+    expect(slideOf()).toHaveTextContent('0');
     vi.useRealTimers();
   });
 
@@ -279,22 +271,21 @@ describe('Carousel pauseOnHover', () => {
     vi.useFakeTimers();
     render(<ProbeCarousel autoPlay interval={1000} pauseOnHover />);
     act(() => {
-      vi.advanceTimersByTime(400); // 计时进行中
+      vi.advanceTimersByTime(400);
     });
-    fireEvent.pointerEnter(regionOf()); // 暂停：已入账 400，剩余 600
+    fireEvent.pointerEnter(regionOf());
     act(() => {
-      vi.advanceTimersByTime(500); // 暂停期间不走预算
+      vi.advanceTimersByTime(500);
     });
     expect(slideOf()).toHaveTextContent('0');
-    fireEvent.pointerLeave(regionOf()); // 恢复：从剩余 600 继续
+    fireEvent.pointerLeave(regionOf());
     act(() => {
       vi.advanceTimersByTime(599);
     });
-    expect(slideOf()).toHaveTextContent('0'); // 剩余预算尚未耗尽
+    expect(slideOf()).toHaveTextContent('0');
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    // 恰好在剩余预算点推进——重置式实现要到 t=1900 才翻页
     expect(slideOf()).toHaveTextContent('1');
     vi.useRealTimers();
   });
@@ -308,14 +299,13 @@ describe('Carousel pauseOnHover', () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(slideOf()).toHaveTextContent('0'); // 焦点在内：暂停
-    // 焦点在轮播内部移动（圆点→按钮）不算离开
+    expect(slideOf()).toHaveTextContent('0');
     fireEvent.blur(dot, { relatedTarget: next });
     act(() => {
       vi.advanceTimersByTime(3000);
     });
     expect(slideOf()).toHaveTextContent('0');
-    fireEvent.blur(next, { relatedTarget: document.body }); // 焦点真正离开
+    fireEvent.blur(next, { relatedTarget: document.body });
     act(() => {
       vi.advanceTimersByTime(999);
     });
@@ -332,7 +322,7 @@ describe('Carousel pointer drag', () => {
   it('follows the pointer by driving scrollLeft and pages past the threshold', () => {
     render(<ProbeCarousel />);
     const track = trackOf();
-    mockWidth(track, 400); // 翻页阈值 = 100
+    mockWidth(track, 400);
     fireEvent.pointerDown(track, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -344,12 +334,10 @@ describe('Carousel pointer drag', () => {
       pointerType: 'mouse',
       clientX: 150,
     });
-    // 内容跟随：起点 scrollLeft 0 − 位移 −50 = 50（程序化驱动，非原生滚动）
     expect(track.scrollLeft).toBe(50);
     fireEvent.pointerMove(track, { pointerId: 1, pointerType: 'mouse', clientX: 60 });
     fireEvent.pointerUp(track, { pointerId: 1, pointerType: 'mouse', clientX: 60 });
-    expect(slideOf()).toHaveTextContent('1'); // 左拖 140 > 阈值 → 下一页
-    // 拖拽样式清理：不留 inline 痕迹
+    expect(slideOf()).toHaveTextContent('1');
     expect(track.style.scrollBehavior).toBe('');
     expect(track.style.scrollSnapType).toBe('');
     expect(track.style.userSelect).toBe('');
@@ -359,8 +347,8 @@ describe('Carousel pointer drag', () => {
     render(<ProbeCarousel />);
     const track = trackOf();
     mockWidth(track, 400);
-    pointerDrag(track, 200, 380); // 右拖 180
-    expect(slideOf()).toHaveTextContent('2'); // 0 的上一页循环到 2
+    pointerDrag(track, 200, 380);
+    expect(slideOf()).toHaveTextContent('2');
   });
 
   it('snaps back when the drag stays below the threshold', () => {
@@ -368,7 +356,7 @@ describe('Carousel pointer drag', () => {
     const track = trackOf();
     mockWidth(track, 400);
     const spy = vi.spyOn(track.children[0] as HTMLElement, 'scrollIntoView');
-    pointerDrag(track, 200, 160); // |−40| < 100
+    pointerDrag(track, 200, 160);
     expect(slideOf()).toHaveTextContent('0');
     expect(spy).toHaveBeenLastCalledWith({
       behavior: 'smooth',
@@ -389,12 +377,12 @@ describe('Carousel pointer drag', () => {
       clientX: 200,
     });
     track.dispatchEvent(down);
-    expect(down.defaultPrevented).toBe(false); // 不破坏原生 scroll-snap
+    expect(down.defaultPrevented).toBe(false);
     fireEvent.pointerMove(track, { pointerId: 1, pointerType: 'touch', clientX: 50 });
     fireEvent.pointerUp(track, { pointerId: 1, pointerType: 'touch', clientX: 50 });
-    expect(track.scrollLeft).toBe(0); // 未代管 scrollLeft
-    expect(slideOf()).toHaveTextContent('0'); // 未翻页
-    expect(track.style.userSelect).toBe(''); // 未接管手势
+    expect(track.scrollLeft).toBe(0);
+    expect(slideOf()).toHaveTextContent('0');
+    expect(track.style.userSelect).toBe('');
   });
 
   it('mirrors the drag paging direction under dir="rtl"', () => {
@@ -405,7 +393,7 @@ describe('Carousel pointer drag', () => {
     );
     const track = trackOf();
     mockWidth(track, 400);
-    pointerDrag(track, 200, 380); // 右拖在 RTL 是下一页（行进侧镜像）
+    pointerDrag(track, 200, 380);
     expect(slideOf()).toHaveTextContent('1');
   });
 
@@ -426,7 +414,6 @@ describe('Carousel pointer drag', () => {
     pointerDrag(track, 200, 380);
     fireEvent.click(screen.getByRole('button', { name: 'Inner' }));
     expect(onClick).not.toHaveBeenCalled();
-    // 非拖拽的普通点击不受影响
     fireEvent.click(screen.getByRole('button', { name: 'Inner' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -462,7 +449,7 @@ describe('Carousel pointer drag', () => {
       clientX: 200,
     });
     act(() => {
-      vi.advanceTimersByTime(2000); // 按压期间暂停
+      vi.advanceTimersByTime(2000);
     });
     expect(slideOf()).toHaveTextContent('0');
     fireEvent.pointerUp(track, { pointerId: 1, pointerType: 'mouse', clientX: 205 });
@@ -471,7 +458,7 @@ describe('Carousel pointer drag', () => {
     });
     expect(slideOf()).toHaveTextContent('0');
     act(() => {
-      vi.advanceTimersByTime(1); // 释放后按剩余预算推进
+      vi.advanceTimersByTime(1);
     });
     expect(slideOf()).toHaveTextContent('1');
     vi.useRealTimers();
@@ -487,7 +474,7 @@ describe('Carousel fade effect', () => {
     expect(slides).toHaveLength(3);
     expect(slides[0]).toHaveAttribute('data-active');
     expect(slides[0]).not.toHaveAttribute('inert');
-    expect(slides[1]).toHaveAttribute('inert'); // 非激活页不可交互/不可聚焦
+    expect(slides[1]).toHaveAttribute('inert');
     expect(slides[1]).not.toHaveAttribute('data-active');
   });
 
@@ -524,7 +511,7 @@ describe('Carousel fade effect', () => {
     render(<ProbeCarousel effect="fade" />);
     const track = trackOf();
     mockWidth(track, 400);
-    pointerDrag(track, 200, 20, 'mouse'); // 左拖 180 → 下一页
+    pointerDrag(track, 200, 20, 'mouse');
     expect(slideOf()).toHaveTextContent('1');
     pointerDrag(track, 200, 20, 'touch');
     expect(slideOf()).toHaveTextContent('2');
@@ -555,9 +542,9 @@ describe('Carousel imperative handle', () => {
     act(() => ref.current?.next());
     expect(slideOf()).toHaveTextContent('2');
     act(() => ref.current?.next());
-    expect(slideOf()).toHaveTextContent('0'); // 循环过尾
+    expect(slideOf()).toHaveTextContent('0');
     act(() => ref.current?.prev());
-    expect(slideOf()).toHaveTextContent('2'); // 循环回头
+    expect(slideOf()).toHaveTextContent('2');
   });
 
   it('scrollTo drives the same value path as the dots and scrolls the slide into view', () => {
@@ -567,7 +554,6 @@ describe('Carousel imperative handle', () => {
     const spy = vi.spyOn(track.children[2] as HTMLElement, 'scrollIntoView');
     act(() => ref.current?.scrollTo(2));
     expect(slideOf()).toHaveTextContent('2');
-    // 与箭头/圆点同一条 effect 路径：滚动由 value effect 执行
     expect(spy).toHaveBeenCalledWith({
       behavior: 'smooth',
       block: 'nearest',
@@ -613,7 +599,6 @@ describe('Carousel default-form regression guard', () => {
   it('renders no trace of the new props when they are omitted', () => {
     render(<ProbeCarousel />);
     const track = trackOf();
-    // 轨道仍是单个 Linaria 类，无 inline 样式
     expect(track.className.trim().split(/\s+/)).toHaveLength(1);
     expect(track.getAttribute('style')).toBeNull();
     const slides = screen.getAllByRole('group');

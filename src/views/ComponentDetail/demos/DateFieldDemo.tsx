@@ -1,9 +1,10 @@
-import { useState } from 'react';
 import { useControl } from 'react-use-control';
 
-import { Button, DateField, DateFieldCore, Form, FormItem, useForm } from '@/lib';
+import { DateField, DateFieldCore } from '@/lib';
 
 import { fieldRow } from '../styles';
+
+import FieldFormDemo from './FieldFormDemo';
 
 import {
   AccessibilitySection,
@@ -14,7 +15,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── DateField ─────────────────────────────────────────────────
 export default function DateFieldDemo() {
   const [, , valueCtrl] = useControl(undefined, '');
   const [value] = useControl(valueCtrl);
@@ -70,7 +70,11 @@ export default function DateFieldDemo() {
           <code>input</code> channel binds it declaratively — same wiring
           as InputCore.
         </p>
-        <DateFieldForm />
+        <FieldFormDemo
+          name='birthday'
+          label='Birthday'
+          input={DateFieldCore}
+        />
       </DemoSection>
 
       <DemoSection title='Disabled'>
@@ -109,36 +113,5 @@ export default function DateFieldDemo() {
 
       <CssVarsSection component='date-field' />
     </DemoPage>
-  );
-}
-
-function DateFieldForm() {
-  const form = useForm({ initialValues: { birthday: '' } });
-  const [submitted, setSubmitted] = useState<string | null>(null);
-
-  return (
-    <Form form={form} onValidSubmit={(values) => setSubmitted(values.birthday)}>
-      <div className={fieldRow}>
-        <FormItem
-          form={form}
-          name='birthday'
-          label='Birthday'
-          input={DateFieldCore}
-          mode='onBlur'
-        />
-      </div>
-      <div className={fieldRow}>
-        {/* haze Button renders type="button" — drive the form's submit
-            flow explicitly, as the CRUD recipe does. */}
-        <Button onClick={(e) => e.currentTarget.form?.requestSubmit()}>
-          Submit
-        </Button>
-        {submitted !== null && (
-          <span style={hintStyle}>
-            Submitted: {submitted || '(empty)'}
-          </span>
-        )}
-      </div>
-    </Form>
   );
 }

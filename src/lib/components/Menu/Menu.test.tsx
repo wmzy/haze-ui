@@ -95,10 +95,7 @@ describe('Menu', () => {
     );
     const trigger = screen.getByText('Open');
     await user.click(trigger);
-    // Opening moves focus into the menu (useFocusScope autoFocus).
     expect(screen.getByText('Action 1')).toHaveFocus();
-    // Escape: focus used to drop to <body> once the hidden panel took
-    // the focused item out of the tab order — the scope returns it.
     fireEvent.keyDown(screen.getByText('Action 1'), { key: 'Escape' });
     expect(trigger).toHaveFocus();
   });
@@ -111,7 +108,6 @@ describe('Menu', () => {
       </Menu>
     );
     const menu = screen.getByRole('menu');
-    // Resident panel: mounted while closed, data-state drives the fade.
     expect(menu).toHaveAttribute('data-state', 'closed');
     await user.click(screen.getByText('Open'));
     expect(menu).toHaveAttribute('data-state', 'open');
@@ -139,8 +135,6 @@ describe('Menu', () => {
       </Menu>
     );
     await user.click(screen.getByText('Open'));
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -200,7 +194,6 @@ describe('MenuItem', () => {
       const item = screen.getByRole('menuitem', { name: 'Docs' });
       expect(item.tagName).toBe('A');
       expect(item).toHaveAttribute('href', '/docs');
-      // button-only attrs are gated off the anchor shape
       expect(item).not.toHaveAttribute('type');
       await user.click(item);
       expect(onSelect).toHaveBeenCalledOnce();
@@ -218,8 +211,6 @@ describe('MenuItem', () => {
     });
 
     it('as with a custom component: target props flow through, wiring lands on the anchor', () => {
-      // router-Link shape: own props (to) plus forwarded anchor props —
-      // also exercises the polymorphic typing (to must type-check)
       function Link({ to, ...rest }: { to: string } & ComponentPropsWithoutRef<'a'>) {
         return <a href={to} {...rest} />;
       }
@@ -249,7 +240,6 @@ describe('MenuDivider', () => {
 });
 
 describe('Menu submenu', () => {
-  /** Root menu + one submenu, both levels controlled. */
   function Harness() {
     const [rootOpen, , rootCtrl] = useControl(undefined, false);
     const [subOpen, , subCtrl] = useControl(undefined, false);
@@ -322,7 +312,6 @@ describe('Menu submenu', () => {
     expect(more).toBeInTheDocument();
     expect(more).toHaveAttribute('aria-haspopup', 'menu');
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    // The nested menu is only referenced while open.
     expect(more).not.toHaveAttribute('aria-owns');
   });
 
@@ -333,7 +322,6 @@ describe('Menu submenu', () => {
     expect(subMenu).toBeInTheDocument();
     expect(more).toHaveAttribute('aria-owns', subMenu.id);
     expect(screen.getByText('Sub One')).toHaveFocus();
-    // Root-level items stay outside the nested menu's traversal.
     expect(screen.getAllByRole('menu')).toHaveLength(2);
   });
 
@@ -342,7 +330,6 @@ describe('Menu submenu', () => {
     const zed = screen.getByText('Zed');
     zed.focus();
     fireEvent.keyDown(zed, { key: 'ArrowDown' });
-    // wraps to the first sub item, never escapes to the root level
     expect(screen.getByText('Sub One')).toHaveFocus();
     fireEvent.keyDown(screen.getByText('Sub One'), { key: 'ArrowDown' });
     expect(zed).toHaveFocus();
@@ -352,7 +339,6 @@ describe('Menu submenu', () => {
     renderOpenSubmenu();
     const subOne = screen.getByText('Sub One');
     subOne.focus();
-    // 'z' matches Zed in the submenu
     fireEvent.keyDown(subOne, { key: 'z' });
     expect(screen.getByText('Zed')).toHaveFocus();
   });
@@ -361,8 +347,6 @@ describe('Menu submenu', () => {
     renderOpenSubmenu();
     const subOne = screen.getByText('Sub One');
     subOne.focus();
-    // 'p' would match the root-level 'Plain' if the buffer leaked up;
-    // within the submenu it matches nothing, so focus stays put.
     fireEvent.keyDown(subOne, { key: 'p' });
     expect(subOne).toHaveFocus();
   });
@@ -401,7 +385,6 @@ describe('Menu submenu', () => {
     more.focus();
     fireEvent.keyDown(more, { key: 'Escape' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    // the root menu itself stays open (its panel is resident)
     expect(screen.getByRole('menuitem', { name: 'Plain' })).toBeInTheDocument();
   });
 
@@ -438,14 +421,12 @@ describe('Menu submenu', () => {
       const more = screen.getByRole('menuitem', { name: 'More' });
       const plain = screen.getByRole('menuitem', { name: 'Plain' });
       plain.focus();
-      // pointerover drives both React's pointerenter and the region check
       fireEvent.pointerOver(more);
       expect(more).toHaveAttribute('aria-expanded', 'false');
       act(() => { vi.advanceTimersByTime(SUBMENU_OPEN_DELAY_MS - 1); });
       expect(more).toHaveAttribute('aria-expanded', 'false');
       act(() => { vi.advanceTimersByTime(1); });
       expect(more).toHaveAttribute('aria-expanded', 'true');
-      // hover never moves keyboard focus
       expect(plain).toHaveFocus();
     } finally {
       vi.useRealTimers();
@@ -538,7 +519,6 @@ describe('Menu submenu', () => {
     fireEvent.keyDown(deeper, { key: 'ArrowRight' });
     expect(deeper).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Deep Item')).toHaveFocus();
-    // Escape peels exactly the innermost level
     fireEvent.keyDown(screen.getByText('Deep Item'), { key: 'Escape' });
     expect(deeper).toHaveAttribute('aria-expanded', 'false');
     expect(more).toHaveAttribute('aria-expanded', 'true');
@@ -554,7 +534,6 @@ describe('Menu submenu', () => {
     const stops = screen
       .getAllByRole('menuitem')
       .filter((el) => el.tabIndex === 0);
-    // one stop in the root level (the sub trigger), one in the submenu
     expect(stops).toHaveLength(2);
     expect(stops.map((el) => el.textContent)).toEqual(['More', 'Zed']);
   });
@@ -599,8 +578,6 @@ describe('Menu submenu', () => {
         </MenuSub>
       </Menu>
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -669,10 +646,6 @@ describe('MenuCheckboxItem', () => {
     item.focus();
     await user.keyboard('{Enter}');
     expect(item).toHaveAttribute('aria-checked', 'true');
-    // Space must reach the browser's native button activation: the menu
-    // keyboard layer lets the keydown through (jsdom/user-event do not
-    // perform the space→click step, so the UA click is dispatched by
-    // hand and the toggle must follow).
     const space = new KeyboardEvent('keydown', {
       key: ' ',
       bubbles: true,
@@ -761,9 +734,6 @@ describe('MenuRadioGroup', () => {
     expect(dark).toHaveAttribute('aria-checked', 'true');
     const light = screen.getByRole('menuitemradio', { name: 'Light' });
     expect(light).toHaveAttribute('aria-checked', 'false');
-    // Space reaches the native activation (see the checkbox test for the
-    // jsdom caveat) — the space keydown is not swallowed, then the UA
-    // click selects the focused radio.
     const space = new KeyboardEvent('keydown', {
       key: ' ',
       bubbles: true,
@@ -820,10 +790,8 @@ describe('MenuGroup', () => {
       </Menu>
     );
     const label = screen.getByText('Actions');
-    // not focusable, and never part of the roving item set
     expect(label.tabIndex).toBe(-1);
     expect(label.closest('[role^="menuitem"]')).toBeNull();
-    // the open menu auto-focuses its first ITEM — never the label
     expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'One' }), { key: 'End' });
     expect(screen.getByRole('menuitem', { name: 'Two' })).toHaveFocus();
@@ -854,13 +822,11 @@ describe('Menu keyboard across item types', () => {
       screen.getByRole('menuitemradio', { name: 'Bold' }),
       screen.getByRole('menuitem', { name: 'Omega' }),
     ];
-    // the open menu auto-focuses its first item
     expect(expected[0]).toHaveFocus();
     for (let i = 1; i < expected.length; i++) {
       fireEvent.keyDown(expected[i - 1]!, { key: 'ArrowDown' });
       expect(expected[i]).toHaveFocus();
     }
-    // wraps back to the first item (a plain menuitem)
     fireEvent.keyDown(expected[3]!, { key: 'ArrowDown' });
     expect(expected[0]).toHaveFocus();
     fireEvent.keyDown(expected[0]!, { key: 'End' });
@@ -880,14 +846,11 @@ describe('Menu keyboard across item types', () => {
 
   it('matches checkbox and radio labels through typeahead', () => {
     const view = renderMixed();
-    // the open menu auto-focuses its first item (Alpha)
     expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Alpha' }), { key: 'c' });
     expect(screen.getByRole('menuitemcheckbox', { name: 'Cut' })).toHaveFocus();
-    // characters accumulate within the window: 'cu' still matches Cut
     fireEvent.keyDown(screen.getByRole('menuitemcheckbox', { name: 'Cut' }), { key: 'u' });
     expect(screen.getByRole('menuitemcheckbox', { name: 'Cut' })).toHaveFocus();
-    // a fresh instance (fresh typeahead buffer) reaches the radio item
     view.unmount();
     renderMixed();
     expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
@@ -946,7 +909,6 @@ describe('Menu items data API', () => {
     await user.click(dark);
     expect(dark).toHaveAttribute('aria-checked', 'true');
     expect(light).toHaveAttribute('aria-checked', 'false');
-    // the labeled group still names the whole radio cluster
     expect(screen.getByRole('group', { name: 'Theme' })).toContainElement(dark);
   });
 
@@ -1003,8 +965,6 @@ describe('Menu axe with selection items', () => {
         <MenuItem danger>Delete</MenuItem>
       </Menu>
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -1048,8 +1008,6 @@ describe('Menu classNames slots', () => {
         </MenuSub>
       </Menu>
     );
-    // two role="menu" panels render (the main panel plus the resident
-    // submenu panel) — the main one comes first in DOM order
     const menus = screen.getAllByRole('menu');
     expect(menus[0]).toHaveClass('slot-panel');
     expect(menus[1]).toHaveClass('slot-sub-content');
@@ -1119,11 +1077,8 @@ describe('Menu classNames slots', () => {
 });
 
 describe('Menu virtualization', () => {
-  // Row height of the virtualized path — VIRTUAL_ROW_HEIGHT in Menu.tsx
-  // (space-2 padding block + the text-sm line box at leading-normal).
   const ROW_HEIGHT = 37;
 
-  /** 300 plain items with one distinctive typeahead target at index 42. */
   function makeItems(count: number): MenuDataItem[] {
     return Array.from({ length: count }, (_, i) =>
       i === 42 && count > 42
@@ -1132,9 +1087,6 @@ describe('Menu virtualization', () => {
     );
   }
 
-  // jsdom has no layout: scrollHeight reads 0, which clamps every
-  // programmatic scrollTop to 0 inside VirtualList.scrollToIndex. Give
-  // the scrollport a real range (Select's virtualization test pattern).
   function giveScrollRange(port: HTMLElement, rows: number) {
     Object.defineProperty(port, 'scrollHeight', {
       value: rows * ROW_HEIGHT,
@@ -1152,7 +1104,6 @@ describe('Menu virtualization', () => {
     const mounted = screen.getAllByRole('menuitem');
     expect(mounted.length).toBeGreaterThan(0);
     expect(mounted.length).toBeLessThan(300);
-    // far outside the initial window
     expect(screen.queryByText('Item 100')).not.toBeInTheDocument();
     expect(screen.getByText('Item 0')).toBeInTheDocument();
   });
@@ -1166,7 +1117,6 @@ describe('Menu virtualization', () => {
   it('moves focus across the virtual window with ArrowDown', () => {
     render(<Menu open trigger="T" virtualized items={makeItems(300)} />);
     giveScrollRange(getPort(), 300);
-    // the open menu auto-focuses its first item
     let focused: HTMLElement = screen.getByRole('menuitem', { name: 'Item 0' });
     expect(focused).toHaveFocus();
     for (let i = 1; i <= 14; i++) {
@@ -1174,7 +1124,6 @@ describe('Menu virtualization', () => {
       focused = screen.getByRole('menuitem', { name: `Item ${i}` });
       expect(focused).toHaveFocus();
     }
-    // the window followed: the rows left behind are unmounted
     expect(screen.queryByText('Item 0')).not.toBeInTheDocument();
     expect(screen.getByText('Item 14')).toBeInTheDocument();
   });
@@ -1191,24 +1140,20 @@ describe('Menu virtualization', () => {
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Alpha' }), {
       key: 'ArrowDown',
     });
-    // the divider and the disabled Beta are both skipped
     expect(screen.getByRole('menuitem', { name: 'Gamma' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Gamma' }), {
       key: 'ArrowDown',
     });
-    // wraps back to Alpha
     expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
   });
 
   it('enters on the last focusable row for ArrowUp while focus sits on no row', () => {
-    // the WAI-ARIA entry rule, shared with the plain keyboard layer
     const items: MenuDataItem[] = [
       { type: 'item', label: 'Alpha' },
       { type: 'item', label: 'Beta', disabled: true },
       { type: 'divider' },
     ];
     render(<Menu open trigger="T" virtualized items={items} />);
-    // focus parked off the rows: the open menu had it on Item 0
     (document.activeElement as HTMLElement).blur();
     expect(document.body).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
@@ -1236,9 +1181,6 @@ describe('Menu virtualization', () => {
     render(<Menu open trigger="T" virtualized items={items} />);
     const box = screen.getByRole('menuitemcheckbox', { name: 'Status bar' });
     box.focus();
-    // the same carve-out as the plain layer: Space must reach the native
-    // activation (the UA click is dispatched by hand — jsdom has no
-    // space→click step)
     const space = new KeyboardEvent('keydown', {
       key: ' ',
       bubbles: true,
@@ -1262,7 +1204,6 @@ describe('Menu virtualization', () => {
     expect(last).toHaveFocus();
     fireEvent.keyDown(last, { key: 'Home' });
     expect(screen.getByRole('menuitem', { name: 'Item 0' })).toHaveFocus();
-    // the window is back at the top
     expect(screen.queryByText('Item 299')).not.toBeInTheDocument();
   });
 
@@ -1270,7 +1211,6 @@ describe('Menu virtualization', () => {
     render(<Menu open trigger="T" virtualized items={makeItems(300)} />);
     giveScrollRange(getPort(), 300);
     expect(screen.getByRole('menuitem', { name: 'Item 0' })).toHaveFocus();
-    // 't' matches only the target at index 42 — well past the window
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Item 0' }), {
       key: 't',
     });
@@ -1297,7 +1237,6 @@ describe('Menu virtualization', () => {
       })),
     ];
     render(<Menu open trigger="T" virtualized items={items} />);
-    // the sub trigger is a root-level row: arrows reach it
     const alpha = screen.getByRole('menuitem', { name: 'Alpha' });
     expect(alpha).toHaveFocus();
     fireEvent.keyDown(alpha, { key: 'ArrowDown' });
@@ -1306,12 +1245,10 @@ describe('Menu virtualization', () => {
     fireEvent.keyDown(more, { key: 'ArrowRight' });
     expect(more).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menuitem', { name: 'Sub One' })).toHaveFocus();
-    // submenu-level navigation stays inside the submenu (plain DOM level)
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Sub One' }), {
       key: 'ArrowDown',
     });
     expect(screen.getByRole('menuitem', { name: 'Sub Two' })).toHaveFocus();
-    // Escape closes only the submenu and returns focus to its trigger
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Sub Two' }), {
       key: 'Escape',
     });
@@ -1325,7 +1262,6 @@ describe('Menu virtualization', () => {
     const stops = () =>
       screen.getAllByRole('menuitem').filter((el) => el.tabIndex === 0);
     expect(stops()).toHaveLength(1);
-    // after crossing the window the stop follows focus
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Item 0' }), {
       key: 'End',
     });
@@ -1368,7 +1304,6 @@ describe('Menu virtualization', () => {
         />
       );
       expect(document.querySelector('[data-virtualized]')).toBeNull();
-      // the group keeps its full DOM semantics
       expect(screen.getByRole('group', { name: 'View' })).toBeInTheDocument();
       expect(screen.getByRole('menuitemcheckbox', { name: 'Status bar' })).toBeInTheDocument();
       expect(spy).toHaveBeenCalledWith(expect.stringContaining('virtualized'));
@@ -1416,8 +1351,6 @@ describe('Menu virtualization', () => {
         ]}
       />
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

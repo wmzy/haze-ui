@@ -2,9 +2,6 @@ import { act, render, screen } from '@testing-library/react';
 
 import CountUp from './CountUp';
 
-// jsdom 没有 matchMedia——装一个恒定 matches 的 stub 驱动
-// usePrefersReducedMotion（useMediaQuery 已有缺失守卫，这里只为给它
-// 一个可控的查询结果）。
 function installReducedMotion(matches: boolean) {
   window.matchMedia = (query: string) =>
     ({
@@ -20,7 +17,6 @@ function installReducedMotion(matches: boolean) {
   };
 }
 
-// 假 rAF：只排队回调，测试用显式时间戳逐帧驱动。
 type FrameCallback = (now: number) => void;
 
 function installFakeRaf() {
@@ -37,7 +33,6 @@ function installFakeRaf() {
   return {
     raf,
     cancel,
-    /** 跑掉当前排队的帧（新调度的帧留给下一次调用）。 */
     flush(now: number) {
       for (const frame of frames.splice(0)) {
         act(() => frame(now));
@@ -52,18 +47,15 @@ describe('CountUp', () => {
     const raf = installFakeRaf();
     try {
       render(<CountUp to={100} duration={1200} />);
-      // 挂载帧：初始值 from=0
       expect(screen.getByText('0')).toBeInTheDocument();
       expect(raf.pending()).toBe(1);
 
       const t0 = performance.now();
-      // 半程：ease-out 下应已越过中点
       raf.flush(t0 + 600);
       const mid = Number(screen.getByText(/^\d+$/).textContent);
       expect(mid).toBeGreaterThan(50);
       expect(mid).toBeLessThan(100);
 
-      // 终点：钳位到 t=1，精确落点
       raf.flush(t0 + 5000);
       expect(screen.getByText('100')).toBeInTheDocument();
       expect(raf.pending()).toBe(0);
@@ -117,7 +109,6 @@ describe('CountUp', () => {
 
       rerender(<CountUp to={300} duration={1200} />);
       raf.flush(t0 + 10000 + 600);
-      // 半程值 ≈ 100 + 200×0.875 = 275（若错误地从 0 重来则是 262）
       const mid = Number(screen.getByText(/^\d+$/).textContent);
       expect(mid).toBeGreaterThan(270);
       raf.flush(t0 + 10000 + 5000);

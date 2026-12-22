@@ -25,18 +25,7 @@ import {
   zodResolver,
 } from '@/lib';
 
-/*
- * The live source behind the Recipes "CRUD table" section — the docs
- * show this very file via ?raw, so demo and code never drift. Shape is
- * the classic CRUD screen: list + search + server pagination/sorting +
- * create/edit dialog form + delete confirm + toast feedback.
- */
 
-// ─── The fake server ────────────────────────────────────────────────────
-// Same contract a real backend offers: query(page, sorting, search) →
-// { rows, pageCount } plus create/update/delete mutations. The demo
-// shell adds a 300ms roundtrip delay so loading states are visible;
-// swap the bodies for fetch() calls and nothing else changes.
 
 type MemberRole = 'admin' | 'editor' | 'viewer';
 
@@ -70,9 +59,6 @@ function nextMemberId() {
 }
 
 function createMember(values: MemberFormValues) {
-  // Newest first — most real CRUD endpoints default to reverse-chronological
-  // order, and it is what makes "go to page 1" after a create land the new
-  // record on screen.
   SERVER_MEMBERS.unshift({ id: nextMemberId(), ...values, role: values.role as MemberRole });
 }
 
@@ -108,7 +94,6 @@ function queryMembers(
   const first = sorting[0];
   const sorted = first
     ? [...filtered].sort((a, b) => {
-        // key narrows past 'id' in the else branch → plain string compare
         const key = first.id as keyof MemberRow;
         const cmp = key === 'id' ? a.id - b.id : a[key].localeCompare(b[key]);
         return first.desc ? -cmp : cmp;
@@ -120,7 +105,6 @@ function queryMembers(
   };
 }
 
-// ─── Form: zod validators, one adapter per schema ──────────────────────
 
 type MemberFormValues = { name: string; email: string; role: MemberRole | '' };
 
@@ -140,12 +124,6 @@ function roleBadge(role: MemberRole) {
   return <Badge>{role}</Badge>;
 }
 
-/**
- * One dialog form, fresh per open: the parent remounts it (key=session),
- * so `initialValues` alone loads the record being edited — no reset
- * plumbing. The `input` channel binds the cores declaratively; FormItem
- * wires id, aria attributes, onBlur/onChange and the value itself.
- */
 function MemberForm({
   member,
   onCancel,
@@ -197,8 +175,6 @@ function MemberForm({
         </FormItem>
       </div>
       <div className={formFooter}>
-        {/* haze Button renders type="button" — drive the form's submit
-            flow explicitly, as the zod recipe does. */}
         <Button onClick={(e) => e.currentTarget.form?.requestSubmit()}>
           Save
         </Button>
@@ -210,7 +186,6 @@ function MemberForm({
   );
 }
 
-// ─── The screen ─────────────────────────────────────────────────────────
 
 export function MemberCrudDemo() {
   return (
@@ -223,21 +198,12 @@ export function MemberCrudDemo() {
 function MemberCrud() {
   const toast = useToast();
 
-  // Search flows through a Control: a plain value would be an
-  // uncontrolled *initial* value — later prop changes are ignored. The
-  // Input's own writes update `search`; the native onChange below only
-  // restarts the pagination.
   const [search, , searchCtrl] = useControl(undefined, '');
 
   const [page, setPage] = useState(1);
   const [sorting, setSorting] = useState<SortingState>([]);
-  // Bumped by every mutation — the refetch trigger for the current
-  // (page, sorting, search).
   const [reloadKey, setReloadKey] = useState(0);
 
-  // The last answer the server gave. While it lags the requested
-  // (page, sorting, search, reloadKey) the table shows the loading
-  // skeleton — derived, never stored.
   const [snapshot, setSnapshot] = useState(() => ({
     page: 1,
     sorting: [] as SortingState,
@@ -265,9 +231,6 @@ function MemberCrud() {
     return () => clearTimeout(timer);
   }, [pending, page, sorting, search, reloadKey]);
 
-  // Dialog state: open travels through a Control (same rule as search);
-  // `editing === null` means create mode, and `session` remounts the
-  // form on every open so initialValues reload the record.
   const [, setDialogOpen, dialogOpenCtrl] = useControl(undefined, false);
   const [editing, setEditing] = useState<MemberRow | null>(null);
   const [session, setSession] = useState(0);
@@ -303,13 +266,12 @@ function MemberCrud() {
   }, [setConfirmOpen]);
 
   const handleSubmit = (values: MemberFormValues) => {
-    // onValidSubmit implies every validator passed — role is a MemberRole.
     if (editing) {
       updateMember(editing.id, values);
       toast(`Updated ${values.name}`, { variant: 'success' });
     } else {
       createMember(values);
-      setPage(1); // newest-first server → the new record is on page 1
+      setPage(1);
       toast(`Created ${values.name}`, { variant: 'success' });
     }
     setReloadKey((k) => k + 1);
@@ -319,7 +281,6 @@ function MemberCrud() {
   const confirmDelete = () => {
     if (!pendingDelete) return;
     deleteMember(pendingDelete.id);
-    // The current page may have just emptied — clamp before refetching.
     const { pageCount } = queryMembers(page, sorting, search);
     if (page > pageCount) setPage(pageCount);
     setReloadKey((k) => k + 1);
@@ -367,7 +328,7 @@ function MemberCrud() {
           value={searchCtrl}
           placeholder='Search name or email…'
           aria-label='Search members'
-          onChange={() => setPage(1)} // a new query restarts at page 1
+          onChange={() => setPage(1)}
         />
         <Button onClick={openCreate}>New member</Button>
       </div>
@@ -413,7 +374,6 @@ function MemberCrud() {
   );
 }
 
-// ─── Layout ─────────────────────────────────────────────────────────────
 
 const frame = css`
   max-width: 760px;

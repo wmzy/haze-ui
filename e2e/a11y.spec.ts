@@ -3,14 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { waitForOpenAnimationToSettle } from './animation';
 
-/**
- * axe baseline for the core interactive components (Popover, menu class,
- * Toast, FormItem) — states both closed and open/errored, since the open
- * panels carry the aria wiring. Only WCAG-tagged rules run: the harness
- * page is not a real document (no landmarks/h1), and best-practice-only
- * rules like `region` / `page-has-heading-one` are noise here — the same
- * policy as the unit-level jest-axe scans, which disable `region`.
- */
 
 const WCAG_TAGS = [
   'wcag2a',
@@ -67,8 +59,6 @@ test.describe('axe baseline', () => {
 
   test('shown toast', async ({page}) => {
     await page.locator('#toast-opener').click();
-    // Demo opens a success toast, which now announces politely (role=status);
-    // only danger toasts use the assertive alert role.
     const toast = page.getByRole('status');
     await expect(toast).toBeVisible();
     await waitForOpenAnimationToSettle(toast);

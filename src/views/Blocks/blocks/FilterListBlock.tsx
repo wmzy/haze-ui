@@ -18,15 +18,6 @@ import {
   Select,
 } from '@/lib';
 
-/*
- * Filter list block: a catalog page with a filter rail. The rail (search
- * Input, category Checkboxes, region Select, sort Select) and the result
- * list never share components with the Crud/DataTable blocks — the list
- * itself is a stack of Cards, so this reads as a browsing page, not a
- * table page. Every filter is a Control (query / categories / region /
- * sort / page), active facets render as closable Chips, and an Empty
- * state plus Pagination close the loop.
- */
 
 type CatalogItem = {
   id: string;
@@ -163,8 +154,6 @@ function CatalogCard({ item }: { item: CatalogItem }) {
 }
 
 export default function FilterListBlock() {
-  // The whole filter state is user-facing — Controls, so a host app can
-  // preset, observe or drive this page from a URL.
   const [query, setQuery, queryCtrl] = useControl(undefined, '');
   const [categories, setCategories] = useControl<string[]>(undefined, []);
   const [region, setRegion, regionCtrl] = useControl(undefined, 'all');

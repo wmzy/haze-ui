@@ -3,7 +3,6 @@ import {
   writeLogicalScrollLeft,
 } from './scroll-offset';
 
-/** Detached element whose nearest `[dir]` ancestor carries `dir`. */
 function hostUnderDir(dir: 'ltr' | 'rtl'): HTMLDivElement {
   const carrier = document.createElement('div');
   carrier.setAttribute('dir', dir);

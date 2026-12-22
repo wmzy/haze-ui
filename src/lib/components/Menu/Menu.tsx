@@ -37,52 +37,11 @@ import { MenuClassNamesProvider } from './MenuContext';
 type MenuProps = {
   open?: ControlOrValue<boolean>;
   trigger?: ReactNode;
-  /**
-   * Data-driven alternative to composed children: plain items,
-   * checkboxes, radio groups, labeled groups, dividers and nested
-   * submenus, rendered through the same components the compound API
-   * uses. When passed, it replaces the panel's children.
-   */
   items?: MenuDataItem[];
-  /**
-   * Opt-in: render the data-driven `items` list through VirtualList so
-   * thousand-entry menus mount only the visible window (plus overscan)
-   * instead of the full DOM list. `false`/omitted keeps the plain DOM
-   * path byte-for-byte. The keyboard model follows the data — arrows,
-   * Home/End and typeahead reach rows outside the window by scrolling
-   * them in (`scrollToIndex`) and focusing them after the commit.
-   *
-   * Scope (correctness first — fixed-height rows only):
-   * - requires the `items` data API; composed `children` cannot be
-   *   windowed and render through the plain path (dev-only error);
-   * - `group` entries keep their plain path too — group/radio-group
-   *   semantics need the DOM wrapper a windowed row cannot provide
-   *   (dev-only error);
-   * - every remaining entry is a fixed-height row (`item`, `checkbox`,
-   *   `divider`, `sub`); variable-height content is not supported.
-   *   Submenus render as single rows whose panels are plain DOM, so
-   *   nested levels keep full keyboard/typeahead behavior.
-   */
   virtualized?: boolean;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape): declared once
-   * here and distributed to every family part through context (see
-   * {@link MenuClassNames}). Slot classes are appended at the end of
-   * each part's class list; per-part `className` props still land after
-   * the slot class. Not passing it renders identical output. A
-   * ConfigProvider `Menu.classNames` section merges under the prop,
-   * per key.
-   */
   classNames?: MenuClassNames;
   className?: string;
   children?: ReactNode;
-  /**
-   * Forwarded to the family's root wrapper `<div>`
-   * (`data-slot='menu'`) — the container holding both the trigger area
-   * and the floating panel. The panel itself is a native popover with
-   * its own DOM; reach it through `classNames.panel` styling or panel
-   * queries (`role="menu"`), not this ref.
-   */
   ref?: Ref<HTMLDivElement>;
 };
 
@@ -91,7 +50,6 @@ const container = css`
   display: inline-flex;
 `;
 
-/** The family record the data-driven `items` renderer composes from. */
 const menuFamily = {
   Item: MenuItem,
   CheckboxItem: MenuCheckboxItem,
@@ -104,26 +62,10 @@ const menuFamily = {
   SubContent: MenuSubContent,
 };
 
-/* Fixed row height of the virtualized path — the shared picker row
-   height (utils/picker-trigger's PICKER_ROW_HEIGHT, where the natural
-   row-box math and the stretch contract live); local alias kept for
-   the family-facing name. */
 const VIRTUAL_ROW_HEIGHT = PICKER_ROW_HEIGHT;
 
-/* Scrollport height of the virtualized list: eight rows (8 × 37).
-   Shorter lists size to their rows through Math.min at the call site
-   (Select's listbox precedent). */
 const VIRTUAL_MAX_HEIGHT = 296;
 
-/**
- * Virtualized list chrome: every item kind is stretched over its
- * absolutely-positioned, fixed-height row wrapper so hover/focus cover
- * the full row (Select's virtualRow precedent). border-box keeps the
- * stretched height inclusive of the item's own padding (buttons default
- * to content-box). The sub trigger stretches inside its wrapper — the
- * submenu panel itself is out of flow (native popover / fixed), so it
- * never contributes row height.
- */
 const virtualizedBody = css`
   & [data-index] > :where(
       [data-slot='menu-item'],
@@ -141,18 +83,10 @@ const virtualizedBody = css`
   }
 `;
 
-/** Typeahead text of a data entry: its label flattened to a string
- *  (utils/text's `reactNodeText`). Rows outside the virtual window
- *  have no DOM to read textContent from, so the match runs against
- *  the data model. */
 function menuEntryText(entry: MenuDataItem): string {
   return entry.type === 'divider' ? '' : reactNodeText(entry.label);
 }
 
-/** Rows that can take focus: everything but dividers and disabled
- *  entries (mirrors the `[role^="menuitem"]:not([disabled])` DOM
- *  selector the plain keyboard layer uses). `group` entries never
- *  reach the virtualized path but are excluded for totality. */
 function isFocusableEntry(entry: MenuDataItem): boolean {
   return (
     entry.type !== 'divider' &&
@@ -161,9 +95,6 @@ function isFocusableEntry(entry: MenuDataItem): boolean {
   );
 }
 
-/** One virtualized row: the entry rendered through the same
- *  data-driven mapper the plain path uses (single-entry array; React
- *  keys come from the VirtualList row wrappers). */
 function renderVirtualRow(entry: MenuDataItem) {
   return renderMenuDataItems([entry], menuFamily);
 }
@@ -180,24 +111,15 @@ export default function Menu({
 }: MenuProps) {
   const [open, setOpen] = useControl(openControl, false);
   const config = useConfigDefaults('Menu');
-  // Per-key merge of the config section under the prop.
   const resolvedClassNames = mergeClassNames(config, classNames);
   const triggerRef = useRef<HTMLSpanElement>(null);
 
-  // Panel wiring (floating + roving tabindex + menu keyboard + focus
-  // scope) rides the shared hook — the declaration-order race contract
-  // lives there (utils/menu-panel).
   const { floating, handleKeyDown, panelRef, setPanelRef } = useMenuPanel({
     open,
     setOpen,
     triggerRef,
   });
 
-  // --- virtualization ------------------------------------------------------
-  // `virtualized` requires the data API and fixed-height rows; `group`
-  // entries (and a missing `items`) keep the plain DOM path — the
-  // group/radio-group semantics need their DOM wrapper, and composed
-  // children cannot be windowed at all.
   const hasGroups = items?.some((entry) => entry.type === 'group') ?? false;
   const virtual = virtualized === true && items !== undefined && !hasGroups;
 
@@ -217,14 +139,6 @@ export default function Menu({
   }, [virtualized, items, hasGroups]);
 
   const listRef = useRef<VirtualListHandle>(null);
-  // Row the next commits must focus, resolved through the shared
-  // pending-focus loop: the target row may live outside the mounted
-  // window, so scrollToIndex shifts the window first and the retry
-  // effect focuses the row once it mounts — VirtualList syncs its
-  // internal offset synchronously inside scrollToIndex, so the window
-  // shift and the focus attempt land in the same commit, and a row
-  // that is still not mounted stays queued, retried after every
-  // commit until the item exists (Tree's keyboard focus contract).
   const pendingFocus = usePendingFocus((index: number) => {
     const panel = panelRef.current;
     if (!panel) return false;
@@ -232,40 +146,22 @@ export default function Menu({
     const item = row?.querySelector<HTMLElement>(
       '[role^="menuitem"]:not([disabled])'
     );
-    if (!item) return false; // not mounted — retried on the next commit
+    if (!item) return false;
     item.focus();
     return true;
   });
 
-  /** Scroll the row into the window and focus it after the commit. */
   function focusVirtualRow(index: number) {
     listRef.current?.scrollToIndex(index, 'auto');
     pendingFocus.request(index);
   }
 
-  // Typeahead buffer of the virtualized level — the mechanism shared
-  // with the plain keyboard layer (utils/menuKeyboard's useTypeahead);
-  // only the match source differs (the data model, not the DOM).
   const pushTyped = useTypeahead();
 
-  /**
-   * Keyboard for the virtualized panel: the plain useMenuKeyboard walks
-   * the DOM item list, but windowing keeps only a slice mounted —
-   * ArrowDown from the window's edge would wrap instead of stepping
-   * into the unmounted rows. This handler walks the data model: it
-   * scrolls the target row into the window and focuses it after the
-   * commit (focusVirtualRow). The keymap is the one both layers share
-   * (utils/menuKeyboard's resolveMenuKey) — wrapping arrows, Home/End,
-   * Escape/Tab close, typeahead, Space through to checkable rows.
-   */
   function handleVirtualKeyDown(event: ReactKeyboardEvent) {
     const panel = panelRef.current;
     const rows = items;
     if (!panel || rows === undefined || rows.length === 0) return;
-    // Level scoping: keydowns from inside a nested submenu never reach
-    // here in practice (its contentKeyDown stops everything but Tab);
-    // the guard keeps direct dispatches honest. Tab falls through to
-    // the close below — it must close the whole stack.
     const target = event.target;
     if (
       event.key !== 'Tab' &&
@@ -275,9 +171,6 @@ export default function Menu({
       return;
     }
 
-    // Current row index from the DOM: the focused item's VirtualList
-    // row wrapper carries data-index. -1 when focus sits elsewhere (the
-    // panel itself) — the arrows then enter from the matching end.
     const active = document.activeElement;
     const rowEl =
       active instanceof HTMLElement
@@ -290,12 +183,8 @@ export default function Menu({
       orientation: 'vertical',
       dir: getDirection(panel),
     });
-    // Not ours, or Space on a checkable row: the native activation
-    // must go through untouched.
     if (!action || action.kind === 'activate') return;
 
-    /** The row at `index` when it can take focus — undefined for
-     *  dividers, disabled entries and indices outside the data. */
     const focusableRow = (index: number): MenuDataItem | undefined => {
       const row = rows[index];
       return row !== undefined && isFocusableEntry(row) ? row : undefined;
@@ -313,13 +202,9 @@ export default function Menu({
         return;
       }
       case 'close':
-        // Escape and Tab: closing returns focus to the trigger (the
-        // scope does it); a following Tab continues past the trigger.
         setOpen(false);
         return;
       case 'typeahead': {
-        // The match runs against the data model — rows outside the
-        // virtual window have no DOM to read textContent from.
         const match = typeaheadTarget(
           rows.length,
           current,
@@ -356,8 +241,6 @@ export default function Menu({
           className={classnames(className, resolvedClassNames?.panel)}
           onKeyDown={virtual ? handleVirtualKeyDown : handleKeyDown}
         >
-          {/* `virtual` truthy narrows `items` to defined via TS's
-              aliased-condition analysis (it embeds `items !== undefined`) */}
           {virtual ? (
             <VirtualList
               ref={listRef}

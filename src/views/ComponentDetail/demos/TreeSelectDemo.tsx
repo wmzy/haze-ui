@@ -9,9 +9,7 @@ import { fieldRow, codeBlock } from '../styles';
 
 import { DemoPage, DemoSection, maxWidth320, maxWidth360 } from './shared';
 
-// ─── TreeSelect ────────────────────────────────────────────────
 
-/** The shared sample tree (single, multiple and search sections). */
 const TREE_DATA: TreeNodeData[] = [
   {
     key: 'ecosphere',
@@ -45,10 +43,6 @@ const TREE_DATA: TreeNodeData[] = [
   },
 ];
 
-/**
- * Fake server for the lazy-loading demo: 400 ms latency, deterministic
- * children keyed off the node's key (TreeDemo's lazy-server pattern).
- */
 function useLazyServer() {
   return useCallback((node: TreeNodeData) => {
     return new Promise<TreeNodeData[]>((resolve) => {
@@ -64,7 +58,6 @@ function useLazyServer() {
   }, []);
 }
 
-/** Single selection, shared with the parent through a control. */
 function SingleDemo() {
   const [value, , control] = useControl('');
   return (
@@ -84,7 +77,6 @@ function SingleDemo() {
   );
 }
 
-/** Multiple selection with cascading checkboxes. */
 function MultipleDemo() {
   const [value, , control] = useControl<string[]>([]);
   return (
@@ -106,7 +98,6 @@ function MultipleDemo() {
   );
 }
 
-/** Panel search filtering (Tree's searchValue under the hood). */
 function SearchDemo() {
   const [value, , control] = useControl('');
   return (
@@ -125,7 +116,6 @@ function SearchDemo() {
   );
 }
 
-/** Async children through loadData (spinner on the switcher, cached). */
 function LazyDemo() {
   const loadData = useLazyServer();
   const [value, , control] = useControl('');

@@ -78,9 +78,6 @@ describe('DropdownMenu', () => {
     );
     await user.click(screen.getByText('Open'));
     await user.click(screen.getByText('Item 1'));
-    // Animated exit: the panel unmounts once the fade-out settles —
-    // immediate in jsdom (no CSS durations), but across the double rAF
-    // of whenExitSettles, hence waitFor.
     await waitFor(() =>
       expect(screen.queryByText('Item 1')).not.toBeInTheDocument()
     );
@@ -91,7 +88,6 @@ describe('DropdownMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    // Same animated-exit handover as above.
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     );
@@ -187,13 +183,10 @@ describe('DropdownMenu', () => {
     const trigger = renderMenu({ itemDisabled: true });
     trigger.focus();
     await user.keyboard('{ArrowDown}');
-    // Beta is disabled: ArrowDown from Alpha skips straight to Gamma
     await user.keyboard('{ArrowDown}');
     expect(menuItems()[2]).toHaveFocus();
-    // wrap past the end back to Alpha
     await user.keyboard('{ArrowDown}');
     expect(menuItems()[0]).toHaveFocus();
-    // wrap past the start (over disabled Beta) back to Gamma
     await user.keyboard('{ArrowUp}');
     expect(menuItems()[2]).toHaveFocus();
   });
@@ -237,8 +230,6 @@ describe('DropdownMenu', () => {
     await user.keyboard('{ArrowDown}');
     await user.keyboard('g');
     expect(menuItems()[2]).toHaveFocus();
-    // characters typed within the window accumulate: 'ga' matches
-    // nothing, so focus stays put
     await user.keyboard('a');
     expect(menuItems()[2]).toHaveFocus();
   });
@@ -270,8 +261,6 @@ describe('DropdownMenu', () => {
     fireEvent.click(trigger);
     expect(screen.getByRole('menu')).toHaveAttribute('data-state', 'open');
     fireEvent.click(menuItems()[0]!);
-    // 'closed' lands immediately (it drives the fade-out); the unmount
-    // is what waits for the exit to settle.
     expect(screen.getByRole('menu')).toHaveAttribute('data-state', 'closed');
   });
 
@@ -279,9 +268,6 @@ describe('DropdownMenu', () => {
     renderMenu();
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     fireEvent.pointerDown(document.body);
-    // Synchronously after close the panel is still mounted — fading out
-    // with data-state=closed. jsdom reports no CSS durations, so the
-    // settle completes across the double rAF of whenExitSettles.
     expect(screen.getByRole('menu')).toHaveAttribute('data-state', 'closed');
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
@@ -290,7 +276,6 @@ describe('DropdownMenu', () => {
 
   it('renders nothing before the first open', () => {
     renderMenu();
-    // `exited` starts true for a never-opened animated panel.
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
@@ -299,8 +284,6 @@ describe('DropdownMenu', () => {
     const user = userEvent.setup();
     const trigger = renderMenu();
     await user.click(trigger);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -338,7 +321,7 @@ describe('DropdownMenu', () => {
   it('moves focus to the first item when ArrowDown pressed while menu is open', async () => {
     const user = userEvent.setup();
     const trigger = renderMenu();
-    await user.click(trigger); // menu already open, focus stays on trigger
+    await user.click(trigger);
     await user.keyboard('{ArrowDown}');
     expect(menuItems()[0]).toHaveFocus();
   });
@@ -360,10 +343,10 @@ describe('DropdownMenu', () => {
       const items = menuItems();
       expect(items[0]).toHaveFocus();
       fireEvent.keyDown(items[0]!, { key: 'g' });
-      expect(items[2]).toHaveFocus(); // Gamma
-      vi.advanceTimersByTime(600); // buffer resets
+      expect(items[2]).toHaveFocus();
+      vi.advanceTimersByTime(600);
       fireEvent.keyDown(items[2]!, { key: 'a' });
-      expect(items[0]).toHaveFocus(); // Alpha, not a wrap-continue of "ga"
+      expect(items[0]).toHaveFocus();
     } finally {
       vi.useRealTimers();
     }
@@ -383,7 +366,6 @@ describe('DropdownMenu', () => {
     trigger.focus();
     await user.keyboard('{ArrowDown}');
     await user.keyboard('a');
-    // unmount while the reset timer is pending: the cleanup must not throw
     expect(() => view.unmount()).not.toThrow();
   });
 
@@ -417,8 +399,6 @@ describe('DropdownMenu imperative handle', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
 
     act(() => ref.current!.close());
-    // handle.close 走与触发器/菜单项相同的 handleSetOpen：动画退场后
-    // 卸载，onOpenChange(false) 恰好一次——不双发。
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     );
@@ -453,7 +433,6 @@ describe('DropdownMenu imperative handle', () => {
     });
     expect(screen.getByRole('menu')).toBeInTheDocument();
 
-    // handle.close 写的是外部传入的 control，受控方能看到关闭
     act(() => ref.current!.close());
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
@@ -486,8 +465,6 @@ describe('DropdownMenu imperative handle', () => {
         <DropdownMenuTrigger>Open</DropdownMenuTrigger>
       </DropdownMenu>,
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -519,12 +496,11 @@ describe('DropdownMenu submenu', () => {
     return screen.getByRole('button', { name: 'Open' });
   }
 
-  /** Open the menu by keyboard and enter the submenu by keyboard. */
   async function openSubmenuWithKeyboard(user: ReturnType<typeof userEvent.setup>) {
     const trigger = renderSubmenu();
     trigger.focus();
-    await user.keyboard('{ArrowDown}'); // focus Alpha
-    await user.keyboard('{ArrowDown}'); // focus the sub trigger
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowDown}');
     await user.keyboard('{ArrowRight}');
     return trigger;
   }
@@ -532,7 +508,6 @@ describe('DropdownMenu submenu', () => {
   it('renders the sub trigger with submenu aria wiring while open', async () => {
     const user = userEvent.setup();
     const trigger = renderSubmenu();
-    // Content unmounts while closed — no nested menu in the DOM yet.
     expect(screen.queryByRole('menuitem', { name: 'More' })).not.toBeInTheDocument();
 
     trigger.focus();
@@ -558,18 +533,16 @@ describe('DropdownMenu submenu', () => {
   it('keeps ArrowDown traversal inside the submenu level, wrapping', async () => {
     const user = userEvent.setup();
     await openSubmenuWithKeyboard(user);
-    await user.keyboard('{ArrowDown}'); // Sub One -> Zed
+    await user.keyboard('{ArrowDown}');
     expect(screen.getByText('Zed')).toHaveFocus();
-    await user.keyboard('{ArrowDown}'); // wraps inside the submenu
+    await user.keyboard('{ArrowDown}');
     expect(screen.getByText('Sub One')).toHaveFocus();
-    // never escapes into the parent level's items
     expect(screen.getByText('Alpha')).not.toHaveFocus();
   });
 
   it('scopes typeahead to the submenu level', async () => {
     const user = userEvent.setup();
     await openSubmenuWithKeyboard(user);
-    // 'z' matches Zed inside the submenu
     await user.keyboard('z');
     expect(screen.getByText('Zed')).toHaveFocus();
   });
@@ -577,8 +550,6 @@ describe('DropdownMenu submenu', () => {
   it('does not leak typeahead from the submenu into the parent level', async () => {
     const user = userEvent.setup();
     await openSubmenuWithKeyboard(user);
-    // 'a' would match the parent-level Alpha if the buffer leaked up;
-    // within the submenu it matches nothing, so focus stays put.
     await user.keyboard('a');
     expect(screen.getByText('Sub One')).toHaveFocus();
   });
@@ -588,12 +559,10 @@ describe('DropdownMenu submenu', () => {
     const trigger = await openSubmenuWithKeyboard(user);
     const more = screen.getByRole('menuitem', { name: 'More' });
     await user.keyboard('{Escape}');
-    // the submenu unmounts after its animated exit…
     await waitFor(() =>
       expect(screen.queryByText('Sub One')).not.toBeInTheDocument()
     );
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    // …while the root menu stays open
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeInTheDocument();
     expect(more).toHaveFocus();
@@ -652,30 +621,21 @@ describe('DropdownMenu submenu', () => {
     const more = screen.getByRole('menuitem', { name: 'More' });
     fireEvent.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'true');
-    // root menu + nested submenu both present
     expect(screen.getAllByRole('menu')).toHaveLength(2);
     fireEvent.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    // the submenu panel unmounts once its animated exit settles; the
-    // root menu itself stays open throughout
     await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(1));
     expect(screen.getByText('Alpha')).toBeInTheDocument();
   });
 
-  // NOTE: real timers on purpose. Vitest fake timers replace the
-  // setInterval jsdom 31's animation-frame driver schedules with (focus
-  // fixups arm it); restoring real timers discards that fake interval and
-  // the window's rAF loop stays dead for every later test in the file.
   it('opens on hover after the intent delay, without stealing focus', async () => {
     const trigger = renderSubmenu();
     trigger.focus();
     fireEvent.click(trigger);
     const more = screen.getByRole('menuitem', { name: 'More' });
     fireEvent.pointerOver(more);
-    // the intent delay has not elapsed synchronously
     expect(more).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'true'));
-    // hover never moves keyboard focus (still on the root trigger)
     expect(trigger).toHaveFocus();
   });
 
@@ -686,7 +646,6 @@ describe('DropdownMenu submenu', () => {
     fireEvent.pointerOver(more);
     await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'true'));
     fireEvent.pointerOver(screen.getByText('Alpha'));
-    // the grace window keeps the submenu open synchronously
     expect(more).toHaveAttribute('aria-expanded', 'true');
     await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'false'));
   });
@@ -721,7 +680,6 @@ describe('DropdownMenu submenu', () => {
     expect(deeper).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Deep Item')).toHaveFocus();
     await user.keyboard('{Escape}');
-    // innermost level only
     await waitFor(() =>
       expect(screen.queryByText('Deep Item')).not.toBeInTheDocument()
     );
@@ -744,7 +702,6 @@ describe('DropdownMenu submenu', () => {
     const stops = screen
       .getAllByRole('menuitem')
       .filter((el) => el.tabIndex === 0);
-    // one stop in the root level (the sub trigger), one in the submenu
     expect(stops).toHaveLength(2);
     expect(stops.map((el) => el.textContent)).toEqual(['More', 'Zed']);
   });
@@ -785,11 +742,6 @@ describe('DropdownMenu submenu', () => {
   });
 
   it('hands focus into the submenu on the native popover tier (shown-gated)', async () => {
-    // jsdom has no popover API: polyfill the minimal surface (same mock
-    // as the collisionPadding suite below) so the sub's floating instance
-    // drives visibility through showPopover/toggle like a real engine.
-    // jsdom's UA sheet hides [popover] panels, so assertions use direct
-    // DOM queries instead of role queries.
     installNativePopover();
     try {
       const user = userEvent.setup();
@@ -799,8 +751,6 @@ describe('DropdownMenu submenu', () => {
       await user.keyboard('{ArrowDown}');
       const more = screen.getByText('More');
       await user.keyboard('{ArrowRight}');
-      // The focus handoff only runs once the popover is really shown —
-      // before the toggle echo lands, focus would be dropped.
       expect(more).toHaveAttribute('aria-expanded', 'true');
       const subPanel = screen.getByText('Sub One').closest('[popover]')!;
       expect(subPanel.hasAttribute('data-popover-open')).toBe(true);
@@ -809,7 +759,6 @@ describe('DropdownMenu submenu', () => {
       await waitFor(() =>
         expect(screen.queryByText('Sub One')).not.toBeInTheDocument()
       );
-      // the root menu is untouched by the inner Escape
       expect(screen.getByText('Alpha')).toBeInTheDocument();
       expect(more).toHaveFocus();
     } finally {
@@ -833,8 +782,6 @@ describe('DropdownMenu submenu', () => {
         </DropdownMenuContent>
       </DropdownMenu>,
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -842,8 +789,6 @@ describe('DropdownMenu submenu', () => {
   });
 });
 
-// The native-popover jsdom double (and tier-2 support) lives in
-// utils/testing/popover-mock.
 
 type MockRect = {
   top: number;
@@ -854,16 +799,9 @@ type MockRect = {
   height: number;
 };
 
-// Plain object (cast at the mock's return): spreading a DOMRect-typed
-// value would drop its class prototype.
 const zeroRect = () =>
   ({top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({})});
 
-/**
- * Point the panel (popover element) and the trigger (a BUTTON — here the
- * menu's own trigger and items share the shape; only the trigger's rect
- * feeds placement) at controlled rects; jsdom layout is zero.
- */
 function mockRects(panelRect: MockRect, triggerRect: MockRect) {
   return vi
     .spyOn(Element.prototype, 'getBoundingClientRect')
@@ -875,7 +813,6 @@ function mockRects(panelRect: MockRect, triggerRect: MockRect) {
 }
 
 describe('DropdownMenu collisionPadding (tier 2)', () => {
-  // jsdom viewport: 1024 x 768.
   const panel = {top: 0, left: 0, bottom: 200, right: 150, width: 150, height: 200};
   const trigger = {top: 300, left: 100, bottom: 330, right: 180, width: 80, height: 30};
 
@@ -886,8 +823,6 @@ describe('DropdownMenu collisionPadding (tier 2)', () => {
   it('shifts the panel into the padded viewport on open', () => {
     installNativePopover();
     vi.spyOn(CSS, 'supports').mockReturnValue(false);
-    // Trigger at the right edge: bottom start alignment overflows the
-    // cross axis, so the panel shifts to the padded viewport edge.
     const rectSpy = mockRects(panel, {...trigger, left: 950, right: 1030});
     try {
       render(
@@ -900,7 +835,6 @@ describe('DropdownMenu collisionPadding (tier 2)', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       const panelEl = document.querySelector<HTMLElement>('[popover]')!;
-      // viewport 1024 − padding 16 − panel 150 = 858 (874 unpadded).
       expect(panelEl.style.left).toBe('858px');
       expect(panelEl.style.top).toBe('330px');
     } finally {
@@ -924,7 +858,6 @@ describe('DropdownMenu collisionPadding (tier 2)', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       const panelEl = document.querySelector<HTMLElement>('[popover]')!;
-      // No padding: shift clamps to the raw viewport edge (1024 − 150).
       expect(panelEl.style.left).toBe('874px');
     } finally {
       rectSpy.mockRestore();
@@ -963,7 +896,6 @@ describe('DropdownMenuCheckboxItem', () => {
     await user.click(item);
     expect(item).toHaveAttribute('aria-checked', 'true');
     expect(onCheckedChange).toHaveBeenLastCalledWith(true);
-    // toggling an option does not close the menu
     expect(screen.getByRole('menu')).toBeInTheDocument();
     await user.click(item);
     expect(item).toHaveAttribute('aria-checked', 'false');
@@ -1006,10 +938,6 @@ describe('DropdownMenuCheckboxItem', () => {
     item.focus();
     await user.keyboard('{Enter}');
     expect(item).toHaveAttribute('aria-checked', 'true');
-    // Space must reach the browser's native button activation: the menu
-    // keyboard layer lets the keydown through (jsdom/user-event do not
-    // perform the space→click step, so the UA click is dispatched by
-    // hand and the toggle must follow).
     const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
     item.dispatchEvent(space);
     expect(space.defaultPrevented).toBe(false);
@@ -1062,7 +990,6 @@ describe('DropdownMenuRadioGroup', () => {
     expect(dark).toHaveAttribute('aria-checked', 'true');
     expect(light).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByTestId('value')).toHaveTextContent('dark');
-    // selecting an option does not close the menu
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
@@ -1146,7 +1073,6 @@ describe('DropdownMenuGroup', () => {
     const trigger = screen.getByRole('button', { name: 'Open' });
     trigger.focus();
     await user.keyboard('{ArrowDown}');
-    // focus lands on the first ITEM — the label is skipped
     expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus();
     const label = screen.getByText('Actions');
     expect(label.tabIndex).toBe(-1);
@@ -1195,7 +1121,6 @@ describe('DropdownMenu keyboard across item types', () => {
     expect(expected[2]).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(expected[3]).toHaveFocus();
-    // wraps back to the first item (a plain menuitem)
     await user.keyboard('{ArrowDown}');
     expect(expected[0]).toHaveFocus();
     await user.keyboard('{End}');
@@ -1210,7 +1135,6 @@ describe('DropdownMenu keyboard across item types', () => {
     expect(screen.getByRole('menuitem', { name: 'Alpha' })).toHaveFocus();
     await user.keyboard('c');
     expect(screen.getByRole('menuitemcheckbox', { name: 'Cut' })).toHaveFocus();
-    // 'cu' still matches Cut within the typeahead window
     await user.keyboard('u');
     expect(screen.getByRole('menuitemcheckbox', { name: 'Cut' })).toHaveFocus();
   });
@@ -1256,7 +1180,6 @@ describe('DropdownMenu items data API', () => {
     ];
     render(<DropdownMenu items={items} />);
 
-    // data-driven root renders a default ⋯ trigger
     const trigger = screen.getByRole('button', { name: '⋯' });
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
     await user.click(trigger);
@@ -1273,7 +1196,6 @@ describe('DropdownMenu items data API', () => {
       'true'
     );
 
-    // submenu recursion: keyboard into Share
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{End}');
     const share = screen.getByRole('menuitem', { name: 'Share' });
@@ -1307,7 +1229,6 @@ describe('DropdownMenu items data API', () => {
       'aria-checked',
       'false'
     );
-    // toggles keep the menu open in the data-driven shape too
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
@@ -1372,8 +1293,6 @@ describe('DropdownMenu axe with selection items', () => {
         </DropdownMenuContent>
       </DropdownMenu>,
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -1454,8 +1373,6 @@ describe('DropdownMenu classNames slots', () => {
     const subTrigger = screen.getByRole('menuitem', { name: 'Share' });
     expect(subTrigger).toHaveClass('slot-sub-trigger');
     expect(subTrigger.parentElement).toHaveClass('slot-sub');
-    // the sub panel unmounts while the submenu is closed — open it,
-    // then assert its slot class on the nested role="menu"
     await user.click(subTrigger);
     expect(subTrigger.parentElement!.querySelector('[role="menu"]')).toHaveClass(
       'slot-sub-content'

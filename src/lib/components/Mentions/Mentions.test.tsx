@@ -40,7 +40,6 @@ describe('Mentions', () => {
     expect(combobox).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('option')).toHaveLength(3);
 
-    // Prefix match covers values and labels, case-insensitively.
     await user.type(textarea, 'BO');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option', { name: 'Bob Li' })).toBeInTheDocument();
@@ -86,7 +85,6 @@ describe('Mentions', () => {
     expect(carol).toHaveAttribute('aria-selected', 'true');
 
     await user.keyboard('{Enter}');
-    // The token (trigger + query) is replaced by trigger + value + space.
     expect(textarea).toHaveValue('Ping @carol ');
     expect(screen.getByRole('combobox')).toHaveAttribute(
       'aria-expanded',
@@ -100,8 +98,6 @@ describe('Mentions', () => {
     const textarea = screen.getByRole('textbox');
     await user.type(textarea, 'Ping @ca');
 
-    // No ArrowDown pressed — Enter still commits the first match
-    // instead of inserting a newline (AntD Mentions / GitHub behavior).
     await user.keyboard('{Enter}');
     expect(textarea).toHaveValue('Ping @carol ');
     expect(screen.getByRole('combobox')).toHaveAttribute(
@@ -127,14 +123,11 @@ describe('Mentions', () => {
 
   it('scrolls the keyboard highlight into view', async () => {
     const user = userEvent.setup();
-    // jsdom ships no scrollIntoView; the shared stub restores the
-    // prototype afterwards.
     const { fn: scrollIntoView, restore } = stubScrollIntoView();
     try {
       render(<Mentions options={OPTIONS} />);
       const textarea = screen.getByRole('textbox');
       await user.type(textarea, '@');
-      // Opening without navigation keeps the effect idle (-1 highlight).
       expect(scrollIntoView).not.toHaveBeenCalled();
       await user.keyboard('{ArrowDown}');
       expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
@@ -207,8 +200,6 @@ describe('Mentions', () => {
         <div>
           <Mentions options={OPTIONS} value={control} />
           <button onClick={() => setValue('rewritten')}>rewrite</button>
-          {/* Bracketed so the trailing-space insertion contract survives
-              jest-dom's whitespace normalization. */}
           <output data-testid="mirror">[{value}]</output>
         </div>
       );
@@ -216,13 +207,11 @@ describe('Mentions', () => {
     render(<Controlled />);
     const textarea = screen.getByRole('textbox');
 
-    // Typing flows into the parent-owned state…
     await user.type(textarea, 'Ping @ca');
     await user.keyboard('{ArrowDown}{Enter}');
     expect(screen.getByTestId('mirror')).toHaveTextContent('[Ping @carol ]');
     expect(textarea).toHaveValue('Ping @carol ');
 
-    // …and an external write drives the textarea back.
     await user.click(screen.getByText('rewrite'));
     expect(textarea).toHaveValue('rewritten');
     expect(screen.getByTestId('mirror')).toHaveTextContent('[rewritten]');

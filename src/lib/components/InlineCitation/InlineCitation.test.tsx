@@ -140,10 +140,6 @@ describe('InlineCitation', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Native popover API tier: the jsdom double lives in
-// utils/testing/popover-mock.
-// ---------------------------------------------------------------------------
 
 describe('InlineCitation (native popover API)', () => {
   beforeEach(() => {
@@ -170,9 +166,6 @@ describe('InlineCitation (native popover API)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(trigger);
-    // Animated exit: hidePopover is deferred until the exit animation
-    // settles — immediate in jsdom (no CSS durations), but still across
-    // the double rAF of whenExitSettles, hence waitFor.
     await waitFor(() => expect(hidePopoverMock).toHaveBeenCalledTimes(1));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });

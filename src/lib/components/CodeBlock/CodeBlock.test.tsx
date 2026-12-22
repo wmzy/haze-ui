@@ -40,7 +40,6 @@ describe('CodeBlock', () => {
     const { container } = render(<CodeBlock language="js">{'const x = 1;'}</CodeBlock>);
     const code = container.querySelector('code')!;
     expect(code.textContent).toBe('const x = 1;');
-    // No innerHTML injection, no extra elements.
     expect(code.childElementCount).toBe(0);
     expect(code.innerHTML).toBe('const x = 1;');
   });
@@ -53,9 +52,7 @@ describe('CodeBlock', () => {
         {'let x;'}
       </CodeBlock>,
     );
-    // Highlighter receives raw code and language.
     expect(container.querySelector('code .tok')!.getAttribute('data-lang')).toBe('ts');
-    // Full fragment injected verbatim.
     expect(container.querySelector('code')!.innerHTML).toBe(
       '<span data-lang="ts" class="tok">tok</span> let x;',
     );
@@ -76,7 +73,6 @@ describe('CodeBlock', () => {
         {'await run();'}
       </CodeBlock>,
     );
-    // While pending: plain text, no loading chrome.
     expect(screen.getByText('await run();')).toBeInTheDocument();
     expect(container.querySelector('code')!.childElementCount).toBe(0);
 
@@ -108,14 +104,12 @@ describe('CodeBlock', () => {
       </CodeBlock>,
     );
 
-    // Newer promise settles first.
     await act(async () => {
       await Promise.resolve();
       d2.resolve('<b data-testid="fresh">new</b>');
     });
     expect(screen.getByTestId('fresh')).toBeInTheDocument();
 
-    // Older promise settling afterwards must not clobber the fresh result.
     await act(async () => {
       await Promise.resolve();
       d1.resolve('<i data-testid="stale">old</i>');

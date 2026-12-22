@@ -7,12 +7,6 @@ import { Button, Flex } from '@/lib';
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Composition guide: the five escape hatches. Prose, the hatch map,
- * the Core/headless/token inventories and code samples live in
- * guide-content.tsx; this shell owns the live `as` playground — the
- * wiring-proof demo for the polymorphism section.
- */
 
 const demoStage = css`
   border: 1px dashed var(--haze-color-border);
@@ -31,8 +25,6 @@ const demoStatus = css`
   margin: var(--haze-space-2) 0 var(--haze-space-4);
 `;
 
-/** The "any component" arm: forwards props (+ would forward a ref) to
- * a DOM element — the only contract `as` demands of a custom target. */
 function StubLink({ children, ...rest }: ComponentPropsWithoutRef<'a'>) {
   return (
     <a href='https://example.com' {...rest}>
@@ -41,16 +33,10 @@ function StubLink({ children, ...rest }: ComponentPropsWithoutRef<'a'>) {
   );
 }
 
-/**
- * One Button call site, three renderings. Clicking reports the element
- * that actually rendered — straight from the event target — proving the
- * wiring (data-slot, gated type, anchor semantics) follows the element.
- */
 function AsPlaygroundDemo({ idleStatus }: { idleStatus: string }) {
   const [status, setStatus] = useState(idleStatus);
 
   const describe = (e: MouseEvent<HTMLElement>) => {
-    // A demo, not a link target: keep the guide page mounted.
     e.preventDefault();
     const el = e.currentTarget;
     const type = el.getAttribute('type');

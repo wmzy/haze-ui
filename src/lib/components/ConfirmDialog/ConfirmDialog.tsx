@@ -48,12 +48,6 @@ const footer = css`
   gap: var(--haze-space-3);
 `;
 
-/**
- * `variant='danger'`: remaps the solid Button skin's primary tokens
- * onto the danger family on the confirm button itself (the shared
- * utils/danger-remap class Popconfirm's `okVariant='danger'` also
- * wears).
- */
 
 export default function ConfirmDialog({
   open: openControl,
@@ -72,9 +66,6 @@ export default function ConfirmDialog({
   const strings = useStrings('confirmDialog');
   const confirmLabel = confirmText ?? strings.confirm;
   const cancelLabel = cancelText ?? strings.cancel;
-  // 面板生命周期（showModal、退场动画→close、Esc/背景点击关闭三件套、
-  // 焦点域与归还）与 Dialog/Drawer 共用同一原语；ConfirmDialog 不暴露
-  // viewTransition/keepMounted/handle——两参固定关闭，公开 API 不变。
   const {setDialogRef, dialogProps} = useNativeDialogShell({
     open,
     setOpen,
@@ -82,12 +73,8 @@ export default function ConfirmDialog({
     onClose,
     keepMounted: false,
   });
-  // 标题作为 dialog 的可访问名（aria-dialog-name），与 Dialog 同一模式
   const titleId = `haze-confirm-title-${useId()}`;
 
-  // onClose 不在这里直接调：所有出口（按钮/Esc/背景点击）只写状态，
-  // 退场动画落地 el.close() 触发的原生 close 事件是唯一 onClose 出口
-  // （每个关闭路径恰好回调一次）。
   const handleCancel = () => {
     onCancel?.();
     setOpen(false);

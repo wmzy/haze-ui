@@ -32,9 +32,6 @@ const chatPane = css`
   min-width: 0;
   background: var(--haze-color-bg);
 
-  /* Inactive panes stay mounted (their runs keep playing) but must leave
-   * layout — the class-level display above would otherwise beat the UA's
-   * [hidden] { display: none }. */
   &[hidden] {
     display: none;
   }
@@ -61,10 +58,6 @@ const tokenBox = css`
   width: 150px;
 `;
 
-// ChatContainer owns its scrolling; this class both sizes it as a flex
-// child and lets the pane re-anchor to the latest message when the
-// conversation becomes visible again (MutationObserver only fires while
-// it is on screen).
 const scrollHost = css`
   flex: 1;
   min-height: 0;
@@ -118,9 +111,6 @@ export default function ChatPane({
 
   const scrollHostRef = useRef<HTMLDivElement>(null);
 
-  // Hidden panes keep playing (the assistant keeps working while you read
-  // another conversation) — re-anchor to the bottom on re-activation since
-  // the auto-scroll observer cannot fire while display:none.
   useEffect(() => {
     if (!active) return;
     const scroller = scrollHostRef.current?.querySelector(`.${chatScroll}`);

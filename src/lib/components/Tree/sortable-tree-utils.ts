@@ -1,26 +1,12 @@
 import type { TreeNodeData } from './types';
 
-/**
- * Pure move math for SortableTree — no React, no dnd, fully unit-testable.
- * The drag runtime reports a target row; these functions turn that into the
- * `onMove` payload and back into a controlled treeData update.
- */
 
-/** Payload `SortableTree` reports after a completed drag. */
 export type SortableTreeMoveInfo = {
-  /** The dragged node's key. */
   key: string;
-  /** The new parent's key — `null` for the root level. */
   parentKey: string | null;
-  /**
-   * Insertion index among the **new** parent's children, computed after
-   * removing the dragged node from the tree — `splice(index, 0, node)`
-   * lands exactly.
-   */
   index: number;
 };
 
-/** Where a node currently sits in the tree. */
 type NodeLocation = {
   node: TreeNodeData;
   parentKey: string | null;
@@ -43,7 +29,6 @@ function locateNode(
   return null;
 }
 
-/** Every key in the node's own subtree, including itself. */
 export function subtreeKeys(node: TreeNodeData): Set<string> {
   const keys = new Set<string>([node.key]);
   const walk = (nodes: TreeNodeData[]) => {
@@ -56,15 +41,6 @@ export function subtreeKeys(node: TreeNodeData): Set<string> {
   return keys;
 }
 
-/**
- * Resolve a completed drag into the `onMove` payload. Dropping onto a row
- * inserts the dragged node **right after it** — as the target's next
- * sibling at the target's level — so a drop on a same-level row reorders
- * and a drop on a child of another parent reparents. Returns `null` when
- * nothing should happen: drop on itself, on one of its own descendants
- * (the subtree travels as one block and cannot move into itself), back
- * onto its own current position, or an unknown key.
- */
 export function resolveTreeMove(
   data: TreeNodeData[],
   dragKey: string,
@@ -78,14 +54,11 @@ export function resolveTreeMove(
 
   let index = overLoc.index + 1;
   const sameParent = overLoc.parentKey === dragLoc.parentKey;
-  // Same list: removing the dragged node first shifts the insertion point
-  // down by one when it sat above the target.
   if (sameParent && dragLoc.index < index) index -= 1;
-  if (sameParent && index === dragLoc.index) return null; // already there
+  if (sameParent && index === dragLoc.index) return null;
   return { key: dragKey, parentKey: overLoc.parentKey, index };
 }
 
-/** Detach `key` (with its whole subtree) from a copy of `nodes`. */
 function detachNode(
   nodes: TreeNodeData[],
   key: string
@@ -149,14 +122,6 @@ function insertNode(
   });
 }
 
-/**
- * Apply a reported move to a tree array — the controlled `treeData`
- * update a consumer makes in `onMove`: detach the node with its whole
- * subtree, then splice it into the new parent's children. Returns fresh
- * arrays on every changed path (originals untouched). A parent key that
- * no longer resolves falls back to appending at the root level rather
- * than dropping the node.
- */
 export function applyTreeMove(
   data: TreeNodeData[],
   info: SortableTreeMoveInfo

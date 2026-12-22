@@ -1,46 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generate src/generated/search-index.json — the ⌘K palette's Docs tier.
- *
- * Every entry is shaped {type, label, sublabel?, route, keywords?}; five
- * kinds are collected:
- *
- *   - page:      static docs-page list (labels/keywords mirror the sidebar
- *                nav in src/views/Layout/index.tsx)
- *   - component: the sidebar's component-groups.ts (names + ALIASES search
- *                aliases, route=/components/<slug>)
- *   - api:       one generated reference page per component
- *                (route=/api/<slug>, label "<Name> API", keywords reuse the
- *                component's ALIASES)
- *   - section:   every section heading in each registered component demo —
- *                a literal <h2>, or the `title` of the demo page template's
- *                <DemoSection> (demos/shared.tsx renders it as that <h2>).
- *                The registry in ComponentDetail/index.tsx maps routes →
- *                demo files; generic headings (Demo/Props/API/Accessibility)
- *                carry no component-specific meaning and are skipped
- *   - prop:      src/generated/props-docs.json descriptions joined onto
- *                props.json routes, plus the hand-written inline
- *                `PropsTable props={[...]}` rows inside demos (FormItem /
- *                FormList / useField / useToast have no generated props.json
- *                entry — form is a known extra outside the lib components
- *                tree, useToast is a hook API table). Each row's sublabel
- *                is prefixed with the owner derived from the nearest
- *                preceding h2/h3 heading.
- *
- * Extraction is purely syntactic (ts.createSourceFile, no type checker):
- * the data sources are literal object/array initializers and JSX text. The
- * sidebar literal is read through scripts/component-groups.mjs — the same
- * reader llms.txt and the registry categories derive from.
- *
- * The output is deterministic (fixed page list, sidebar/registry source
- * order, sorted prop type names — no timestamps) so two runs produce
- * byte-identical JSON.
- *
- * CLI:  node scripts/generate-search-index.mjs
- * API:  import { writeSearchIndex } from './scripts/generate-search-index.mjs'
- *       (vite.config.mts runs it right after writeProps: the prop entries
- *       join props.json, which must be regenerated first)
- */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -50,11 +8,6 @@ import { defaultRoot, invokedDirectly, readJson, runCli } from './cli-utils.mjs'
 import { readComponentGroups } from './component-groups.mjs';
 import { objectProps, parseSource } from './ts-source.mjs';
 
-/*
- * Docs pages surfaced as first-class search targets. Labels mirror the
- * sidebar nav; routes mirror src/views/index.tsx. Home/About are trivially
- * reachable and intentionally not indexed.
- */
 const PAGES = [
   {
     label: 'Getting Started',
@@ -268,33 +221,16 @@ const PAGES = [
   },
 ];
 
-/*
- * Demo h2 titles repeated on (nearly) every component page with identical
- * boilerplate content — pure noise in a query, excluded from the index.
- * Owner-qualified variants ("Accordion Props", "useToast API") survive.
- */
 const GENERIC_SECTIONS = new Set(['Demo', 'Props', 'API', 'Accessibility']);
 
-/*
- * Section wrappers of the demo page template (src/views/ComponentDetail/
- * demos/shared.tsx). Each renders a section whose <h2> is either the
- * wrapper's `title` attribute or a fixed generic heading, so the scanner
- * reads the heading off the wrapper instead of off a literal <h2>.
- */
 const SECTION_WRAPPERS = new Map([
   ['DemoSection', 'title'],
   ['PropsSection', 'Props'],
   ['AccessibilitySection', 'Accessibility'],
 ]);
 
-/** Prop rows that exist on every component with a generic description. */
 const GHOST_PROPS = new Set(['className', 'style']);
 
-/*
- * The demo registry: `const demos = { route: ImportedDemo, ... }` plus the
- * default imports feeding it, resolved to absolute file paths. Only
- * registered demos are rendered, so only they are scanned.
- */
 function readDemoRegistry(rootDir) {
   const file = path.join(rootDir, 'src/views/ComponentDetail/index.tsx');
   const sourceFile = parseSource(file);
@@ -341,7 +277,6 @@ const ENTITIES = {
   nbsp: ' ',
 };
 
-/** JSX text keeps entity references verbatim — decode the common ones. */
 function decodeEntities(text) {
   return text.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, body) => {
     if (body.startsWith('#x') || body.startsWith('#X')) {
@@ -354,7 +289,6 @@ function decodeEntities(text) {
   });
 }
 
-/** Concatenated JSX text of an element (nested tags walked, whitespace collapsed). */
 function jsxText(element) {
   let out = '';
   const visit = (node) => {
@@ -366,9 +300,6 @@ function jsxText(element) {
 }
 
 function jsxTagName(node) {
-  // JsxSelfClosingElement carries `tagName`/`attributes` directly; on a
-  // JsxElement both live on the opening element (TS 6 dropped the
-  // shortcut properties).
   const tag = ts.isJsxSelfClosingElement(node)
     ? node.tagName
     : node.openingElement.tagName;
@@ -381,7 +312,6 @@ function jsxAttributes(node) {
     : node.openingElement.attributes;
 }
 
-/** Heading text of a section wrapper: its `title` attribute, or its fixed heading. */
 function wrapperHeading(node, tag) {
   const heading = SECTION_WRAPPERS.get(tag);
   if (heading !== 'title') return heading;
@@ -397,13 +327,11 @@ function wrapperHeading(node, tag) {
             ts.isStringLiteralLike(initializer.expression)
           ? initializer.expression
           : undefined;
-    // Same normalisation as jsxText, so a heading reads the same whichever form it was written in.
     return literal ? decodeEntities(literal.text).replace(/\s+/g, ' ').trim() : '';
   }
   return '';
 }
 
-/** Owner context for a props table, derived from its nearest heading. */
 function ownerFromHeading(heading) {
   return heading
     .split(' — ')[0]
@@ -413,7 +341,6 @@ function ownerFromHeading(heading) {
     .trim();
 }
 
-/** h2 section titles + hand-written PropsTable rows of one demo file. */
 function scanDemo(sourceFile) {
   const sections = [];
   const propRows = [];
@@ -469,7 +396,6 @@ function scanDemo(sourceFile) {
   return { sections, propRows };
 }
 
-/** Prop entries from props.json routes × props-docs.json descriptions. */
 function generatedPropEntries(rootDir) {
   const props = readJson(rootDir, 'src/generated/props.json');
   const docs = readJson(rootDir, 'src/generated/props-docs.json');
@@ -498,12 +424,6 @@ function generatedPropEntries(rootDir) {
   return entries;
 }
 
-/**
- * Build the search index. `rootDir` defaults to the repo root derived from
- * this file's location — pass it explicitly when this module is inlined
- * into a bundler context (vite.config.mts) where import.meta.url is
- * rewritten.
- */
 export function generateSearchIndex(rootDir = defaultRoot()) {
   const propsFile = path.join(rootDir, 'src/generated/props.json');
   if (!existsSync(propsFile)) {
@@ -513,9 +433,6 @@ export function generateSearchIndex(rootDir = defaultRoot()) {
   }
 
   const entries = [];
-  // zh title rides along as an extra search keyword: the palette's primary
-  // keys stay English (component/page labels), but a Chinese query like
-  // 深色模式 now hits the page tier too.
   for (const { zh, ...page } of PAGES) {
     entries.push({
       type: 'page',
@@ -538,9 +455,6 @@ export function generateSearchIndex(rootDir = defaultRoot()) {
     }
   }
 
-  // API tier: one generated reference page per component (mirrors the
-  // /api/:componentId route); keywords reuse the component's aliases so
-  // "modal" surfaces "Dialog API" just like it surfaces "Dialog".
   for (const [route, name] of nameByRoute) {
     entries.push({
       type: 'api',
@@ -585,11 +499,6 @@ export function generateSearchIndex(rootDir = defaultRoot()) {
   return entries;
 }
 
-/**
- * Write src/generated/search-index.json. Idempotent: when the generated
- * content is unchanged the file is not touched (keeps watcher/build
- * timestamps stable).
- */
 export function writeSearchIndex(rootDir = defaultRoot()) {
   const data = generateSearchIndex(rootDir);
   const outDir = path.join(rootDir, 'src/generated');

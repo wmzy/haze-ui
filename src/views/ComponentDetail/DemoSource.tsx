@@ -15,13 +15,11 @@ import { resolveDemo } from './demo-sources';
 import { highlightTsx } from './highlight';
 import { buildStackblitzProject } from './stackblitz';
 
-/** 打开 StackBlitz 工程；弹窗被拦截 / sdk 加载失败时静默放弃，不 crash。 */
 async function openInStackBlitz(name: string, source: string): Promise<void> {
   try {
     const { default: sdk } = await import('@stackblitz/sdk');
     sdk.openProject(buildStackblitzProject(name, source), { newWindow: true });
   } catch {
-    // 文档页不受影响，用户可改用 Copy 手动搭建
   }
 }
 
@@ -95,17 +93,10 @@ const codeStyle = css`
   overflow: auto;
 `;
 
-/**
- * 当前 route 对应 demo 的源码区块：可折叠（默认展开），标题栏带 tsx 语言
- * 标签与 Copy 按钮，主体 <pre><code> 用零依赖 tokenizer 做语法高亮
- * （span 文本内容与原始源码逐字节一致，Copy/选中仍是纯源码）。
- * demo 不在 demos 目录（如 'form'）时整个区块不渲染。
- */
 export default function DemoSource({ name }: { name: string }) {
   const [open, , openControl] = useControl(true);
   const { copied, copy } = useClipboard();
   const demo = resolveDemo(name);
-  // demo entries are module constants — tokenizing once per mounted block.
   const highlighted = useMemo(
     () => (demo ? highlightTsx(demo.source) : null),
     [demo]

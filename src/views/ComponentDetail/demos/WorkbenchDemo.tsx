@@ -98,8 +98,6 @@ const panelLines = [
   '✓ 91 css files emitted',
 ];
 
-/** Explorer tree for the sidebar slot: uncontrolled expansion seeded
- * with the src path so the demo opens looking like a real file tree. */
 function SidebarTree() {
   const [, , expandedCtrl] = useControl<string[]>(undefined, [
     'src',
@@ -113,9 +111,6 @@ function SidebarTree() {
   );
 }
 
-/** Document tabs on the Tabs doc layer: closable + icon + status, drag
- * reordering via SortableTabList, one controlled value, close re-homes
- * the selection to the next neighbor. */
 function applyOrder<T>(list: T[], order: number[]): T[] {
   return order.flatMap((index) => {
     const item = list[index];
@@ -123,8 +118,6 @@ function applyOrder<T>(list: T[], order: number[]): T[] {
   });
 }
 
-/** Compressed-tab label: the strip shrinks tabs to a floor
- * (Chrome-style), so long names ellipsize inside their box. */
 const ellipsis = css`
   overflow: hidden;
   text-overflow: ellipsis;
@@ -181,11 +174,7 @@ function EditorTabs() {
   );
 }
 
-// ─── Workbench ─────────────────────────────────────────────────
 export default function WorkbenchDemo() {
-  // Uncontrolled with an external read-back — the header button flips the
-  // control, Workbench consumes the same control (the ControlOrValue
-  // idiom, same shape a persistence layer or hamburger toggle would use).
   const [railView, setRailView] = useControl(undefined, 'files');
   const [sidebarCollapsed, setSidebarCollapsed, sidebarCtrl] = useControl(
     undefined,
@@ -195,12 +184,8 @@ export default function WorkbenchDemo() {
     undefined,
     false
   );
-  // Mobile-only sidebar overlay: starts hidden; the TabBar's
-  // "Sidebar" item opens it as a full-screen slide-out.
   const [mobileSidebarOpen, setMobileSidebarOpen, mobileSidebarOpenCtrl] =
     useControl(undefined, false);
-  // Where the activity rail docks: its own column (side) or
-  // inside the sidebar column (top/bottom — Cursor-style).
   const [activityBarPosition, setActivityBarPosition, positionCtrl] =
     useControl<'side' | 'top' | 'bottom'>(undefined, 'side');
 

@@ -2,7 +2,6 @@ import { Highlight } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── Highlight ────────────────────────────────────────────────
 export default function HighlightDemo() {
   return (
     <DemoPage

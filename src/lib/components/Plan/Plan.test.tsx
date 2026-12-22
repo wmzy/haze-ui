@@ -87,7 +87,6 @@ describe('Plan', () => {
     );
     expect(screen.getByText('✓')).toBeInTheDocument();
     expect(screen.getByText('!')).toBeInTheDocument();
-    // indicator glyphs are decorative
     expect(screen.getByText('✓').closest('[aria-hidden="true"]')).not.toBeNull();
   });
 

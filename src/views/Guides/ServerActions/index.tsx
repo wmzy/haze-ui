@@ -18,17 +18,6 @@ import {
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * React 19 Actions guide. Prose, the bridge table and code samples live
- * in guide-content.tsx; this shell owns the three live demos (native
- * FormData bridge, useActionState pending/server-error, useOptimistic
- * rollback) and injects them as slots. Demo copy arrives via doc.ui.
- *
- * The demos use client-side stand-ins for the 'use server' functions —
- * same signatures, fake latency and a deterministic rejection path —
- * since the docs app has no RSC runtime. examples/nextjs/app/actions-demo
- * runs the identical wiring against real server actions.
- */
 
 const demoFrame = css`
   border: 1px solid var(--haze-color-border);
@@ -127,12 +116,6 @@ type NativeUi = {
   payloadEmpty: string;
 };
 
-/**
- * Native-bridge demo: a plain `<form action={fn}>` with one bridged
- * component of every kind. The action is a client stand-in that just
- * echoes the FormData it received — including the absences (unchecked
- * Switch, empty Select, 0-star Rating) the guide's table documents.
- */
 function NativeBridgeDemo({
   titlePlaceholder,
   rolePlaceholder,
@@ -199,10 +182,6 @@ type SettingsResult =
   | { status: 'saved'; email: string }
   | { status: 'rejected' };
 
-/**
- * Client stand-in for the guide's 'use server' saveSettings: fixed
- * latency, deterministic rejection (@taken.dev), otherwise saved.
- */
 async function saveSettings(
   _prev: SettingsResult,
   formData: FormData
@@ -222,7 +201,6 @@ type ActionUi = {
   savedAs: string;
 };
 
-/** useActionState demo: pending flows into Button loading, rejection into role='alert'. */
 function ActionStateDemo({
   emailPlaceholder,
   settingsSubmitLabel,
@@ -273,13 +251,6 @@ type OptimisticUi = {
   rolledBackNote: string;
 };
 
-/**
- * useOptimistic demo: InlineEdit rename + TagInput edits through the
- * control channel the guide teaches (useControl holds the durable state,
- * useThru points the read at the optimistic shadow and the write at the
- * flight). The checkbox makes the next save fail so the rollback — the
- * shadow collapsing back onto the untouched durable state — is visible.
- */
 function OptimisticDemo({
   nameLabel,
   tagsLabel,
@@ -329,7 +300,6 @@ function OptimisticDemo({
     });
   }
 
-  // the controls the components see: optimistic reads, flight-starting writes
   const optimisticNameCtrl = useThru(nameCtrl, () => [shownName, commitRename]);
   const optimisticTagsCtrl = useThru(tagsCtrl, () => [shownTags, commitTags]);
 

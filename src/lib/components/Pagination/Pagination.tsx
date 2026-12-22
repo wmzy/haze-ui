@@ -17,19 +17,12 @@ type PaginationProps = {
   page?: ControlOrValue<number>;
   total: number;
   pageSize?: ControlOrValue<number>;
-  /** Page sizes offered by the size changer (`showSizeChanger`). */
   pageSizeOptions?: number[];
-  /** Renders a page-size select; changing it resets to page 1. */
   showSizeChanger?: boolean;
-  /** Renders a "Go to [input]" control that jumps on Enter (clamped). */
   showQuickJumper?: boolean;
-  /** Renders a summary of `total` and the current page's item range. */
   showTotal?: (total: number, range: [number, number]) => ReactNode;
-  /** Minimal mode: a page input plus prev/next instead of the page list. */
   simple?: boolean;
-  /** Turns the ellipsis markers into buttons jumping ±5 pages (clamped). */
   ellipsisJump?: boolean;
-  /** Value callback fired for every page jump and page-size change. */
   onPageChange?: (page: number, pageSize: number) => void;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
@@ -42,23 +35,10 @@ const nav = css`
   font-family: var(--haze-font-sans);
 `;
 
-/* Page-button chrome lives in the shared quiet square skin
- * (utils/quiet-button-skin quietSquareButton); the deltas kept here
- * are the horizontal padding multi-digit page numbers need past the
- * shared 36px minimum and the hover transition, plus the forced-colors
- * arms below. */
 const btnDelta = css`
   padding: 0 var(--haze-space-2);
   transition: background var(--haze-duration-fast), border-color var(--haze-duration-fast);
 
-  /* Forced-colors deltas over focusRingVisible: the page button's
-     Highlight ring is inset; disabled pages drop the dim and render
-     GrayText. The disabled arm compounds &[data-slot] (every seat
-     carries one) because it overrides the shared disabled mute at the
-     same specificity, and dev-server injection and the dist split
-     disagree on rule order (Banner closeBtnSize precedent); the
-     focus-visible offset is additive over focusRingVisible, which
-     declares no outline-offset, so it needs no arming. */
   @media (forced-colors: active) {
     &:focus-visible {
       outline-offset: -2px;
@@ -71,12 +51,6 @@ const btnDelta = css`
   }
 `;
 
-/* The current page's primary chip, composed over quietSquareButton.
- * Every arm compounds &[aria-current='page'] — the attribute is set
- * exactly when this class is applied — because the chip must beat the
- * shared surface's same-specificity base and hover arms, and cascade
- * order differs between dev injection and the dist split
- * (quiet-button-skin discipline, Banner's closeBtnSize precedent). */
 const activeBtn = css`
   &[aria-current='page'] {
     background: var(--haze-color-primary);
@@ -88,10 +62,6 @@ const activeBtn = css`
       border-color: var(--haze-color-primary-hover);
     }
 
-    /* Forced-colors: the primary fill flattens onto Canvas — the
-       current page would be indistinguishable from its siblings. The
-       Windows-native Highlight chip renders instead (held stable on
-       hover, which the UA would flatten back to Canvas). */
     @media (forced-colors: active) {
       background: Highlight;
       border-color: Highlight;
@@ -115,8 +85,6 @@ const ellipsis = css`
   font-size: var(--haze-text-sm);
 `;
 
-/* Button reset layered on `ellipsis` so the jump variant keeps the
-   marker's metrics without UA chrome (border, caption font, padding). */
 const ellipsisJumpBtn = css`
   padding: 0;
   border: none;
@@ -128,10 +96,6 @@ const ellipsisJumpBtn = css`
     color: var(--haze-color-primary);
   }
 
-  /* Forced-colors deltas over focusRingVisible: a transparent no-border
-     button gets nothing from the UA — an inset CanvasText outline adds
-     the boundary without shifting layout, upgrading to the inset
-     Highlight ring on keyboard focus. */
   @media (forced-colors: active) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
@@ -142,17 +106,11 @@ const ellipsisJumpBtn = css`
   }
 `;
 
-/* Shared secondary copy: showTotal summary, jumper affixes, simple-mode
-   "/ N" total. */
 const auxText = css`
   color: var(--haze-color-text-secondary);
   font-size: var(--haze-text-sm);
 `;
 
-/* Shared field skin for the size changer and the page inputs —
-   metrics, border, surface and typography they hold in common; the
-   focus treatment rides along via `focusRingVisible`, and each delta
-   keeps only its padding/width/cursor/text-align specifics. */
 const pgFieldBase = css`
   height: calc(var(--haze-space-8) + var(--haze-space-1));
   border: 1px solid var(--haze-color-border);
@@ -175,7 +133,6 @@ const jumperInput = css`
   cursor: text;
 `;
 
-/** Pages a jump-marker click moves (antd precedent). */
 const ELLIPSIS_JUMP = 5;
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
@@ -213,23 +170,15 @@ export default function Pagination({
   const [pageSize, setPageSize] = useControl(pageSizeControl, 10);
   const [draft, setDraft] = useControl(undefined, simple ? '1' : '');
   const strings = useStrings('pagination');
-  // Three tiers: explicit prop → ConfigProvider `Pagination.size` →
-  // built-in 'md' (a missing provider stays byte-identical).
   const config = useConfigDefaults('Pagination');
   const resolvedSize = size ?? config.size ?? 'md';
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const pages = getPageNumbers(page, totalPages);
 
-  // In simple mode the input is the page readout, so it tracks external
-  // page changes (prev/next, controlled `page`). The standalone jumper
-  // keeps whatever the user typed until the next commit instead.
   useEffect(() => {
     if (simple) setDraft(String(page));
   }, [page, simple, setDraft]);
 
-  /** Single navigation seam: clamps, syncs state, fires the value callback.
-   * Returns the clamped page so callers echoing it back (the jumper draft)
-   * don't restate the clamp. */
   const navigate = (nextPage: number, nextPageSize: number) => {
     const nextTotalPages = Math.max(1, Math.ceil(total / nextPageSize));
     const clamped = Math.min(Math.max(1, nextPage), nextTotalPages);
@@ -241,8 +190,6 @@ export default function Pagination({
     return clamped;
   };
 
-  /** Enter-commit for the quick jumper and the simple-mode input; the
-      clamping is `navigate`'s, echoed back into the draft. */
   const commitDraft = () => {
     const parsed = parseInt(draft, 10);
     if (Number.isNaN(parsed)) {
@@ -255,9 +202,6 @@ export default function Pagination({
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, total);
 
-  // One element serves both mounts — the simple-mode readout and the
-  // standalone jumper render the identical input (field, commit seam,
-  // label), never at the same time.
   const jumperField = (
     <input
       data-slot='input'

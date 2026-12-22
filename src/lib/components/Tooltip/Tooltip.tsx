@@ -22,55 +22,30 @@ import {
 import { useCollisionStrategy } from '../../utils/use-collision-strategy';
 import { useHoverIntent } from '../../utils/use-hover-intent';
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape): keys mirror the
- * data-slot each part carries. Consumer classes are appended at the end
- * of each part's class list (able to override component defaults) and
- * compose with the root `className`.
- */
 type TooltipClassNames = {
-  /** The wrapper `<span>` (`data-slot='tooltip'`) around trigger and bubble. */
   root?: string;
-  /** The trigger-hosting `<span>` (`data-slot='trigger'`) that wraps children. */
   trigger?: string;
-  /** The bubble `<span>` itself (`data-slot='content'`, `role='tooltip'`). */
   content?: string;
 };
 
 type TooltipProps = {
   content: ReactNode;
   position?: 'top' | 'bottom' | 'left' | 'right';
-  /** Milliseconds of hover/focus before the tooltip appears. */
   delay?: number;
   open?: ControlOrValue<boolean>;
-  /** Viewport inset the bubble treats as collision space. */
   collisionPadding?: CollisionPadding;
-  /** Slot classes (see {@link TooltipClassNames}); each key lands on the
-   * part carrying the matching data-slot, after the component defaults. */
   classNames?: TooltipClassNames;
   className?: string;
-  /**
-   * Forwarded to the component's own root — the wrapper `<span>`
-   * (`data-slot='tooltip'`) around the trigger host and the bubble.
-   */
   ref?: Ref<HTMLSpanElement>;
   children: ReactNode;
 };
 
-/**
- * The bubble's dark chip: the surface Tooltip shares with Slider's
- * value bubble (utils/tooltip-bubble-skin — the declarations strings,
- * forced-colors block included). Nothing else is the bubble's own:
- * placement and the animated lifecycle ride utils/floating's panel
- * classes, composed at the call site.
- */
 const bubble = css`
 ${tooltipBubbleDeclarations}
 
 ${tooltipBubbleForcedColors}
 `;
 
-/** `position` prop → floating placement; sides center over the trigger. */
 const placements = {
   top: 'top',
   bottom: 'bottom-center',
@@ -89,8 +64,6 @@ export default function Tooltip({
   ref,
   children,
 }: TooltipProps) {
-  // Three tiers: explicit prop → ConfigProvider default → built-in 150ms
-  // (a missing provider keeps the pre-wiring behavior byte-identical).
   const config = useConfigDefaults('Tooltip');
   const delay = delayProp ?? config.delay ?? 150;
   const [open, setOpen] = useControl(openControl, false);
@@ -100,9 +73,6 @@ export default function Tooltip({
   const placement = placements[position];
 
   const collision = useCollisionStrategy(collisionPadding);
-  // Manual wiring (span panel, not FloatingPanel): the behavior still
-  // owns the animated lifecycle — dataState, the exit-delayed hidden
-  // class inside panelClasses — and this hook owns placement/nudge.
   const floating = useFloating({
     open,
     setOpen,
@@ -112,11 +82,6 @@ export default function Tooltip({
   });
   useFloatingPosition({ behavior: floating, placement, collision });
 
-  // Hover/focus intent: show after `delay`, hide at once (the shared
-  // useHoverIntent protocol with a zero grace closes synchronously);
-  // leaving before the delay cancels the pending show. No `isOpen`
-  // guard — the tooltip's setters are idempotent, and re-entering an
-  // open tooltip keeps today's re-arm semantics.
   const intent = useHoverIntent({
     openDelay: delay,
     closeDelay: 0,
@@ -139,7 +104,6 @@ export default function Tooltip({
       >
         {children}
       </span>
-      {/* A span panel (not FloatingPanel's div): phrasing content context. */}
       <span
         id={id}
         ref={panelRef}

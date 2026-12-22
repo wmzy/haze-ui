@@ -10,8 +10,6 @@ import { fieldBareInner, fieldChrome, focusWithinRing } from '../../utils/field-
 import { listWrap, removeBtn, tag, tagFieldContainer } from '../../utils/tag-skin';
 import TagRemoveButton from '../../utils/tag-remove-button';
 
-/** One rendered tag, offered to `renderTag` injectors.
- * @internal */
 type TagSlot = {
   tag: string;
   index: number;
@@ -19,30 +17,15 @@ type TagSlot = {
   onRemove: () => void;
 };
 
-/** The tag list handed to `wrapTagList` injectors.
- * @internal */
 type TagListSlot = {
   count: number;
   onMove: (from: number, to: number) => void;
 };
 
-/** The FormItem-bridge surface every TagInput wrapper (TagInput,
- * SortableTagInput) forwards to the inner text input alongside the
- * Core's own field props — declared once so the wrappers' prop types
- * cannot drift from the Core's. */
 type FieldBridgeProps = {
-  /**
-   * 字段 id（FormItem 桥生成）：必须挂到内部可聚焦的 input 上而非根
-   * div，<label htmlFor> 与错误 span 的 aria 链路才能接到焦点元素——
-   * 根 div 不聚焦，挂那里等于断链。
-   */
   id?: string;
-  /** 由 FormItem 桥传入，随字段错误态变化，透传给内部 input。 */
   'aria-invalid'?: boolean;
-  /** 指向 FormItem 渲染的错误 span（id={errorId}），透传给内部 input。 */
   'aria-describedby'?: string;
-  /** Forwarded to the inner text `<input>` (not the root div) — the
-   * element form bridges and `ref.current.focus()` reach. */
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -52,28 +35,11 @@ type TagInputCoreProps = {
   placeholder?: string;
   maxTags?: number;
   disabled?: boolean;
-  /**
-   * Replaces the per-tag rendering. Receives everything the default
-   * listitem renders from (label, index, localized remove label and the
-   * remove callback) so an injector can rebuild it with drag semantics.
-   * @internal
-   */
   renderTag?: (slot: TagSlot) => ReactNode;
-  /**
-   * Wraps the rendered tag list (the ul). Receives the item count and a
-   * dnd-free move callback — an injector adds the drag context, moves
-   * leave through `onChange` like every other list change.
-   * @internal
-   */
   wrapTagList?: (list: ReactNode, slot: TagListSlot) => ReactNode;
   className?: string;
 } & FieldBridgeProps;
 
-/* The field surface (border/radius/fill), the :focus-within ring, the
- * container's flex flow and the inner input's de-chromed base all come
- * from the shared skins (utils/field-skin.ts, utils/tag-skin.ts); the
- * input below keeps only its flex share, min-width, transparent fill
- * and sm type. */
 const inputEl = css`
   flex: 1;
   min-width: var(--haze-space-16);
@@ -99,11 +65,7 @@ export default function TagInputCore({
   const [inputValue, setInputValue] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // The consumer's ref rides the same inner input (id/aria land there
-  // for the same reason — the root div is not the focusable field).
   const setInputRef = useMergedRefs(inputRef, ref);
-  // After a removal re-render, focus the remove button at this index (or
-  // the input when no tags remain) so keyboard focus never drops.
   const pendingFocusRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -115,8 +77,6 @@ export default function TagInputCore({
       return;
     }
     const index = Math.min(pending, tags.length - 1);
-    // The remove button is the only button inside a tag listitem; query
-    // structurally so a localized "Remove {tag}" label cannot break it.
     const buttons = containerRef.current?.querySelectorAll<HTMLButtonElement>(
       'li > button'
     );
@@ -139,17 +99,11 @@ export default function TagInputCore({
     (index: number) => {
       const next = tags.filter((_, i) => i !== index);
       onChange(next);
-      // Focus the neighbor that takes the removed tag's place (the one
-      // before it at the tail); the effect above resolves it after
-      // re-render.
       pendingFocusRef.current = next.length === 0 ? 0 : Math.min(index, next.length - 1);
     },
     [tags, onChange]
   );
 
-  // Dnd-free move: copy the array, splice the tag into its new slot. A
-  // drag context (injected via wrapTagList) resolves indices and calls
-  // this; the reordered array leaves through onChange like add/remove.
   const moveTag = useCallback(
     (from: number, to: number) => {
       if (from === to) return;
@@ -206,9 +160,6 @@ export default function TagInputCore({
 
   return (
     <div ref={containerRef} data-slot="tag-input" x-class={[fieldChrome, focusWithinRing, tagFieldContainer, className]}>
-      {/* Tags form the list; the input is a sibling so the list's
-          children are only listitems (axe aria-required-children) and
-          screen readers hear one listitem per tag. */}
       {wrapTagList
         ? wrapTagList(tagList, { count: tags.length, onMove: moveTag })
         : tagList}

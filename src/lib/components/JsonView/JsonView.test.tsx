@@ -21,7 +21,6 @@ describe('JsonView', () => {
     expect(screen.getByText('128')).toBeInTheDocument();
     expect(screen.getByText('true')).toBeInTheDocument();
     expect(screen.getByText('null')).toBeInTheDocument();
-    // value-kind coloring classes land on the leaf spans
     expect(container.querySelector('[class*="leafString"]')?.textContent).toBe(
       '"haze-ui"'
     );
@@ -34,7 +33,6 @@ describe('JsonView', () => {
     expect(screen.getByText('tags')).toBeInTheDocument();
     expect(screen.getByText('meta')).toBeInTheDocument();
     expect(screen.getByText('version')).toBeInTheDocument();
-    // array entries show their index keys
     expect(screen.getByText('0')).toBeInTheDocument();
     expect(screen.getByText('"react"')).toBeInTheDocument();
   });
@@ -48,17 +46,14 @@ describe('JsonView', () => {
     render(<JsonView data={{ empty: {}, list: [] }} />);
     expect(screen.getByText('{}', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('[]', { exact: false })).toBeInTheDocument();
-    // the empty branches themselves disclose nothing…
     expect(screen.queryByRole('button', { name: /empty/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /list/ })).not.toBeInTheDocument();
-    // …only the non-empty root has a toggle
     expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
   it('collapses nodes at defaultExpandedDepth and expands on click', async () => {
     const user = userEvent.setup();
     render(<JsonView data={sample} defaultExpandedDepth={0} />);
-    // root collapsed: nested keys hidden, summary shown
     expect(screen.queryByText('name')).not.toBeInTheDocument();
     expect(screen.queryByText('version')).not.toBeInTheDocument();
     expect(screen.getByText(/\{ … \}/)).toBeInTheDocument();
@@ -66,7 +61,6 @@ describe('JsonView', () => {
     const rootToggle = screen.getByRole('button', { expanded: false });
     expect(rootToggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(rootToggle);
-    // depth-1 keys visible again; depth-2 still collapsed (tags/meta)
     expect(screen.getByText('name')).toBeInTheDocument();
     expect(screen.queryByText('version')).not.toBeInTheDocument();
 
@@ -84,19 +78,15 @@ describe('JsonView', () => {
       'true'
     );
     await user.click(screen.getByRole('button', { name: /meta/ }));
-    // collapsed state re-renders a fresh toggle — re-query before asserting
     const collapsedToggle = screen.getByRole('button', { name: /meta/ });
     expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('version')).not.toBeInTheDocument();
-    // toggle target id only present while expanded
     expect(collapsedToggle).not.toHaveAttribute('aria-controls');
   });
 
   it('honours defaultExpandedDepth for nested levels', () => {
     render(<JsonView data={sample} defaultExpandedDepth={1} />);
-    // depth-0 root expanded: keys visible, no root summary
     expect(screen.getByText('name')).toBeInTheDocument();
-    // depth-1 branches (tags, meta) start collapsed with summaries
     expect(screen.queryByText('"react"')).not.toBeInTheDocument();
     expect(screen.queryByText('version')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /meta/ })).toHaveAttribute(
@@ -136,7 +126,6 @@ describe('JsonView', () => {
     render(<JsonView data={cyc} />);
     expect(screen.getByText('"cyclic"')).toBeInTheDocument();
     expect(screen.getByText('self')).toBeInTheDocument();
-    // the cycle itself renders the ellipsis leaf, not an infinite tree
     expect(screen.getAllByText('…').length).toBeGreaterThan(0);
   });
 
@@ -200,7 +189,6 @@ describe('JsonView', () => {
     await user.click(first);
     expect(screen.queryByText('1')).not.toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
-    // collapsing one does not disturb the other's expanded marker
     expect(screen.getByRole('button', { name: /second/ })).toHaveAttribute(
       'aria-expanded',
       'true'

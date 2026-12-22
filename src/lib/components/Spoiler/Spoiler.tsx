@@ -8,17 +8,9 @@ import { useId } from 'react';
 import { textToggle } from '../../utils/quiet-button-skin';
 import { useStrings } from '../LocaleProvider';
 
-/**
- * Collapsed-long-content gate ("show more / less"). The content box is
- * height-capped while collapsed with a fade at the cut edge; the toggle
- * button flips the state. Controllable via ControlOrValue<boolean>.
- */
 type SpoilerProps = {
-  /** Collapsed/expanded state — see useControl (initial boolean). */
   expanded?: ControlOrValue<boolean>;
-  /** Max height in px of the collapsed content preview. */
   maxHeight?: number;
-  /** Toggle copy override (defaults to the spoiler locale strings). */
   showLabel?: string;
   hideLabel?: string;
   children: ReactNode;
@@ -33,16 +25,12 @@ const clip = css`
   overflow: hidden;
   position: relative;
 
-  /* fade at the cut edge hints the truncation */
   &::after {
     content: '';
     position: absolute;
     inset-inline: 0;
     bottom: 0;
     height: var(--haze-space-8);
-    /* Fade dissolves toward the host surface color. Defaults to the page
-     * background; override --haze-spoiler-fade-bg when the spoiler sits on
-     * a tinted surface (bg-subtle / bg-muted) or the dissolve mismatches. */
     background: linear-gradient(transparent, var(--haze-spoiler-fade-bg, var(--haze-color-bg)));
     pointer-events: none;
 
@@ -53,12 +41,6 @@ const clip = css`
   }
 `;
 
-/* The toggle: the shared textToggle chrome (utils/quiet-button-skin —
-   undecorated primary ink + the guarded primary-hover shift) plus the
-   local block seat — button-reset appearance, the vertical breathing
-   padding, and the hover underline delta (Ellipsis's expand button
-   ships none, so the underline stays here per the skin's drift
-   discipline). */
 const toggle = css`
   appearance: none;
   padding: var(--haze-space-1) 0;

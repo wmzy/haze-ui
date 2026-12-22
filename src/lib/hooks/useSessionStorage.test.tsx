@@ -58,7 +58,6 @@ describe('useSessionStorage', () => {
     const { result } = renderHook(() => useSessionStorage<string>(KEY, undefined, 'local'));
     expect(result.current[0]).toBe('local');
 
-    // 其它 key / 其它区域（localStorage）的写入不同步
     act(() => {
       dispatchStorage('other-key', JSON.stringify('nope'));
     });

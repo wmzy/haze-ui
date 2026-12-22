@@ -8,23 +8,15 @@ import { zhCN } from '../LocaleProvider/zh-cn';
 
 import ErrorBoundary from './ErrorBoundary';
 
-/** Throws during render when `shouldThrow` — the minimal failure fixture. */
 function Bomb({ shouldThrow }: { shouldThrow?: boolean }) {
   if (shouldThrow) throw new Error('boom');
   return <p>stable content</p>;
 }
 
-/** Throws an error whose message is the empty string. */
 function EmptyMessageBomb(): never {
   throw new Error('');
 }
 
-/**
- * React surfaces boundary-caught errors through console.error in dev
- * builds. The spy captures that channel (asserted below) while keeping the
- * test output noise-free — the dual-channel pattern from
- * ssr-hydration.test.tsx.
- */
 const consoleErrors: string[] = [];
 
 beforeEach(() => {
@@ -106,14 +98,12 @@ describe('ErrorBoundary', () => {
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    // Heal the data first — reset re-renders the children, which must not
-    // throw again for the recovery to stick.
     rerender(
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole('alert')).toBeInTheDocument(); // still errored
+    expect(screen.getByRole('alert')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByText('stable content')).toBeInTheDocument();
@@ -128,8 +118,6 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    // Bomb still throws with the current props — the boundary re-enters
-    // the fallback state instead of crashing the tree.
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     rerender(
@@ -238,8 +226,6 @@ describe('ErrorBoundary', () => {
         fallback={({ error, info, resetErrorBoundary }) => (
           <div role="alert">
             <span>custom: {error.message}</span>
-            {/* The component stack arrives on the pass after
-                componentDidCatch stores it — the DOM settles there. */}
             <span data-testid="stack">
               {info?.componentStack ? 'has-stack' : 'no-stack'}
             </span>

@@ -4,7 +4,6 @@ import { Button, LoadingOverlay } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── LoadingOverlay ───────────────────────────────────────────
 export default function LoadingOverlayDemo() {
   const [syncing, setSyncing] = useState(false);
   return (

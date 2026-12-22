@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── AspectRatio ────────────────────────────────────────────────
 export default function AspectRatioDemo() {
   return (
     <DemoPage

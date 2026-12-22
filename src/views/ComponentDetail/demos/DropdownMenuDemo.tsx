@@ -22,24 +22,13 @@ import PropsTable from '../PropsTable';
 
 import {
   AccessibilitySection,
+  DemoIcon,
   DemoPage,
   DemoSection,
   noteStyle,
 } from './shared';
 
-/** A small bare svg for the icon slot demos (sized to 1em by the slot). */
-function DemoIcon() {
-  return (
-    <svg viewBox='0 0 16 16' fill='none' aria-hidden='true'>
-      <rect x='2' y='2' width='12' height='12' rx='3' stroke='currentColor' strokeWidth='1.5' />
-    </svg>
-  );
-}
-
-// ─── Selection items ───────────────────────────────────────────
 function SelectionDropdown() {
-  // Controlled state: the content unmounts while closed, so the demo
-  // keeps the values alive outside the menu.
   const [, , showBookingsCtrl] = useControl(undefined, true);
   const [, , showPricesCtrl] = useControl(undefined, false);
   const [, , densityCtrl] = useControl(undefined, 'comfortable');
@@ -67,7 +56,6 @@ function SelectionDropdown() {
   );
 }
 
-// ─── Data-driven items ─────────────────────────────────────────
 const dataItems: DropdownMenuDataItem[] = [
   { type: 'item', label: 'Rename', kbdLabel: 'F2', icon: <DemoIcon /> },
   { type: 'item', label: 'Duplicate', kbdLabel: '⌘D' },
@@ -101,7 +89,6 @@ const dataItems: DropdownMenuDataItem[] = [
   },
 ];
 
-// ─── DropdownMenu ───────────────────────────────────────────────
 export default function DropdownMenuDemo() {
   return (
     <DemoPage

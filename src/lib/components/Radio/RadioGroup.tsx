@@ -10,11 +10,6 @@ type RadioGroupProps = {
   name?: string;
   className?: string;
   children: ReactNode;
-  /**
-   * Forwarded to the group's focus target — the checked radio `<input>`
-   * (falling back to the first), matching where a browser Tab lands —
-   * so form bridges and `ref.current.focus()` reach the group.
-   */
   ref?: Ref<HTMLInputElement>;
 };
 

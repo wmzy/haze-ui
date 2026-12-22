@@ -9,7 +9,6 @@ import ConfigProvider from '../ConfigProvider/ConfigProvider';
 import TimePicker from './TimePicker';
 import TimePickerCore from './TimePickerCore';
 
-/** All hour options of the named column, in DOM order. */
 function optionNames(columnName: string): string[] {
   const list = screen.getByRole('listbox', { name: columnName });
   return within(list)
@@ -22,7 +21,6 @@ describe('TimePicker', () => {
     render(<TimePicker aria-label="Start time" />);
     const trigger = screen.getByRole('combobox', { name: 'Start time' });
     expect(trigger).toHaveAttribute('readonly');
-    // The native form is opt-in only.
     expect(document.querySelector('input[type="time"]')).toBeNull();
   });
 
@@ -50,9 +48,7 @@ describe('TimePicker', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox', { name: 'Hour' })).toBeInTheDocument();
     expect(screen.getByRole('listbox', { name: 'Minute' })).toBeInTheDocument();
-    // HH:mm default: no second column.
     expect(screen.queryByRole('listbox', { name: 'Second' })).toBeNull();
-    // Each column highlights the current value.
     expect(
       within(screen.getByRole('listbox', { name: 'Hour' })).getByRole('option', {
         name: '14',
@@ -90,7 +86,6 @@ describe('TimePicker', () => {
       })
     );
     expect(screen.getByRole('combobox')).toHaveValue('09:30');
-    // Column picks keep the panel open for follow-up picks.
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
     expect(
       within(screen.getByRole('listbox', { name: 'Hour' })).getByRole('option', {
@@ -116,8 +111,6 @@ describe('TimePicker', () => {
     render(<TimePicker aria-label="Start time" disabled />);
     const trigger = screen.getByRole('combobox', { name: 'Start time' });
     expect(trigger).toBeDisabled();
-    // jsdom still dispatches pointer events on disabled inputs that
-    // browsers swallow — the component must guard both paths.
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
@@ -190,7 +183,6 @@ describe('TimePicker use12Hours', () => {
     expect(optionNames('Hour')).toEqual([
       '12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11',
     ]);
-    // 15:20 → 3 PM.
     expect(
       within(screen.getByRole('listbox', { name: 'Hour' })).getByRole('option', {
         name: '3',
@@ -330,7 +322,6 @@ describe('TimePicker disabledTime', () => {
     );
     screen.getByRole('combobox').focus();
     await user.keyboard('{ArrowDown}');
-    // 12 is disabled — the step lands on 13.
     expect(screen.getByRole('combobox')).toHaveValue('13:00');
   });
 });
@@ -417,11 +408,9 @@ describe('TimePicker control', () => {
         name: '09',
       })
     );
-    // The pick flows into the parent-owned state…
     expect(onChange).toHaveBeenCalledWith('09:00');
     expect(screen.getByTestId('mirror')).toHaveTextContent('09:00');
     expect(screen.getByRole('combobox')).toHaveValue('09:00');
-    // …and an external write drives the picker back.
     await user.click(screen.getByText('rewrite'));
     expect(screen.getByRole('combobox')).toHaveValue('21:45');
   });
@@ -496,8 +485,6 @@ describe('TimePicker keyboard', () => {
       'aria-expanded',
       'false'
     );
-    // Raw `[Space]` — the braced descriptor is printable-text input,
-    // which user-event refuses to type into the readonly trigger.
     await user.keyboard('[Space]');
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
   });
@@ -513,7 +500,6 @@ describe('TimePicker keyboard', () => {
     const user = userEvent.setup();
     render(<TimePicker value="14:30" format="HH:mm:ss" />);
     await user.click(screen.getByRole('combobox'));
-    // Focus starts on the hour column.
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('combobox')).toHaveValue('15:30:00');
     const minuteColumn = screen.getByRole('listbox', { name: 'Minute' });

@@ -19,7 +19,6 @@ import {
 
 type Values = {name: string; email: string};
 
-/** The layout-facing slice of FormItem props. */
 type LayoutExtra = {
   layout?: 'vertical' | 'horizontal' | 'inline';
   labelWidth?: number | string;
@@ -27,11 +26,6 @@ type LayoutExtra = {
   classNames?: FormItemClassNames;
 };
 
-/**
- * Render one email FormItem inside a submittable form. The item root is
- * located through the label — its parent element is the root in every
- * layout (horizontal wraps the control, never the label).
- */
 function renderItem(extra: LayoutExtra = {}) {
   const form = createForm<Values>({initialValues: {name: '', email: ''}});
   const utils = render(
@@ -67,8 +61,6 @@ describe('FormItem layout', () => {
     expect(root).toHaveClass(item);
     expect(root).not.toHaveClass(itemHorizontal);
     expect(root).not.toHaveClass(itemInline);
-    // flat structure: label and control are the root's only children —
-    // no wrapper element between the control and the root
     expect(root.children).toHaveLength(2);
     expect(root.children[0]).toBe(label);
     expect(root.children[1]).toBe(input);
@@ -84,19 +76,14 @@ describe('FormItem layout', () => {
 
     expect(root).toHaveClass(itemHorizontal);
     expect(root).not.toHaveClass(item);
-    // the label and exactly one control column; the control lives in
-    // the column, not directly under the root
     expect(root.children).toHaveLength(2);
     expect(root.children[0]).toBe(label);
     const column = root.children[1] as HTMLElement;
     expect(column).toHaveClass(controlColumn);
     expect(input.parentElement).toBe(column);
-    // horizontal-only label chrome, same label→control association
     expect(label).toHaveClass(labelColumn);
     expect(label).toHaveAttribute('for', input.id);
 
-    // a failed submit slots the error under the control column — never
-    // a direct root child — so sibling rows keep their controls aligned
     await user.click(screen.getByRole('button', {name: 'Submit'}));
     const alert = screen.getByRole('alert');
     expect(alert.tagName).toBe('SPAN');
@@ -166,8 +153,6 @@ describe('FormItem layout', () => {
 
       const alert = screen.getByRole('alert');
       expect(alert).toHaveTextContent('must be an email');
-      // label association, invalid flag and error description wiring
-      // survive every layout change untouched
       expect(screen.getByText('Email')).toHaveAttribute('for', input.id);
       expect(input).toHaveAttribute('aria-invalid', 'true');
       expect(input).toHaveAttribute('aria-describedby', alert.id);
@@ -190,7 +175,6 @@ describe('FormItem classNames slots', () => {
     expect(root).toHaveClass('slot-root');
     expect(label).toHaveAttribute('data-slot', 'label');
     expect(label).toHaveClass('slot-label');
-    // the control slot lands on the control element itself, not a wrapper
     expect(input).toHaveClass('slot-control');
   });
 

@@ -15,10 +15,6 @@ import {
 const PEOPLE = ['Alice Zhang', 'Bob Li', 'Carol Wang', 'Dave Chen'];
 const COMMANDS = ['summarize', 'translate', 'analyze'];
 
-/**
- * Fake async suggestion source with latency: the PromptInput drops stale
- * responses, so quick typing only ever shows the newest query's list.
- */
 function suggest(trigger: string, query: string): Promise<string[]> {
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -29,8 +25,6 @@ function suggest(trigger: string, query: string): Promise<string[]> {
   });
 }
 
-/** One control per controllable state: text and tags both round-trip
- * through the parent, driven exactly like the SidebarDemo pattern. */
 function ControlledPromptExample() {
   const [text, setText, textCtrl] = useControl(undefined, '');
   const [tags, setTags, tagsCtrl] = useControl(undefined, ['gpt-5']);
@@ -55,7 +49,6 @@ function ControlledPromptExample() {
   );
 }
 
-/** Basic composer: Enter submits, the draft clears, submissions stack up. */
 function SubmitLogExample() {
   const [sent, setSent] = useState<string[]>([]);
   return (
@@ -72,7 +65,6 @@ function SubmitLogExample() {
   );
 }
 
-// ─── PromptInput ────────────────────────────────────────────────
 export default function PromptInputDemo() {
   return (
     <DemoPage

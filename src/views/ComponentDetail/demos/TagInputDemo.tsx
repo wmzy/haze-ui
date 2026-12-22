@@ -11,8 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-/** Sortable tags: one control owns the tag array — reorders write
- * straight back through the control. */
 function SortableTagInputExample() {
   const [tags, , tagsCtrl] = useControl(undefined, [
     'react',
@@ -31,7 +29,6 @@ function SortableTagInputExample() {
   );
 }
 
-// ─── TagInput ───────────────────────────────────────────────────
 export default function TagInputDemo() {
   return (
     <DemoPage

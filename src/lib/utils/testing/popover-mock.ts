@@ -1,14 +1,3 @@
-/**
- * jsdom test double for the native Popover API.
- *
- * jsdom implements neither the Popover API nor ToggleEvent; this module
- * polyfills the minimal surface the floating engine relies on (same
- * approach as Dialog's showModal/close mocks) to exercise the native path.
- *
- * Consumers (co-located *.test.tsx only): Popover, Popconfirm, HoverCard,
- * Tooltip, InlineCitation, DropdownMenu. Test-only module — never import
- * from library source and never re-export through a barrel.
- */
 import { vi } from 'vitest';
 
 export class ToggleEventPolyfill extends Event {
@@ -21,10 +10,6 @@ export class ToggleEventPolyfill extends Event {
 
 export const showPopoverMock = vi.fn(function (this: HTMLElement) {
   this.setAttribute('data-popover-open', '');
-  // jsdom 31's UA sheet keeps [popover]:not(:popover-open) display:none and
-  // its focus() now refuses display:none subtrees (browsers always did).
-  // The polyfill has no :popover-open state, so flip inline display like a
-  // really-shown popover would render (block is the UA default for div).
   this.style.display = 'block';
   this.dispatchEvent(new ToggleEventPolyfill('toggle', { newState: 'open' }));
 });

@@ -3,8 +3,6 @@ import { useControl } from 'react-use-control';
 
 import { useAnchorSpy } from './useAnchorSpy';
 
-// jsdom 30 没有 IntersectionObserver——IO 路径按真实回调形态自 stub
-// （与 useInView.test 同法）；不 stub 时走的正是回退引擎路径。
 
 type SpyOptions = Parameters<typeof useAnchorSpy>[0];
 
@@ -13,7 +11,6 @@ function Probe(props: SpyOptions) {
   return <output data-testid='spy'>{activeId}</output>;
 }
 
-/** hook + 它追踪的区块，渲染在同一棵树里。 */
 function renderSpy(props: Omit<SpyOptions, 'ids'> & { ids: string[] }) {
   const { ids, ...rest } = props;
   return render(
@@ -55,7 +52,6 @@ class MockIntersectionObserver {
   }
 }
 
-/** 安装 IO mock 并清理（默认 jsdom 无 IO，无需反装回退路径）。 */
 function useMockIO() {
   vi.stubGlobal(
     'IntersectionObserver',
@@ -93,7 +89,6 @@ describe('useAnchorSpy', () => {
       });
       const observer = MockIntersectionObserver.instances.at(-1);
       expect(observer).toBeDefined();
-      // window 容器 → 视口 root；offsetTop 下移激活线
       expect(observer?.options?.root).toBeNull();
       expect(observer?.options?.rootMargin).toBe('-24px 0px 0px 0px');
       expect(observer?.observed).toEqual([
@@ -102,7 +97,6 @@ describe('useAnchorSpy', () => {
         document.getElementById('api'),
       ]);
 
-      // 'api' 进入、其余离开 → 只剩 'api' 可见
       act(() => {
         observer?.callback(
           [
@@ -115,7 +109,6 @@ describe('useAnchorSpy', () => {
       });
       expect(screen.getByTestId('spy')).toHaveTextContent('api');
 
-      // 往回滚：'usage' 重新进入 → 按文档顺序它胜出
       act(() => {
         observer?.callback(
           [entry('usage', true)],
@@ -170,7 +163,6 @@ describe('useAnchorSpy', () => {
     );
     try {
       fireEvent.scroll(window);
-      // 触发线内最后一个区块胜出
       expect(screen.getByTestId('spy')).toHaveTextContent('usage');
     } finally {
       spies.forEach((spy) => spy.mockRestore());
@@ -202,7 +194,6 @@ describe('useAnchorSpy', () => {
     vi.spyOn(scrollBox, 'getBoundingClientRect').mockReturnValue({
       top: 100,
     } as DOMRect);
-    // basics 顶部 90（相对容器 -10）越过 0 触发线；usage 顶部 300 未过线
     vi.spyOn(
       document.getElementById('basics') as Element,
       'getBoundingClientRect'
@@ -212,7 +203,6 @@ describe('useAnchorSpy', () => {
       'getBoundingClientRect'
     ).mockReturnValue({ top: 300 } as DOMRect);
 
-    // scroll 监听挂在容器上而非 window
     fireEvent.scroll(window);
     expect(screen.getByTestId('spy')).toHaveTextContent('basics');
     fireEvent.scroll(scrollBox);
@@ -241,7 +231,6 @@ describe('useAnchorSpy', () => {
       render(<Controlled />);
       expect(screen.getByTestId('mirror')).toHaveTextContent('[alpha]');
 
-      // 引擎写入流向父级 control
       const observer = MockIntersectionObserver.instances.at(-1);
       act(() => {
         observer?.callback(
@@ -252,7 +241,6 @@ describe('useAnchorSpy', () => {
       expect(screen.getByTestId('mirror')).toHaveTextContent('[beta]');
       expect(screen.getByTestId('spy')).toHaveTextContent('beta');
 
-      // 父级外部写入同样反映在 activeId 上
       fireEvent.click(screen.getByText('jump'));
       expect(screen.getByTestId('mirror')).toHaveTextContent('[beta]');
     } finally {

@@ -15,24 +15,16 @@ type ScrollViewportProps = {
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
 const viewport = css`
-  /* The one real scrollable element: the root is a flex column that
-     caps it (e.g. via maxHeight) and this child shrinks below its
-     content to scroll internally. */
   flex: 1;
   min-height: 0;
   overflow: auto;
 
-  /* Native scrollbars are replaced by the overlay thumbs (geometry is
-     driven from scroll events in ScrollThumb). */
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
     display: none;
   }
 
-  /* Scrollable viewports are focusable (tabIndex flips on when content
-     overflows) so native arrow/space/page scrolling works — the ring is
-     inset to avoid shifting the overlay thumbs. */
   &:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 2px var(--haze-color-focus-ring);
@@ -47,8 +39,6 @@ export default function ScrollViewport({
 }: ScrollViewportProps) {
   const { setViewport, label } = useScrollAreaContext();
   const innerRef = useRef<HTMLDivElement | null>(null);
-  // Purely internal UI state: whether the content overflows (drives the
-  // focusability contract + data-scrollable) — never a controlled prop.
   const [scrollable, setScrollable] = useState(false);
   const observerRef = useRef<ResizeObserver | null>(null);
 
@@ -62,8 +52,6 @@ export default function ScrollViewport({
     };
     measure();
     el.addEventListener('scroll', measure, { passive: true });
-    // RO lifecycle shared with useResizeObserver/useElementSize; jsdom
-    // has no ResizeObserver — mount + scroll re-measure covers it.
     connectResizeObserver({
       observerRef,
       node: el,
@@ -77,10 +65,6 @@ export default function ScrollViewport({
     };
   }, []);
 
-  // Stable identity: re-renders of this consumer must not churn the ref
-  // (detach/attach would ping-pong null through the root's state). One
-  // callback feeds three owners in order: the consumer ref, the local
-  // handle the measure effect reads, and the root's viewport registration.
   const mergedRef = useMergedRefs(ref, innerRef, setViewport);
 
   const {
@@ -88,8 +72,6 @@ export default function ScrollViewport({
     'aria-label': ariaLabel,
     ...rest
   } = restProps;
-  // Focusable only while there is something to scroll (an explicit
-  // consumer tabIndex always wins).
   const resolvedTabIndex =
     tabIndex !== undefined ? tabIndex : scrollable ? 0 : undefined;
 

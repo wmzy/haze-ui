@@ -18,15 +18,6 @@ import {
   Select,
 } from '@/lib';
 
-/*
- * Data-table block: the TanStack-backed DataTable carrying a full admin
- * page — sortable headers, per-column filter row, pagination, resizable
- * columns, a toolbar strip (density, column visibility, CSV export), and
- * checkbox batch selection driving a bulk-action bar. Region/status
- * filtering is parent-driven (the top filter strip narrows `data` before
- * the table sees it), while the text filters use the table's own
- * `filterable` row — both idioms in one screen.
- */
 
 type InstanceStatus = 'healthy' | 'degraded' | 'rebooting' | 'stopped';
 type Region = 'us-east-1' | 'us-west-2' | 'eu-central-1' | 'ap-southeast-1';
@@ -143,8 +134,6 @@ const columns: DataTableColumnDef<InstanceRow>[] = [
   },
 ];
 
-/** Serialize rows through the table's own csv helper and download them
- * (dashboard-block pattern). */
 function downloadCsv(rows: InstanceRow[], file: string): void {
   const csv = dataTableToCsv(rows, columns);
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -165,15 +154,11 @@ const barStyle = {
 } as const;
 
 export default function DataTableBlock() {
-  // One Control per user-facing state: the two filter strips, the density
-  // switcher and the row-selection map.
   const [region, setRegion, regionCtrl] = useControl(undefined, 'all');
   const [status, setStatus, statusCtrl] = useControl(undefined, 'all');
   const [density, setDensity, densityCtrl] = useControl(undefined, 'md');
   const [rowSelection, setRowSelection] = useControl(undefined, {} as RowSelectionState);
 
-  // Parent-driven filtering: the strip narrows `data` before the table
-  // sees it; the table's own filter row handles per-column text.
   const rows = useMemo(
     () =>
       INSTANCES.filter(

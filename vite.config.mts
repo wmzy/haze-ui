@@ -20,14 +20,8 @@ import { isRscSafeModule } from './scripts/rsc-safe.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isLibBuild = process.env.BUILD_LIB === 'true';
 const isDemoBuild = process.env.BUILD_DEMO === 'true';
-// The docs app: demo build or dev server — but never the lib build or vitest.
 const isDocsApp = isDemoBuild || (!isLibBuild && !process.env.VITEST);
 
-// Lib entries: the root barrel plus every per-directory barrel that the
-// package's `exports` subpaths (./components/*, ./form, ./headless, ./hooks, ./icons, ./locales, ./tokens) point
-// at. preserveModules tree-shakes re-export-only modules that are not
-// entries — without listing them, dist/components/*/index.js would not
-// exist and the subpaths would not resolve.
 const libEntries = [
   path.resolve(__dirname, 'src/lib/index.ts'),
   ...['components', 'form', 'headless', 'hooks', 'icons', 'locales', 'tokens'].flatMap((group) =>
@@ -46,17 +40,6 @@ const libEntries = [
   ),
 ].filter((entry) => existsSync(entry));
 
-// babel-plugin-react-compiler gate, shared by two modes:
-// ① HAZE_REACT_COMPILER=1 — the verification mode (`pnpm test:compiler`):
-//   the suite must stay green with auto-memoization enabled;
-// ② lib builds (BUILD_LIB=true) — the published dist is compiled (parity
-//   with antd 6), emitting `import { c as _c } from "react/compiler-runtime"`
-//   (the React ≥19 subpath, kept external like react itself).
-// Dev server and everyday vitest runs stay uncompiled.
-// NOTE: this rides the jsx-plus @babel/core pass on purpose — plugin-react
-// v6 is oxc-based and dropped its `babel` option entirely (passing
-// babel.plugins to react() is silently ignored), and its native
-// `compiler: true` path needs the oxc-transform-react optional peer.
 const enableReactCompiler =
   process.env.HAZE_REACT_COMPILER === '1' || isLibBuild;
 
@@ -73,10 +56,6 @@ function jsxPlusPlugin(): Plugin {
       }
       const hasJsxPlus =
         code.includes('x-class') || code.includes('x-if');
-      // RSC-safe modules (scripts/rsc-safe.mjs) are exempt: compiler
-      // output allocates cache slots via useMemoCache — a client hook —
-      // which would break direct Server Component imports of those
-      // modules and the hook-freeness their banner exemption certifies.
       const compile =
         enableReactCompiler && !isRscSafeModule(id);
       if (!hasJsxPlus && !compile) return;
@@ -100,14 +79,6 @@ function jsxPlusPlugin(): Plugin {
   };
 }
 
-// Docs app only: regenerate src/generated/props.json (PropsTable `of` data
-// and the Copy-import index) before the module graph resolves it, then the
-// repo-root llms-full.txt single-file API reference built on top of it and
-// the ⌘K palette's search-index.json (joins the fresh props.json routes
-// with props-docs.json descriptions — must run after writeProps), plus
-// public/sitemap.xml + robots.txt (docs-site SEO surface enumerated from
-// the route table + demo registry, origin from package.json homepage).
-// Skipped for lib builds and vitest — neither reads the generated files.
 function propsDocgenPlugin(): Plugin {
   return {
     name: 'haze-ui-props-docgen',
@@ -165,82 +136,36 @@ const buildConfig = (() => {
           'react-dom',
           'react-dom/client',
           'react/jsx-runtime',
-          // React Compiler cache-slot runtime imported by the compiled
-          // dist (React ≥19 subpath) — external so its CJS never leaks a
-          // require() into the pure-ESM dist, same rule as react itself
           'react/compiler-runtime',
           '@linaria/core',
           'react-use-control',
-          // regular dependency (haze-ui's form engine, same-author library)
-          // — external so its CJS interop never leaks a `require()` call
-          // into the pure-ESM dist; the resolver subpaths are re-exported
-          // from haze-ui/form and follow the same rule
           'react-f0rm',
           'react-f0rm/resolvers/standard-schema',
           'react-f0rm/resolvers/zod',
           'react-f0rm/resolvers/yup',
-          // regular dependency (DataTable's engine) — kept external so
-          // its CJS interop never leaks a `require()` call into the
-          // pure-ESM dist (the Node ESM contract test imports dist/index.js
-          // in bare node)
           '@tanstack/react-table',
-          // regular dependency (Chart's engine) — same rule
           'recharts',
-          // regular dependency (QRCode's engine) — same rule
           'qrcode',
-          // regular dependencies (drag-and-drop for the sortable
-          // TagInput/TagGroup modes) — same rule
           '@dnd-kit/core',
           '@dnd-kit/sortable',
           '@dnd-kit/utilities',
-          // regular dependencies (RichTextEditor's engine) — same rule:
-          // tiptap ships CJS, bundling it would leak a require() call into
-          // the pure-ESM dist (caught by the bare-node ESM contract test)
           '@tiptap/core',
           '@tiptap/react',
           '@tiptap/starter-kit',
           '@tiptap/extension-placeholder',
           '@tiptap/extension-link',
           '@tiptap/pm',
-          // regular dependency (PhoneInput's engine) — same rule:
-          // libphonenumber-js ships CJS, bundling it would leak a
-          // require() call into the pure-ESM dist (caught by the
-          // bare-node ESM contract test)
           'libphonenumber-js',
-          // regular dependency (the haze-ui/icons subpath's engine) — same
-          // rule: kept external so lucide-react's `sideEffects: false`
-          // tree-shaking stays between the consumer's bundler and the
-          // curated re-exports (an icon never imported costs zero bytes)
           'lucide-react',
         ],
         output: {
           preserveModules: true,
           preserveModulesRoot: 'src/lib',
           entryFileNames: '[name].js',
-          // Every JS chunk starts with the 'use client' directive so Next.js
-          // App Router users can import haze-ui from client components
-          // without "You're importing a component that needs useState"
-          // errors (same convention as Radix / Base UI / React-Aria dists).
-          // EXCEPTION: modules on the RSC-safe list (scripts/rsc-safe.mjs —
-          // hook-free presentational components, design tokens and the
-          // classnames helper they compile against) skip the banner so they
-          // can be imported directly from React Server Components. The list
-          // is keyed by source path, so relativize the chunk's facade
-          // module id; chunks without a facade (or outside src/lib) keep
-          // the banner. Applies to JS chunks only — rolldown emits CSS as
-          // separate assets that don't pass through the JS banner. Directive
-          // must precede every import statement; both directions are
-          // verified by the ESM contract test (dist-esm-contract.test.ts).
           banner: (chunk) =>
             isRscSafeModule(chunk.facadeModuleId) ? '' : "'use client';",
         },
       },
-      // Vite's lib mode defaults cssCodeSplit to false (one merged CSS
-      // file). Force it on: with preserveModules every lib module emits its
-      // own `*.wyw-in-js.css`, which scripts/split-css.mjs then groups into
-      // dist/css/<component>.css subpaths and the dist/haze-ui.css
-      // aggregate, so consumers can load per-component CSS instead of the
-      // full 90kB stylesheet.
       cssCodeSplit: true,
     };
   }
@@ -252,11 +177,6 @@ const buildConfig = (() => {
   return undefined;
 })();
 
-// Docs-site base path. The stable channel (release builds) serves the site
-// from the repo root '/haze-ui/'; the dev channel overrides this with
-// '/haze-ui/dev/' (deploy.yml) so both asset URLs and the HistoryRouter
-// baseUrl (import.meta.env.BASE_URL) bake in the right prefix. Env override
-// only affects the docs app — lib builds always use '/'.
 const demoBase = process.env.HAZE_DEMO_BASE ?? '/haze-ui/';
 
 export default defineConfig({
@@ -276,9 +196,6 @@ export default defineConfig({
   server: {
     open: true,
     host: true,
-    // StackBlitz WebContainer (demo 页内运行) 需要宿主页跨域隔离；
-    // dev 由这里提供响应头，生产 gh-pages 由 coi-serviceworker 补齐
-    // （见 src/main.tsx 与 public/coi-serviceworker.js）。
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless',
@@ -289,11 +206,6 @@ export default defineConfig({
     ...(isDocsApp ? [propsDocgenPlugin()] : []),
     react({
       exclude: ['node_modules/**'],
-      // JSX/TS transform and fast refresh are oxc-native here. The React
-      // Compiler rides the jsx-plus babel pass above (see
-      // enableReactCompiler) — v6 of this plugin dropped its `babel`
-      // option, and `compiler: true` needs the oxc-transform-react
-      // optional peer, which is not installed.
     }),
     wyw({
       evaluate: false,
@@ -309,9 +221,6 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'mcp/**/*.test.mjs'],
     setupFiles: ['./src/test-setup.ts'],
     css: false,
-    // wyw-in-js (Linaria) registers each module's extracted `*.wyw-in-js.css`
-    // only while transforming it. A disk-cached transform skips the plugin on
-    // reruns, leaving the CSS import unresolved — keep Vitest's fs cache off.
     fsModuleCache: false,
     coverage: {
       provider: 'v8',

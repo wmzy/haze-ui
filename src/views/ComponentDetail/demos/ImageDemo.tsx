@@ -13,7 +13,6 @@ import {
   noteStyle,
 } from './shared';
 
-// ─── Image ─────────────────────────────────────────────────────
 export default function ImageDemo() {
   return (
     <DemoPage

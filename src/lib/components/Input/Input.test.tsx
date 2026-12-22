@@ -76,7 +76,6 @@ describe('InputCore', () => {
         <InputCore value='' onChange={() => undefined} aria-label='bare' className='mine' />
       );
       const input = screen.getByRole('textbox');
-      // visual baselines depend on the unwrapped shape
       expect(container.firstChild).toBe(input);
       expect(input).toHaveClass('mine');
       expect(container.querySelector("[data-slot='field']")).toBeNull();
@@ -95,8 +94,6 @@ describe('InputCore', () => {
       expect(field).not.toBeNull();
       const section = field!.querySelector("[data-slot='left-section']");
       expect(section).toContainElement(screen.getByTestId('currency'));
-      // section comes before the input in DOM order (flex row
-      // ordering is the contract screen magnifiers follow)
       expect(section!.compareDocumentPosition(screen.getByRole('textbox')))
         .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
@@ -139,10 +136,6 @@ describe('InputCore', () => {
           rightSection={<button type='button' data-section-pointer='auto'>go</button>}
         />
       );
-      // CSS is disabled in tests, so the contract under test is the
-      // DOM marker: the section wrapper carries pointer-events: none,
-      // interactive children re-enable with data-section-pointer=auto
-      // (PasswordInput's visibility toggle rides the same opt-in)
       expect(screen.getByRole('button', { name: 'go' }))
         .toHaveAttribute('data-section-pointer', 'auto');
     });

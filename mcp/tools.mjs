@@ -1,34 +1,18 @@
-/**
- * haze-ui MCP tools. All data comes from the docs snapshot passed in
- * (`dist/mcp-docs.json` shape) — no filesystem access here, so every tool
- * is a pure function of (args, data) and trivially testable.
- *
- * MCP result shape: { content: [{ type: 'text', text }], isError? }.
- * Payloads are pretty-printed JSON — the consumers are AI agents.
- */
 
-/** JSON-RPC invalid-params marker for protocol-level argument errors. */
 const invalid = (message) => {
   const error = new Error(message);
   error.code = -32602;
   return error;
 };
 
-/** Tool failure reported inside the result (isError: true), not as JSON-RPC error. */
 const toolError = (message) => new Error(message);
 
 const textResult = (payload) => ({
   content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
 });
 
-/**
- * Component lookup key: 'data-table', 'DataTable', 'DATA_TABLE' and
- * 'data table' all collapse to 'datatable'. Component names and css
- * families normalize to the same key, so kebab and Pascal both hit.
- */
 const normalizeKey = (name) => String(name).toLowerCase().replace(/[\s_-]+/g, '');
 
-/** name/family index built once per call; first registration wins. */
 const buildIndex = (components) => {
   const index = new Map();
   for (const [name, entry] of Object.entries(components ?? {})) {
@@ -42,7 +26,6 @@ const buildIndex = (components) => {
 
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
-/* ---------------------------------- tools --------------------------------- */
 
 function listComponents(args, data) {
   if (args !== undefined && Object.keys(args).length > 0) {
@@ -111,11 +94,6 @@ function getTokens(args, data) {
   return textResult(matched);
 }
 
-/**
- * Substring + prefix scoring over component name, css family, prop names
- * and description. Prefix beats substring; name/family beat props; props
- * beat description. Top 10, ties broken alphabetically.
- */
 function scoreComponent(name, entry, query) {
   let score = 0;
   const bump = (value) => {
@@ -143,7 +121,6 @@ function scoreComponent(name, entry, query) {
   return score;
 }
 
-/** Shared scoring core — also backs getComponent's closest-match hint. */
 function searchComponents(rawQuery, data) {
   const query = String(rawQuery).trim().toLowerCase();
   const hits = [];
@@ -163,7 +140,6 @@ function searchDocs(args, data) {
   return textResult(searchComponents(query, data).slice(0, 10));
 }
 
-/* -------------------------------- registry -------------------------------- */
 
 export const TOOL_DEFINITIONS = [
   {
@@ -218,12 +194,6 @@ export const TOOL_DEFINITIONS = [
   },
 ];
 
-/**
- * Dispatch one tools/ccall invocation. Throws { code: -32602 } for
- * protocol-level misuse (unknown tool / bad arguments); tool-level
- * failures (component not found, bad category) throw plain Errors that
- * the server reports as isError results.
- */
 export function callTool(name, args, data) {
   switch (name) {
     case 'haze_list_components':

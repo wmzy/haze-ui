@@ -20,24 +20,6 @@ import { useFormState } from 'react-f0rm';
 import { saveMember, updateProfile } from './actions';
 import type { ProfileState } from './actions';
 
-/*
- * React 19 server actions × haze-ui, in the two wirings the docs guide
- * (src/views/Guides/ServerActions) documents:
- *
- *  1. the react-f0rm channel — `<Form action={saveMember}>` with
- *     FormItem-bound cores: the action receives *validated* FormData,
- *     its `{ errors }` rejection lands as per-field server errors on
- *     the FormItems, and `useFormState(form)` drives Button loading +
- *     the success line;
- *  2. the plain channel — `useActionState(updateProfile, …)` with a
- *     native `<form action={formAction}>` where haze-ui's hidden-input
- *     bridges (Switch / Rating / TagInput `name` props) put the values
- *     into FormData.
- *
- * Both actions live in ./actions.ts as real 'use server' functions
- * (with fake latency and deterministic rejection paths), so this page
- * exercises the full server-action round trip, not a client mock.
- */
 
 const stack = {
   display: 'flex',
@@ -110,17 +92,10 @@ const error = {
 
 type MemberValues = { email: string; role: string };
 
-/**
- * react-f0rm reads an `ActionErrorResult` off the action's resolution,
- * but @types/react's own `action` typing demands a void return — the
- * prop is an intersection of both, so one honest cast sits at the seam
- * (the runtime contract is f0rm's: `{ errors }` rejects, else success).
- */
 const saveMemberAction = saveMember as unknown as (
   formData: FormData
 ) => Promise<void>;
 
-/** Demo 1 — the react-f0rm channel: Form action + FormItem + server errors. */
 function MemberFormDemo() {
   const form = useForm<MemberValues>({
     initialValues: { email: '', role: 'admin' },
@@ -169,7 +144,6 @@ function MemberFormDemo() {
 
 const INITIAL_PROFILE: ProfileState = { status: 'idle' };
 
-/** Demo 2 — the plain channel: useActionState + native FormData bridges. */
 function ProfileFormDemo() {
   const [state, formAction, pending] = useActionState(
     updateProfile,

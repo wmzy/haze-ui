@@ -1,13 +1,5 @@
 import { css } from '@linaria/core';
 
-/**
- * Visually hidden but exposed to assistive tech — the clip pattern from
- * the WCAG tutorials. Deliberately token-free: this is not a visual
- * surface, it only has to be removed from the layout entirely.
- *
- * Shared shape for every `srOnly` site; consumers needing extra
- * declarations keep them local and compose via `x-class`.
- */
 export const srOnly = css`
   position: absolute;
   width: 1px;

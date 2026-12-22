@@ -12,7 +12,6 @@ import { row, codeBlock } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Toolbar ───────────────────────────────────────────────────
 export default function ToolbarDemo() {
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(true);

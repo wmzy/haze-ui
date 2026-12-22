@@ -5,26 +5,16 @@ import { css } from '@linaria/core';
 import { useControl } from 'react-use-control';
 
 type AppShellProps = {
-  /** Top region, rendered inside a sticky <header> spanning the full width. */
   header?: ReactNode;
-  /** Side region, rendered inside an <aside> column left of the content. */
   sidebar?: ReactNode;
-  /** Bottom region, rendered inside a <footer> spanning the full width. */
   footer?: ReactNode;
-  /** Collapsed state of the sidebar column; a Control drives it live, a plain boolean is the uncontrolled initial value. */
   sidebarCollapsed?: ControlOrValue<boolean>;
-  /** Expanded sidebar width, any CSS width. Consumers theme it by overriding --haze-appshell-sidebar-width instead of hardcoding. */
   sidebarWidth?: string;
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
-/* Sidebar width shared by the prop default and both css fallbacks
- * below; consumers theme it by overriding
- * --haze-appshell-sidebar-width instead of hardcoding. */
 const SIDEBAR_WIDTH = 'calc(var(--haze-space-16) * 4)';
 
-/* Breakpoint matches the docs site's MOBILE_QUERY; the media queries
- * below handle the sidebar overlay in pure CSS, no JS involved. */
 const MOBILE_BREAKPOINT = 768;
 
 const shell = css`
@@ -36,16 +26,11 @@ const shell = css`
     'header'
     'content'
     'footer';
-  /* The shell is a sized layout box (min-height) consumers pad; its
-   * sidebar column declares a width — both are border-box
-   * (panel-family box-sizing contract). */
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
 `;
 
-/* Only applied when a sidebar slot exists, so an empty sidebar column
- * never steals width from the content. */
 const withSidebar = css`
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
@@ -83,8 +68,6 @@ const sidebar = css`
   overflow: hidden;
   background: var(--haze-color-bg-subtle);
 
-  /* Collapse narrows the rail (never display:none) so the width
-   * transition below can animate both ways. */
   &[data-state='collapsed'] {
     width: var(--haze-appshell-sidebar-width-collapsed, var(--haze-space-16));
   }
@@ -94,9 +77,6 @@ const sidebar = css`
     transform var(--haze-duration-normal) var(--haze-ease);
 
   @media (max-width: ${MOBILE_BREAKPOINT}px) {
-    /* Small screens: the sidebar leaves the grid and overlays the content.
-     * Collapsing keeps the overlay width and slides off-canvas, so the
-     * transition is a pure transform. */
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
@@ -112,8 +92,6 @@ const sidebar = css`
 
 const content = css`
   grid-area: content;
-  /* Grid items refuse to shrink below their content by default; without
-   * this a wide child stretches the shell wider than the viewport. */
   min-width: 0;
 `;
 

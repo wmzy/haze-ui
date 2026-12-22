@@ -11,10 +11,7 @@ import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
 type Section = 'home' | 'search' | 'alerts' | 'profile';
 
-// ─── TabBar ────────────────────────────────────────────────────
 export default function TabBarDemo() {
-  // Uncontrolled with an external read-back — the bar drives the current
-  // section, the paragraph mirrors it (the ControlOrValue idiom).
   const [section, setSection] = useControl<Section>(
     undefined,
     'home'

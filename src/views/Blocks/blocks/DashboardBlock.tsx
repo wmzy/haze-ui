@@ -20,13 +20,6 @@ import {
 } from '@/lib';
 import { dataTableToCsv } from '@/lib/components/DataTable';
 
-/*
- * Dashboard block: AppShell + Sidebar navigation, a Breadcrumb trail, a
- * Stat card row and a DataTable with the toolbar strip (density Segmented
- * + CSV export), client-side pagination and column toggling. Fictional
- * SaaS metrics — every visual value reads a --haze-* token so the block
- * re-themes with the site.
- */
 
 type Plan = 'free' | 'pro' | 'enterprise';
 type WorkspaceStatus = 'healthy' | 'trial' | 'at risk';
@@ -83,7 +76,6 @@ const columns: DataTableColumnDef<WorkspaceRow>[] = [
   { accessorKey: 'status', header: 'Status', cell: (info) => statusBadge(info.getValue() as WorkspaceStatus) },
 ];
 
-/** Serialize the current rows through the table's own csv helper. */
 function exportCsv(): void {
   const csv = dataTableToCsv(WORKSPACES, columns);
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -115,8 +107,6 @@ function DashboardSidebar() {
 }
 
 export default function DashboardBlock() {
-  // Density switcher: one control feeds the Segmented and the DataTable
-  // `size` prop (the ControlOrValue idiom — Segmented speaks plain strings).
   const [density, setDensity, densityCtrl] = useControl(undefined, 'md');
 
   return (

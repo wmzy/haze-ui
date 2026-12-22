@@ -8,10 +8,6 @@ import { render, screen, act } from '@testing-library/react';
 import VirtualList from './VirtualList';
 
 
-// jsdom 30 has no ResizeObserver and no layout (getBoundingClientRect is
-// all zeros), so both are mocked: the observer records targets and fires
-// synchronously on observe (matching the spec's initial notification),
-// while the rect mock derives heights from the row/header data attributes.
 type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
 const observers: MockResizeObserver[] = [];
@@ -23,7 +19,6 @@ class MockResizeObserver {
     observers.push(this);
   }
 
-  /** Deliver a (fake) resize notification for `target`. */
   report(target: Element) {
     this.callback([{ target } as ResizeObserverEntry]);
   }
@@ -43,17 +38,10 @@ class MockResizeObserver {
   }
 }
 
-/** Observer that never reports — used to test the unmeasured fallback. */
 class SilentResizeObserver {
-  observe() {
-    /* silent by design: no measurement ever fires */
-  }
-  unobserve() {
-    /* silent by design */
-  }
-  disconnect() {
-    /* silent by design */
-  }
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
 }
 
 let rowHeightFor: (index: number) => number = () => 40;
@@ -94,12 +82,10 @@ afterEach(() => {
   headerWidthFor = () => 20;
 });
 
-/** The scroll container (root element). */
 function getScrollport(container: HTMLElement) {
   return container.firstChild as HTMLElement;
 }
 
-/** The inner spacer whose height is the total (virtualized) list height. */
 function getViewport(container: HTMLElement) {
   return (container.firstChild as HTMLElement).firstChild as HTMLElement;
 }
@@ -111,7 +97,6 @@ function scrollToList(el: HTMLElement, scrollTop: number) {
   });
 }
 
-/** Simulate a horizontal scroll: assign scrollLeft (RTL: negative) + event. */
 function scrollAlong(el: HTMLElement, scrollLeft: number) {
   act(() => {
     el.scrollLeft = scrollLeft;
@@ -125,7 +110,6 @@ function rowIndexes(container: HTMLElement) {
   );
 }
 
-/** Fire a resize notification for an element through every observing mock. */
 function fireResize(el: Element) {
   act(() => {
     for (const observer of observers) {
@@ -216,10 +200,8 @@ describe('VirtualList', () => {
       />,
     );
     const port = getScrollport(container);
-    // Core window 0–4 expanded by 2 on each side, clamped at 0.
     expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4, 5, 6]);
 
-    // Core window 10–14 expanded by 2 on each side.
     scrollToList(port, 400);
     expect(rowIndexes(container)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
@@ -279,12 +261,11 @@ describe('VirtualList', () => {
     expect(row!.style.top).toBe('0px');
     expect(row!.style.height).toBe('40px');
     expect(getViewport(container).style.height).toBe('4000px');
-    expect(port.scrollLeft).toBe(0); // untouched x axis
+    expect(port.scrollLeft).toBe(0);
   });
 
   describe('dynamic heights', () => {
     const dynamicItems = Array.from({ length: 10 }, (_, i) => `D${i}`);
-    // 30 / 60 / 90 cycling — prefix: 0,30,90,180,210,270,300,390,450,540,570.
     const cycling = (i: number) => 30 + (i % 3) * 30;
 
     it('falls back to estimatedItemHeight before measurement', () => {
@@ -308,7 +289,6 @@ describe('VirtualList', () => {
 
     it('measures rows via ResizeObserver and lays out by prefix sums', () => {
       rowHeightFor = cycling;
-      // Default overscan (5) mounts all 10 rows, so every row gets measured.
       const { container } = render(
         <VirtualList
           items={dynamicItems}
@@ -318,7 +298,6 @@ describe('VirtualList', () => {
           renderItem={renderItem}
         />,
       );
-      // 4×30 + 3×60 + 3×90 = 570.
       expect(getViewport(container).style.height).toBe('570px');
 
       const viewport = getViewport(container);
@@ -364,7 +343,6 @@ describe('VirtualList', () => {
       );
       expect(getViewport(container).style.height).toBe('570px');
 
-      // Retained per-index measurements: 30+60+90+30+60 = 270, not 5×40.
       rerender(
         <VirtualList
           items={dynamicItems.slice(0, 5)}
@@ -425,16 +403,13 @@ describe('VirtualList', () => {
       const port = getScrollport(container);
       setupScrollHeight(port, 4000);
 
-      // Rows 50–54 fill the viewport at scrollTop 2000: row 51 is visible.
       scrollToList(port, 2000);
       act(() => ref.current!.scrollToIndex(51));
       expect(port.scrollTop).toBe(2000);
 
-      // 99 × 40 = 3960 clamps to max scroll 4000 − 200.
       act(() => ref.current!.scrollToIndex(99, 'start'));
       expect(port.scrollTop).toBe(3800);
 
-      // Row 0 enters from above → 'end' alignment clamps to 0.
       act(() => ref.current!.scrollToIndex(0));
       expect(port.scrollTop).toBe(0);
     });
@@ -455,7 +430,6 @@ describe('VirtualList', () => {
       const port = getScrollport(container);
       setupScrollHeight(port, 570);
 
-      // prefix[5] = 30 + 60 + 90 + 30 + 60 = 270.
       act(() => ref.current!.scrollToIndex(5, 'start'));
       expect(port.scrollTop).toBe(270);
     });
@@ -486,17 +460,14 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
 
-      // At the top: only group A's header, at its natural offset 0.
       expect(headerOf(container, 'a')!.style.top).toBe('0px');
       expect(headerOf(container, 'b')).toBeNull();
       expect(screen.getByText('Group A')).toBeInTheDocument();
 
-      // Group B (400–2000) pinned at the viewport top; A fully scrolled past.
       scrollToList(port, 460);
       expect(headerOf(container, 'a')).toBeNull();
       expect(headerOf(container, 'b')!.style.top).toBe('460px');
 
-      // Group C starts at 2000: B releases to its group end (2000 − 20).
       scrollToList(port, 1990);
       expect(headerOf(container, 'b')!.style.top).toBe('1980px');
       expect(headerOf(container, 'c')!.style.top).toBe('2000px');
@@ -514,7 +485,6 @@ describe('VirtualList', () => {
           renderItem={renderItem}
         />,
       );
-      // prefix[3] = 30 + 60 + 90 = 180.
       expect(headerOf(container, 'x')!.style.top).toBe('180px');
     });
 
@@ -530,7 +500,6 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
 
-      // Header B grows to 80: pinned at 460 it still releases at 2000 − 80.
       headerHeightFor = (key) => (key === 'b' ? 80 : 20);
       scrollToList(port, 400);
       const headerB = headerOf(container, 'b')!;
@@ -543,13 +512,9 @@ describe('VirtualList', () => {
   });
 
   describe('reverse', () => {
-    // The stick-to-bottom glue reads scrollHeight during the mount
-    // effect, before the element is reachable — so the metric is mocked
-    // on the prototype (configurable per test via mockReturnValue).
     let scrollHeightSpy: MockInstance;
 
     beforeEach(() => {
-      // jsdom owns scrollHeight's getter on Element.prototype.
       scrollHeightSpy = vi
         .spyOn(Element.prototype, 'scrollHeight', 'get')
         .mockReturnValue(4000);
@@ -571,7 +536,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // maxScroll = 4000 − 200; the newest rows (0–4) fill the window.
       expect(port.scrollTop).toBe(3800);
       expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4]);
 
@@ -595,7 +559,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Bottom-distance 400 ⇔ top-origin scrollTop 3800 − 400 = 3400.
       scrollToList(port, 3400);
       expect(rowIndexes(container)).toEqual([10, 11, 12, 13, 14]);
 
@@ -619,7 +582,6 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
 
-      // R = 2000 → S = 3800 − 2000.
       act(() => ref.current!.scrollToIndex(50, 'start'));
       expect(port.scrollTop).toBe(1800);
 
@@ -629,12 +591,9 @@ describe('VirtualList', () => {
       act(() => ref.current!.scrollToIndex(50, 'end'));
       expect(port.scrollTop).toBe(1960);
 
-      // Index 0 pins to the viewport bottom: glued to the newest row.
       act(() => ref.current!.scrollToIndex(0, 'start'));
       expect(port.scrollTop).toBe(3800);
 
-      // Row 99's bottom-space (3960) exceeds maxScroll — clamped, which
-      // in mirror space is the top edge of the list.
       act(() => ref.current!.scrollToIndex(99, 'start'));
       expect(port.scrollTop).toBe(0);
     });
@@ -653,7 +612,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Rows 10–14 fill the window at bottom-distance 400.
       scrollToList(port, 3400);
       act(() => ref.current!.scrollToIndex(12));
       expect(port.scrollTop).toBe(3400);
@@ -674,7 +632,6 @@ describe('VirtualList', () => {
       const port = getScrollport(container);
       expect(port.scrollTop).toBe(3800);
 
-      // A new newest message grows the content upward from the bottom.
       scrollHeightSpy.mockReturnValue(4040);
       rerender(
         <VirtualList
@@ -687,7 +644,6 @@ describe('VirtualList', () => {
         />,
       );
       expect(port.scrollTop).toBe(3840);
-      // The prepended item occupies the bottom slot.
       expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4]);
       expect(screen.getByText('Item new')).toBeInTheDocument();
     });
@@ -705,7 +661,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Scroll up: bottom-distance 1400 parks the follow.
       scrollToList(port, 2400);
 
       scrollHeightSpy.mockReturnValue(4040);
@@ -739,14 +694,11 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
 
-      // Glued at the bottom: group A's header at its natural offset 0.
       const headerA = container.querySelector<HTMLElement>(
         '[data-group-key="a"]',
       );
       expect(headerA!.style.bottom).toBe('0px');
 
-      // Bottom-distance 460: group B (400–2000 bottom-space) pins to the
-      // viewport bottom edge at 460; A is fully scrolled past (above it).
       scrollToList(port, 3800 - 460);
       expect(container.querySelector('[data-group-key="a"]')).toBeNull();
       const headerB = container.querySelector<HTMLElement>(
@@ -757,10 +709,6 @@ describe('VirtualList', () => {
   });
 
   describe('orientation: horizontal', () => {
-    // The x-axis window extent (clientWidth) and the physical scroll range
-    // (scrollWidth) drive the horizontal window and scrollToIndex clamps —
-    // jsdom owns both getters on Element.prototype, so they are spied the
-    // same way the reverse suite spies scrollHeight.
     let clientWidthSpy: MockInstance;
     let scrollWidthSpy: MockInstance;
 
@@ -790,7 +738,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // `height` is the cross-axis (vertical) size of the port.
       expect(port.style.height).toBe('200px');
       expect(getViewport(container).style.width).toBe('4000px');
       expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4]);
@@ -849,9 +796,6 @@ describe('VirtualList', () => {
           renderItem={renderItem}
         />,
       );
-      // The width prop gives the first commit a full window (the measured
-      // clientWidth arrives one commit later), so all 10 items mount and
-      // measure → 4×30 + 3×60 + 3×90 = 570.
       expect(getViewport(container).style.width).toBe('570px');
       const viewport = getViewport(container);
       const item1 = viewport.querySelector<HTMLElement>('[data-index="1"]');
@@ -883,16 +827,13 @@ describe('VirtualList', () => {
       act(() => ref.current!.scrollToIndex(50, 'end'));
       expect(port.scrollLeft).toBe(1840);
 
-      // Items 50–54 fill the 200px port at offset 2000: item 51 is visible.
       scrollAlong(port, 2000);
       act(() => ref.current!.scrollToIndex(51));
       expect(port.scrollLeft).toBe(2000);
 
-      // 99 × 40 = 3960 clamps to max scroll 4000 − 200.
       act(() => ref.current!.scrollToIndex(99, 'start'));
       expect(port.scrollLeft).toBe(3800);
 
-      // Item 0 enters from behind → 'end' alignment clamps to 0.
       act(() => ref.current!.scrollToIndex(0));
       expect(port.scrollLeft).toBe(0);
     });
@@ -918,16 +859,13 @@ describe('VirtualList', () => {
       const headerOf = (key: string) =>
         container.querySelector<HTMLElement>(`[data-group-key="${key}"]`);
 
-      // At the start: only group A's header, at its natural offset 0.
       expect(headerOf('a')!.style.insetInlineStart).toBe('0px');
       expect(headerOf('b')).toBeNull();
 
-      // Group B (400–2000) pinned at the window start; A scrolled past.
       scrollAlong(port, 460);
       expect(headerOf('a')).toBeNull();
       expect(headerOf('b')!.style.insetInlineStart).toBe('460px');
 
-      // Group C starts at 2000: B releases to its group end (2000 − 20).
       scrollAlong(port, 1990);
       expect(headerOf('b')!.style.insetInlineStart).toBe('1980px');
       expect(headerOf('c')!.style.insetInlineStart).toBe('2000px');
@@ -951,19 +889,15 @@ describe('VirtualList', () => {
       const port = (container.firstChild as HTMLElement)
         .firstChild as HTMLElement;
 
-      // RTL scrollLeft is 0 at the (right) start edge and negative toward
-      // the end; −400 is the same window as +400 in LTR.
       scrollAlong(port, -400);
       expect(rowIndexes(container)).toEqual([10, 11, 12, 13, 14]);
       const item10 = container.querySelector<HTMLElement>('[data-index="10"]');
       expect(item10!.style.insetInlineStart).toBe('400px');
 
-      // Item 0 stays anchored at the inline-start (right) edge.
       scrollAlong(port, 0);
       const item0 = container.querySelector<HTMLElement>('[data-index="0"]');
       expect(item0!.style.insetInlineStart).toBe('0px');
 
-      // scrollToIndex writes the physical (negative) scrollLeft.
       act(() => ref.current!.scrollToIndex(50, 'start'));
       expect(port.scrollLeft).toBe(-2000);
     });
@@ -983,7 +917,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // maxScroll = 4000 − 200; the newest items (0–4) fill the window.
       expect(port.scrollLeft).toBe(3800);
       expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4]);
 
@@ -994,12 +927,9 @@ describe('VirtualList', () => {
       expect(item0!.style.insetInlineStart).toBe('');
       expect(getViewport(container).style.width).toBe('4000px');
 
-      // Mirror alignment: 'start' pins item 50's end edge to the port's
-      // end edge → L = 3800 − 2000.
       act(() => ref.current!.scrollToIndex(50, 'start'));
       expect(port.scrollLeft).toBe(1800);
 
-      // Item 0 pins back to the inline end: glued to the newest item.
       act(() => ref.current!.scrollToIndex(0, 'start'));
       expect(port.scrollLeft).toBe(3800);
     });
@@ -1023,7 +953,6 @@ describe('VirtualList', () => {
         expect(errorSpy).toHaveBeenCalledWith(
           expect.stringContaining('columns'),
         );
-        // Behaves as a plain horizontal list: data-index = item indexes.
         expect(rowIndexes(container)).toEqual([0, 1, 2, 3, 4]);
       } finally {
         errorSpy.mockRestore();
@@ -1044,8 +973,6 @@ describe('VirtualList', () => {
       clientWidthSpy.mockRestore();
     });
 
-    // 100 cells, 8 per row → 13 rows (last row holds 4 cells); row height
-    // 40, column width 100 → the 300px port shows 3 columns per row.
     const cells = Array.from({ length: 100 }, (_, i) => `Cell ${i}`);
 
     function cellIndexes(container: HTMLElement) {
@@ -1054,8 +981,6 @@ describe('VirtualList', () => {
       );
     }
 
-    // In grid mode data-index identifies the ROW (the windowed main-axis
-    // unit); data-cell identifies the item.
     it('renders the row × column window and sizes the spacer', () => {
       const { container } = render(
         <VirtualList
@@ -1091,9 +1016,7 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
       scrollToList(port, 400);
-      // 13 rows in total: the window clamps at the last row.
       expect(rowIndexes(container)).toEqual([10, 11, 12]);
-      // Row 10 hosts items 80–87; only the column window renders.
       expect(cellIndexes(container).slice(0, 3)).toEqual([80, 81, 82]);
       const row10 = getViewport(container).querySelector<HTMLElement>(
         '[data-index="10"]',
@@ -1116,7 +1039,6 @@ describe('VirtualList', () => {
       const port = getScrollport(container);
       scrollAlong(port, 200);
       expect(cellIndexes(container).slice(0, 3)).toEqual([2, 3, 4]);
-      // Windowed columns are offset from the row's inline-start edge.
       const inner = port.querySelector<HTMLElement>('[data-index="0"] > div');
       expect(inner!.style.marginInlineStart).toBe('200px');
     });
@@ -1134,7 +1056,6 @@ describe('VirtualList', () => {
         />,
       );
       expect(rowIndexes(container)).toEqual([0, 1, 2]);
-      // Last row holds only items 8 and 9.
       const row2 = getViewport(container).querySelector<HTMLElement>(
         '[data-index="2"]',
       );
@@ -1158,7 +1079,6 @@ describe('VirtualList', () => {
           renderItem={renderItem}
         />,
       );
-      // 3 rows measured at 30/60/90.
       expect(getViewport(container).style.height).toBe('180px');
       const row1 = getViewport(container).querySelector<HTMLElement>(
         '[data-index="1"]',
@@ -1194,15 +1114,10 @@ describe('VirtualList', () => {
         configurable: true,
       });
 
-      // Item 40 → row 5 (top 200), column 0 already visible.
       act(() => ref.current!.scrollToIndex(40, 'start'));
       expect(port.scrollTop).toBe(200);
       expect(port.scrollLeft).toBe(0);
 
-      // Item 45 → row 5 already visible; column 5 (500–600) enters from
-      // the right → end-aligned against the 300px port. The column window
-      // is now 300–600, so row 5 renders items 43–45 first — item 45
-      // itself is in view.
       act(() => ref.current!.scrollToIndex(45));
       expect(port.scrollTop).toBe(200);
       expect(port.scrollLeft).toBe(300);
@@ -1211,7 +1126,6 @@ describe('VirtualList', () => {
         container.querySelector<HTMLElement>('[data-cell="45"]'),
       ).not.toBeNull();
 
-      // Item 90 → row 11 (top 440) clamps to max scroll 520 − 200.
       act(() => ref.current!.scrollToIndex(90, 'start'));
       expect(port.scrollTop).toBe(320);
     });
@@ -1239,11 +1153,9 @@ describe('VirtualList', () => {
         configurable: true,
       });
 
-      // Column 2 (offset 200) becomes the window start in RTL mirror space.
       scrollAlong(port, -200);
       expect(cellIndexes(container).slice(0, 3)).toEqual([2, 3, 4]);
 
-      // scrollToIndex writes the physical (negative) scrollLeft.
       act(() => ref.current!.scrollToIndex(45));
       expect(port.scrollLeft).toBe(-300);
     });
@@ -1266,8 +1178,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Group B starts at item 40 → row 5, top offset 5 × 40 = 200 —
-      // outside the initial 0–200 window.
       expect(
         container.querySelector<HTMLElement>('[data-group-key="a"]')!.style
           .top,
@@ -1284,11 +1194,6 @@ describe('VirtualList', () => {
   });
 
   describe('end reached (onEndReached)', () => {
-    // The mount-time check reads the scroll metrics during the initial
-    // effect, before the element is reachable from the test — so both are
-    // mocked on the prototype (same pattern as the reverse suite's
-    // scrollHeight spy). clientHeight keeps its jsdom 0: the hook falls
-    // back to the `height` prop as the port extent.
     let scrollHeightSpy: MockInstance;
     let scrollWidthSpy: MockInstance;
 
@@ -1318,13 +1223,10 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // 4000 total − 400 port − 200 (default) threshold: offset 3399 is
-      // 1px short of the zone, 3400 lands exactly on its boundary.
       scrollToList(port, 3399);
       expect(onEndReached).not.toHaveBeenCalled();
       scrollToList(port, 3400);
       expect(onEndReached).toHaveBeenCalledTimes(1);
-      // Staying inside the zone — deeper, then back — does not re-fire.
       scrollToList(port, 3500);
       scrollToList(port, 3450);
       expect(onEndReached).toHaveBeenCalledTimes(1);
@@ -1363,7 +1265,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Zone starts at 4000 − 400 − 600 = 3000.
       scrollToList(port, 2999);
       expect(onEndReached).not.toHaveBeenCalled();
       scrollToList(port, 3000);
@@ -1382,11 +1283,7 @@ describe('VirtualList', () => {
           onEndReached={onEndReached}
         />,
       );
-      // 300 total against a 400px port: the content does not fill the
-      // port, so the mount check fires immediately.
       expect(onEndReached).toHaveBeenCalledTimes(1);
-      // A page lands (list grows) but the content still does not clear
-      // the zone — the growth re-arm fires the next page right away.
       scrollHeightSpy.mockReturnValue(500);
       rerender(
         <VirtualList
@@ -1414,8 +1311,6 @@ describe('VirtualList', () => {
       const port = getScrollport(container);
       scrollToList(port, 3400);
       expect(onEndReached).toHaveBeenCalledTimes(1);
-      // Content grows well past the zone; the reader is now far from the
-      // end, so the growth re-arm stays silent.
       scrollHeightSpy.mockReturnValue(5000);
       rerender(
         <VirtualList
@@ -1427,7 +1322,6 @@ describe('VirtualList', () => {
         />,
       );
       expect(onEndReached).toHaveBeenCalledTimes(1);
-      // The zone is now 5000 − 400 − 200 → offset 4400.
       scrollToList(port, 4400);
       expect(onEndReached).toHaveBeenCalledTimes(2);
     });
@@ -1446,7 +1340,6 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // Same math on the x axis: 4000 − 400 (width prop fallback) − 200.
       scrollAlong(port, 3399);
       expect(onEndReached).not.toHaveBeenCalled();
       scrollAlong(port, 3400);
@@ -1466,17 +1359,12 @@ describe('VirtualList', () => {
         />,
       );
       const port = getScrollport(container);
-      // The glue parks the port at the end edge (scrollTop 3600) — the
-      // logical *start* of a reverse list; no fire at mount.
       expect(port.scrollTop).toBe(3600);
       expect(onEndReached).not.toHaveBeenCalled();
-      // Scrolling toward the oldest content approaches the physical
-      // start edge, which is the mirrored "end".
       scrollToList(port, 200);
       expect(onEndReached).toHaveBeenCalledTimes(1);
       scrollToList(port, 150);
       expect(onEndReached).toHaveBeenCalledTimes(1);
-      // Back to the newest edge re-arms; approaching the start refires.
       scrollToList(port, 3600);
       expect(onEndReached).toHaveBeenCalledTimes(1);
       scrollToList(port, 100);
@@ -1494,7 +1382,6 @@ describe('VirtualList', () => {
       );
       const port = getScrollport(container);
       scrollToList(port, 3400);
-      // The window still tracks the scroll position.
       expect(screen.getByText('Item 85')).toBeInTheDocument();
       expect(() => {
         scrollToList(port, 0);

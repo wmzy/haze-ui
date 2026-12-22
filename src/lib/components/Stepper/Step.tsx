@@ -25,7 +25,6 @@ const stepConnector = css`
   height: 2px;
   background: var(--haze-color-border);
 
-  /* Forced-colors: the connector line flattens onto Canvas. */
   @media (forced-colors: active) {
     background: CanvasText;
   }
@@ -34,8 +33,6 @@ const stepConnector = css`
 const stepActiveConnector = css`
   background: var(--haze-color-primary);
 
-  /* Forced-colors: the completed connector flattens onto Canvas —
-     restated as Highlight so progress between steps stays visible. */
   @media (forced-colors: active) {
     background: Highlight;
   }
@@ -53,23 +50,14 @@ const circle = css`
   border: 2px solid var(--haze-color-border);
   background: var(--haze-color-bg);
   color: var(--haze-color-text-muted);
-  /* The filled state flips border-color/background/color — a former
-     transition:all, narrowed to those (Segmented / Pagination precedent). */
   transition: border-color var(--haze-duration-normal), background var(--haze-duration-normal), color var(--haze-duration-normal);
 `;
 
-/* The filled circle the active and the completed step both wear — the
- * two former classes (activeCircle/completedCircle) were declaration-
- * identical, collapsed into one. */
 const filledCircle = css`
   border-color: var(--haze-color-primary);
   background: var(--haze-color-primary);
   color: var(--haze-color-text-inverse);
 
-  /* Forced-colors: the primary fill flattens onto Canvas — the filled
-     step (current or completed) would be indistinguishable from a
-     pending one. The Windows-native Highlight chip renders instead; the
-     completed step's ✓ glyph rides in as HighlightText. */
   @media (forced-colors: active) {
     border-color: Highlight;
     background: Highlight;

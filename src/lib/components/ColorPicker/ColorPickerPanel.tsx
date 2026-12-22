@@ -46,62 +46,23 @@ import {
 } from './color-picker-styles';
 
 type ColorPickerPanelProps = {
-  /** Current color in any supported format; unparsable values fall back to black. */
   value: string;
-  /**
-   * Continuous value callback — fires for every drag move (Slider
-   * precedent: values stream while the gesture runs), always serialized
-   * in `format` (solid) or as a canonical gradient (gradient mode).
-   */
   onChange: (value: string) => void;
-  /**
-   * "The user settled on this value": gesture release, discrete pick
-   * (preset/recent swatch, arrow keys, mode switch, stop edit) or
-   * committed text. The recent-colors bookkeeping in the sugar layer
-   * rides on this.
-   */
   onCommit?: (value: string) => void;
-  /** Serialization format of the text field and every emitted solid value. */
   format?: ColorFormat;
-  /** Adds the alpha rail; alpha serializes into the value when below 1. */
   allowAlpha?: boolean;
-  /**
-   * Preset entries: plain color strings (the original flat-list shape,
-   * rendered under one "Presets" heading), labeled solid groups
-   * (`{ label, colors }`) and single gradients (`{ label, gradient }`,
-   * rendered as a preview bar of the actual gradient). Clicking a solid
-   * entry always emits a solid color; clicking a gradient entry emits
-   * its canonical gradient — either one flips the editing mode.
-   */
   presets?: ColorPickerPreset[];
-  /** Recent-color swatches to render (owned by the sugar layer). */
   recentColors?: string[];
-  /**
-   * Adds the Solid/Gradient mode toggle and, while the value is a
-   * gradient, the gradient editor (angle, stop list). The mode is
-   * derived from the value — a parsable `linear-gradient()` string IS
-   * gradient mode — so switching modes is a plain value emission:
-   * entering gradient mode opens the current color into a two-stop
-   * `90deg` run to white, returning to solid takes the first stop's
-   * color. No per-mode value memory.
-   */
   gradient?: boolean;
   className?: string;
 };
 
 const BLACK: Rgb = {r: 0, g: 0, b: 0};
 
-/** The panel's three arrow-key rails (the role="slider" elements). */
 type Rail = 'sv' | 'hue' | 'alpha';
 
-/** One arrow-key move: the channel it adjusts — `h`/`s`/`v` of the HSV
- * triple, `a` the alpha — and its direction (+1 advances, −1 recedes). */
 type ArrowMove = readonly [channel: 'h' | 's' | 'v' | 'a', sign: 1 | -1];
 
-/** Arrow keys per rail. The SV surface maps each arrow to its own axis
- * (saturation horizontal, value vertical); the hue and alpha rails are
- * one-axis — Left/Down recede, Right/Up advance. A key missing from the
- * rail's row is left to the browser. */
 const ARROW_MOVES: Record<Rail, Record<string, ArrowMove>> = {
   sv: {
     ArrowLeft: ['s', -1],
@@ -123,20 +84,17 @@ const ARROW_MOVES: Record<Rail, Record<string, ArrowMove>> = {
   },
 };
 
-/** A laid-out rect, or null for the zero-size rects jsdom reports. */
 function rectOf(el: Element): DOMRect | null {
   const rect = el.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0 ? rect : null;
 }
 
-/** Horizontal position of the pointer along the element, as 0..1. */
 function horizontalFraction(event: ReactPointerEvent<HTMLDivElement>): number | null {
   const rect = rectOf(event.currentTarget);
   if (!rect) return null;
   return clamp01((event.clientX - rect.left) / rect.width);
 }
 
-/** Channel-wise midpoint of two stop colors (the inserted stop's paint). */
 function mixColors(from: string, to: string): string {
   const a = parseColor(from)?.rgb ?? BLACK;
   const b = parseColor(to)?.rgb ?? BLACK;
@@ -166,24 +124,15 @@ export default function ColorPickerPanel({
   const strings = useStrings('colorPicker');
   const angleInputId = useId();
 
-  // The mode derives from the value — never shadow state: a parsable
-  // linear-gradient() string is gradient mode, everything else (any
-  // solid color, or an unparsable/unsupported gradient) is solid mode.
   const gradientValue = gradient ? parseGradient(value) : null;
   const isGradient = gradientValue !== null;
 
-  // Which gradient stop the SV/hue/alpha rails and the text field edit.
-  // Purely internal UI state, never a controlled prop; the derived
-  // index clamps when stops shrink.
   const [selectedStop, setSelectedStop] = useState(0);
   const stopIndex = isGradient
     ? Math.min(selectedStop, gradientValue.stops.length - 1)
     : 0;
   const stops = gradientValue?.stops ?? [];
 
-  // The color under the rails: the value itself (solid mode) or the
-  // selected stop (gradient mode). Derived every render from the
-  // controlled value — the single source of truth, no drift.
   const base = isGradient
     ? parseColor(stops[stopIndex]?.color ?? '')?.rgb ?? BLACK
     : parseColor(value)?.rgb ?? BLACK;
@@ -198,9 +147,6 @@ export default function ColorPickerPanel({
     if (commit) onCommit?.(serialized);
   };
 
-  // A solid value emission — what preset/recent swatch clicks and the
-  // solid→solid path always speak, regardless of the current mode (a
-  // solid preset pick leaves gradient mode by definition).
   const emitSolid = (rgb: Rgb, commit: boolean) => {
     const next = formatColor(
       {...rgb, a: allowAlpha ? rgb.a : undefined},
@@ -213,9 +159,6 @@ export default function ColorPickerPanel({
 
   const emit = (rgb: Rgb, commit: boolean) => {
     if (gradientValue) {
-      // Gradient mode: the rails edit the selected stop only; its color
-      // canonicalizes to hex, alpha riding along when the alpha rail is
-      // on (mirroring solid mode's allowAlpha serialization rule).
       emitGradient(
         {
           angle: gradientValue.angle,
@@ -232,11 +175,6 @@ export default function ColorPickerPanel({
     emitSolid(rgb, commit);
   };
 
-  // Mode switching is a value emission (no shadow mode state): the
-  // default of the TARGET mode is applied — entering gradient mode
-  // opens the current color into a two-stop 90deg run to white;
-  // returning to solid takes the first stop's color. The last value of
-  // the departed mode is deliberately not kept (see props JSDoc).
   const switchMode = (mode: 'solid' | 'gradient') => {
     if (mode === 'gradient' && !isGradient) {
       emitGradient(gradientFromColor({...base, a: alpha}), true);
@@ -282,9 +220,6 @@ export default function ColorPickerPanel({
     (next) => applyAlpha(next, true)
   );
 
-  // Arrow keys adjust by 1% (SV/alpha) or 1° (hue); Shift ×10. One
-  // handler serves the three rails through ARROW_MOVES; hue wraps
-  // around the circle, the other channels clamp to 0..1.
   const railKeyDown =
     (rail: Rail) => (event: ReactKeyboardEvent<HTMLDivElement>) => {
       const move = ARROW_MOVES[rail][event.key];
@@ -312,13 +247,6 @@ export default function ColorPickerPanel({
   const hueKeyDown = railKeyDown('hue');
   const alphaKeyDown = railKeyDown('alpha');
 
-  // Text field: a local draft while focused; Enter/blur commits a
-  // parsable draft — in solid mode any color format (normalized to
-  // `format`), with `gradient` on also a full linear-gradient() string
-  // (which flips/replaces the gradient wholesale). Invalid input
-  // reverts (no-op). Escape drops the draft without closing the panel
-  // (stopPropagation keeps the floating layer's Esc close away).
-  // In gradient mode the field shows the SELECTED STOP's color.
   const [draft, setDraft] = useState<string | null>(null);
   const shownValue =
     draft ?? formatColor({...base, a: alpha}, format, allowAlpha);
@@ -334,9 +262,6 @@ export default function ColorPickerPanel({
     if (parsed) emitGradient(parsed, true);
   };
 
-  // Angle field: a local draft while focused; a parseable keystroke
-  // emits immediately (rounded, wrapped to 0..360), blur restores the
-  // canonical derived value.
   const [angleDraft, setAngleDraft] = useState<string | null>(null);
   const shownAngle = angleDraft ?? (gradientValue ? fmtNum(gradientValue.angle) : '0');
   const changeAngle = (raw: string) => {
@@ -349,9 +274,6 @@ export default function ColorPickerPanel({
     );
   };
 
-  // Stop position fields: one shared draft (only one input is focused
-  // at a time); parseable keystrokes emit, blur restores the derived
-  // position.
   const [stopDraft, setStopDraft] = useState<{index: number; value: string} | null>(null);
   const changeStopPosition = (index: number, raw: string) => {
     setStopDraft({index, value: raw});
@@ -368,9 +290,6 @@ export default function ColorPickerPanel({
     );
   };
 
-  // Stops: removable down to the CSS floor of two; inserting takes the
-  // midpoint of the widest gap with the channel-wise mixed color and
-  // selects the new stop so the rails continue on it.
   const removeStop = (index: number) => {
     if (!gradientValue || gradientValue.stops.length <= 2) return;
     emitGradient(
@@ -407,10 +326,6 @@ export default function ColorPickerPanel({
     setSelectedStop(sorted.indexOf(inserted));
   };
 
-  // Presets: the original flat string list (one "Presets" heading)
-  // plus structured entries in their given order. Solid swatches never
-  // ring active while the value is a gradient (they would emit a solid
-  // color and leave gradient mode).
   const solidActiveKey = isGradient ? null : currentKey;
   const flatPresets = (presets ?? []).filter(
     (entry): entry is string => typeof entry === 'string'
@@ -518,12 +433,6 @@ export default function ColorPickerPanel({
         </>
       )}
 
-      {/*
-        The SV surface: hue base painted by inline style under white
-        (left→right = saturation) and black (bottom→top = value)
-        gradients — functional color stops, like the hue spectrum rail.
-        In gradient mode it edits the selected stop.
-      */}
       <div
         data-slot="saturation"
         x-class={[svArea, focusRingVisible]}

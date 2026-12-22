@@ -12,14 +12,6 @@ type TagInputProps = {
   maxTags?: number;
   disabled?: boolean;
   className?: string;
-  /**
-   * Form field name: renders one hidden input per tag under the same
-   * name (native repeated-field semantics) so `<form action={fn}>` /
-   * `new FormData(form).getAll(name)` receive every tag — the inner
-   * text input never carries it (partial drafts would leak). An empty
-   * list submits nothing. react-f0rm `FormItem` usage never passes it,
-   * so both worlds coexist.
-   */
   name?: string;
 } & FieldBridgeProps;
 

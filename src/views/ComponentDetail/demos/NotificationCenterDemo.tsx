@@ -47,7 +47,6 @@ const initialFeed: NotificationCenterItem[] = [
   },
 ];
 
-// ─── NotificationCenter ──────────────────────────────────────────
 export default function NotificationCenterDemo() {
   const [items, setItems] = useState(initialFeed);
 
@@ -109,7 +108,6 @@ export default function NotificationCenterDemo() {
   );
 }
 
-/** Controlled-open showcase: external buttons drive the panel. */
 function ControlledOpen() {
   const [open, setOpen] = useState(false);
   return (

@@ -2,16 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { waitForOpenAnimationToSettle } from './animation';
 
-/**
- * Dialog smoke in a real browser: native <dialog> showModal puts it in the
- * top layer (:modal) and moves focus inside; every close path (Escape,
- * backdrop click) restores focus to the opener.
- *
- * The dialog animates in/out via data-state (fade + slight scale over
- * the motion tokens): assertions wait for the enter animation to settle
- * before closing, and close paths rely on auto-waiting matchers — the
- * deferred el.close() lands only after the ~120ms fade-out settles.
- */
 
 test.describe('Dialog', () => {
   test.beforeEach(async ({ page }) => {
@@ -26,11 +16,9 @@ test.describe('Dialog', () => {
     await expect(dialog).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Confirm action' })).toBeVisible();
 
-    // Real modal state: only showModal() reaches the top layer.
     await expect
       .poll(() => dialog.evaluate((el) => el.matches(':modal')))
       .toBe(true);
-    // showModal transfers focus into the dialog.
     await expect
       .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
       .toBe(true);
@@ -42,8 +30,6 @@ test.describe('Dialog', () => {
     await opener.click();
     const dialog = page.locator('dialog');
     await expect(dialog).toBeVisible();
-    // Settle the enter animation before closing, so the exit runs from a
-    // fully-open state rather than cancelling a half-finished enter.
     await waitForOpenAnimationToSettle(dialog);
 
     await page.keyboard.press('Escape');
@@ -62,7 +48,6 @@ test.describe('Dialog', () => {
     await expect(dialog).toBeVisible();
     await waitForOpenAnimationToSettle(dialog);
 
-    // Far viewport corner: on the ::backdrop, outside the centered box.
     await page.mouse.click(8, 8);
     await expect(dialog).toBeHidden();
   });

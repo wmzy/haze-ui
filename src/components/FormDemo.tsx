@@ -99,9 +99,6 @@ const tagRow = css`
   gap: var(--haze-space-2);
 `;
 
-/** Schema-driven signup demo: one zod schema backs the whole form —
- * `standardSchemaFormValidator` for the form level, `zodResolver` for a
- * single field (both re-exported from `@/lib/form`). */
 type SignupValues = {title: string; email: string; code: string};
 
 const signupSchema = z.object({
@@ -112,11 +109,6 @@ const signupSchema = z.object({
 
 const signupValidator = standardSchemaFormValidator<SignupValues>(signupSchema);
 
-/**
- * Field-level subscription demo: reads the live `name`/`seats` values
- * through react-f0rm's own useValue hook — haze no longer ships a form
- * binding hook, react-f0rm's Field/useValue is the single source.
- */
 function LiveValues({form}: {form: FormInstance<ProfileValues>}) {
   const name = useValue(form, 'name');
   const seats = useValue(form, 'seats');
@@ -130,15 +122,6 @@ function LiveValues({form}: {form: FormInstance<ProfileValues>}) {
   );
 }
 
-/**
- * Schema-driven form demo: one zod schema drives everything — the form
- * level through `standardSchemaFormValidator` (issues land per field),
- * one field additionally through `zodResolver`. `validateDeps` lists the
- * schema's fields so a user change re-runs the schema and clears the
- * stale errors of the previous round (react-f0rm's cross-field list).
- * Field-level validators short-circuit a submit before the form-level
- * round, so the schema form keeps every field schema-driven.
- */
 function SchemaForm() {
   const form = useForm<SignupValues>({
     initialValues: {title: '', email: '', code: ''},
@@ -155,8 +138,6 @@ function SchemaForm() {
         onInvalidSubmit={() => setSubmitted(null)}
       >
         <div className={fieldRow}>
-          {/* 表单级 schema：错误由 standardSchemaFormValidator 按路径落位，
-              FormItem 无需自己的 validate */}
           <FormItem
             form={form}
             name='title'
@@ -213,8 +194,6 @@ function SchemaForm() {
 
 type CodeValues = {code: string};
 
-/** Field-level resolver demo: `zodResolver` slots straight into
- * `FormItem`'s `validate` — no form-level validator involved. */
 function ResolverFieldForm() {
   const form = useForm<CodeValues>({initialValues: {code: ''}});
   return (
@@ -252,9 +231,6 @@ const layoutStack = css`
   margin-bottom: var(--haze-space-4);
 `;
 
-/** Horizontal layout demo: a fixed label column (labelWidth/labelAlign)
- * beside the control, errors landing under the control column so every
- * row's controls stay aligned. */
 function HorizontalForm() {
   const form = useForm<LayoutValues>({
     initialValues: {name: '', email: '', seats: 1},
@@ -307,8 +283,6 @@ function HorizontalForm() {
 
 type InlineValues = {keyword: string; seats: number};
 
-/** Inline layout demo: label + control flow on one row; each item
- * carries its own trailing margin, so inline items space themselves. */
 function InlineForm() {
   const form = useForm<InlineValues>({initialValues: {keyword: '', seats: 1}});
   return (
@@ -344,12 +318,6 @@ function InlineForm() {
 
 type PasswordValues = {password: string; confirm: string};
 
-/**
- * Cross-field demo schema: the object-level refine compares the two
- * fields and lands its issue on the confirm path — one schema owns both
- * fields, so no FormItem below carries its own validate (field-level
- * validators would short-circuit the form-level round).
- */
 const passwordSchema = z
   .object({
     password: z.string().min(8, 'Password must be at least 8 characters'),
@@ -360,12 +328,6 @@ const passwordSchema = z
     error: 'Passwords do not match',
   });
 
-/**
- * Cross-field validation demo — the react-f0rm equivalent of AntD's
- * `dependencies`: list the participating fields in `validateDeps` and
- * any user edit re-runs the whole form validator, clearing the previous
- * round's stale error sitting on the *other* field.
- */
 function PasswordForm() {
   const form = useForm<PasswordValues>({
     initialValues: {password: '', confirm: ''},
@@ -459,9 +421,6 @@ export default function FormDemo() {
           onInvalidSubmit={() => setSubmitted(null)}
         >
           <div className={fieldRow}>
-            {/* `input` 声明式桥（haze-ui ≥1.13）：组件引用直传，其余
-                props 原样透传并按 InputCore 自己的 props 做类型校验，
-                id/aria/onBlur/onChange/value 由 FormItem 接线 */}
             <FormItem
               form={form}
               name='name'
@@ -491,8 +450,6 @@ export default function FormDemo() {
             </FormItem>
           </div>
           <div className={fieldRow}>
-            {/* JSX children 同样透传——SelectCore 的选项直接写在
-                FormItem 里 */}
             <FormItem form={form} name='role' label='Role' input={SelectCore}>
               <Option value='admin'>Admin</Option>
               <Option value='maintainer'>Maintainer</Option>
@@ -523,9 +480,6 @@ export default function FormDemo() {
             </FormItem>
           </div>
           <div className={fieldRow}>
-            {/* 数组字段：FormList 包 react-f0rm 的 useFieldArray，行内
-                FormItem 以 ['tags', i, 'label'] 段数组路径绑定；行 key 用
-                field.id（稳定），数组操作前 FormList 会物化行内编辑 */}
             <FormList form={form} name='tags'>
               {({fields, append, remove}) => (
                 <>
@@ -554,8 +508,6 @@ export default function FormDemo() {
             </FormList>
           </div>
           <div className={row}>
-            {/* haze-ui Button renders type="button", so trigger the form
-                element's submit flow explicitly. */}
             <Button
               onClick={(e) => {
                 e.currentTarget.form?.requestSubmit();

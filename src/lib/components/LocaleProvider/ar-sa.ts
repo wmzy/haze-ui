@@ -1,24 +1,5 @@
 import type { HazeStrings } from './locale';
 
-/**
- * Modern Standard Arabic (ar-SA) copy for every user-visible literal
- * in the library. Not auto-selected by `LocaleProvider`'s `locale`
- * tag (only Chinese and Japanese variants resolve automatically) —
- * mount it explicitly:
- *
- *   <LocaleProvider locale="ar-SA" strings={arSA}>
- *
- * Arabic is RTL: the provider chain derives direction 'rtl' from the
- * tag (see utils/direction.ts), while the app keeps responsibility
- * for writing `dir="rtl"` on the document. Temporal labels such as
- * "previous"/"next" stay semantic — their visual mirroring is the
- * layout's job, not the copy's.
- *
- * Keys mirror `defaultStrings` 1:1 — the `HazeStrings` annotation
- * fails the build when either pack drifts out of sync. `{name}`
- * placeholders must survive translation verbatim; they are expanded
- * by `formatString` at runtime.
- */
 const arSA: HazeStrings = {
   alert: {
     close: 'إغلاق',

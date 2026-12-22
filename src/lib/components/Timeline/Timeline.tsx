@@ -11,7 +11,6 @@ import {
   timelineRow,
 } from '../../utils/timeline-skin';
 
-// Timeline
 type TimelineProps = {
   children: ReactNode;
   className?: string;
@@ -25,7 +24,6 @@ export function Timeline({ children, className }: TimelineProps) {
   );
 }
 
-// TimelineItem
 type TimelineColor = 'primary' | 'success' | 'warning' | 'danger' | 'default';
 
 type TimelineItemProps = {
@@ -36,8 +34,6 @@ type TimelineItemProps = {
   className?: string;
 };
 
-/* Block spacing between rows — Timeline breathes wider than
-   StepTimeline's space-4 (its rows carry no panel content). */
 const itemEnd = css`
   padding-block-end: var(--haze-space-6);
 `;
@@ -49,18 +45,12 @@ const dotWrapper = css`
   flex-shrink: 0;
 `;
 
-/* Local half of the shared dot geometry: the default dot's size and
-   fill. space-3 = 12px, the scale slot for the dot's shipped size. */
 const dotStyle = css`
   width: var(--haze-space-3);
   height: var(--haze-space-3);
   background: var(--haze-color-border);
 `;
 
-/* Colored variants swap the fill from the shared solid status axis
-   (utils/status-solid-skin) — byte-identical to the local copies they
-   replace; `default` maps to no entry so the base background above
-   shows through. */
 const dotColors: Partial<Record<TimelineColor, string>> = {
   primary: statusSolidColors.primary,
   success: statusSolidColors.success,
@@ -68,10 +58,6 @@ const dotColors: Partial<Record<TimelineColor, string>> = {
   danger: statusSolidColors.danger,
 };
 
-/* The connector as an in-flow flex child of the dot column (unlike
-   StepTimeline's absolutely positioned pseudo-connector): it stretches
-   the row's height. Hairline width via the space scale (space-1 halved
-   — TabBar's hairline precedent). */
 const line = css`
   flex: 1;
   width: calc(var(--haze-space-1) / 2);

@@ -50,32 +50,25 @@ const base = css`
   overflow: auto;
 `;
 
-/* Virtualized wrapper: the VirtualList scrollport owns scrolling — no
-   `overflow` here, avoiding a nested scroll container that could grow a
-   second scrollbar (the same trade-off as SelectFloating/Combobox). */
 const virtualTree = css`
   font-family: var(--haze-font-sans);
   font-size: var(--haze-text-sm);
   color: var(--haze-color-text);
 `;
 
-/* Default virtualized scrollport height (px). */
 const VIRTUAL_TREE_HEIGHT = 320;
-/* Default virtualized row height: the treeitem min-height (2rem). */
 const VIRTUAL_TREE_ROW_HEIGHT = 32;
 
 const group = css`
   min-width: 0;
 `;
 
-/* Search "no hits" block (Cascader's emptyBlock pattern). */
 const emptyBlock = css`
   padding: var(--haze-space-3);
   color: var(--haze-color-text-muted);
   font-size: var(--haze-text-sm);
 `;
 
-/** Object spread minus one key — keeps the reference when absent. */
 function omitStatus(
   prev: Record<string, 'loading' | 'error'>,
   key: string
@@ -88,11 +81,6 @@ function omitStatus(
   return next;
 }
 
-/* Cascade resolution lives in utils/tree-utils.ts
- * (`computeCheckedState` — one post-order walk carrying subtree
- * totals; the previous shape called `getChildKeys` per parent, a
- * full-tree findNodeByKey DFS each time, O(n²) on wide trees). The
- * strict branch stays here: no cascade, the raw keys are the answer. */
 function computeCheckedKeys(
   keys: string[],
   data: TreeNodeData[],
@@ -147,9 +135,6 @@ export default function Tree({
 
   const rawChecked = checkedKeysRaw;
 
-  // ── Lazy loading ────────────────────────────────────────────────
-  // Loaded children live in an internal cache; the controlled treeData
-  // stays the source of truth and always wins where it ships children.
   const loadable = !!loadData;
   const [loadedChildren, setLoadedChildren] = useState<
     Record<string, TreeNodeData[]>
@@ -157,12 +142,8 @@ export default function Tree({
   const [loadStatuses, setLoadStatuses] = useState<
     Record<string, 'loading' | 'error'>
   >({});
-  // In-flight guard: effect re-runs (dev StrictMode double-invoke, rapid
-  // prop churn) must not fire a second request for the same node.
   const inFlightRef = useRef(new Set<string>());
 
-  // Cache entries that no longer map onto treeData are dropped here, and
-  // the write-back below makes the reset durable in state.
   const loaded = useMemo(
     () => pruneLoadedChildren(loadedChildren, treeData),
     [loadedChildren, treeData]
@@ -171,8 +152,6 @@ export default function Tree({
     if (loaded !== loadedChildren) setLoadedChildren(loaded);
   }, [loaded, loadedChildren]);
 
-  // The full data the tree reasons about: controlled nodes with lazy
-  // children overlaid.
   const data = useMemo(
     () => mergeLoadedChildren(treeData, loaded),
     [treeData, loaded]
@@ -203,23 +182,17 @@ export default function Tree({
     startLoad(key, node);
   }
 
-  // ── Search filtering ────────────────────────────────────────────
   const filtered = useMemo(
     () => filterTreeByQuery(data, searchValue),
     [data, searchValue]
   );
   const searchActive = filtered !== null;
   const displayData = filtered ? filtered.tree : data;
-  // Ancestor paths of hits auto-expand so matches stay visible; the
-  // consumer's expandedKeys are never mutated by the search itself.
   const effectiveExpandedKeys = useMemo(() => {
     if (!filtered || filtered.ancestorKeys.length === 0) return expandedKeys;
     return Array.from(new Set([...expandedKeys, ...filtered.ancestorKeys]));
   }, [expandedKeys, filtered]);
 
-  // Kick off loads for every expanded, loadable, not-yet-loaded node —
-  // covers user toggles, keyboard, controlled expandedKeys and the
-  // search auto-expanded ancestors alike.
   useEffect(() => {
     if (!loadData) return;
     for (const key of effectiveExpandedKeys) {
@@ -232,8 +205,6 @@ export default function Tree({
     }
   }, [loadData, startLoad, data, effectiveExpandedKeys, loaded, loadStatuses]);
 
-  // Checked cascade reasons about the full merged data, so lazy-loaded
-  // children participate exactly like controlled ones.
   const derived = useMemo(
     () => computeCheckedKeys(rawChecked, data, checkStrictly),
     [rawChecked, data, checkStrictly]
@@ -241,51 +212,31 @@ export default function Tree({
   const checkedKeys = derived.checked;
   const halfCheckedKeys = derived.halfChecked;
 
-  // `virtualized` resolution: object config enables and customizes,
-  // `true` enables with defaults, anything else keeps the plain DOM.
   const virtual = virtualized !== undefined && virtualized !== false;
   const virtualConfig: TreeVirtualizedConfig | undefined =
     typeof virtualized === 'object' ? virtualized : undefined;
 
-  // Roving tabindex (WAI-ARIA tree pattern): the key of the row that
-  // owns the tree's single tab stop. Purely internal focus bookkeeping —
-  // never a prop — held in state only so the rendered `tabIndex`
-  // follows it; `null` before the first interaction parks the stop on
-  // the first focusable row.
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<VirtualListHandle>(null);
 
-  // Row the next commits must focus, resolved through the shared
-  // pending-focus loop: keyboard focus moves land after the commit that
-  // (in virtual mode) shifted the window onto the target row, and a
-  // request whose row is not mounted yet stays pending, retried on every
-  // commit until the treeitem exists.
   const pendingFocus = usePendingFocus((key: string) => {
     const el = Array.from(
       rootRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ??
         []
     ).find((item) => item.dataset.treeKey === key);
-    if (!el) return false; // not mounted — retried when the rows change
+    if (!el) return false;
     el.focus();
     return true;
   });
-  // The consumer's ref rides the same root node every render path
-  // roots at; the tree's own handle stays live alongside (TreeSelect's
-  // setTriggerRef pattern).
   const setRootRef = useMergedRefs(rootRef, ref);
 
-  // Visible rows in depth-first order — the keyboard model and the
-  // virtualized windowing share this one flattening.
   const visibleRows = useMemo(
     () => flattenVisibleTree(displayData, effectiveExpandedKeys, disabled),
     [displayData, effectiveExpandedKeys, disabled]
   );
 
-  // The tab stop: the focused row, falling back to the first focusable
-  // row (also when the focused row left the visible set — a collapsed
-  // controlled subtree — so the tree never loses its stop).
   const stopKey = (() => {
     const focused = visibleRows.find(
       (row) => row.key === focusedKey && !row.disabled
@@ -294,9 +245,6 @@ export default function Tree({
     return visibleRows.find((row) => !row.disabled)?.key ?? null;
   })();
 
-  // Apply a keyboard focus move: scroll the target row into the
-  // (virtual) window, then let the pending-focus loop focus it after
-  // commit.
   function focusRow(index: number) {
     const row = visibleRows[index];
     if (!row || row.disabled) return;
@@ -305,8 +253,6 @@ export default function Tree({
     pendingFocus.request(row.key);
   }
 
-  /** Next focusable row from `from` stepping by `step`; `-1` when none —
-   *  APG tree arrows do not wrap, so focus stays put at the ends. */
   function nextFocusableIndex(from: number, step: 1 | -1): number {
     for (
       let i = from + step;
@@ -320,8 +266,6 @@ export default function Tree({
   }
 
   function handleFocus(event: ReactFocusEvent<HTMLDivElement>) {
-    // Focus landing on a treeitem (mouse click or Tab) moves the roving
-    // stop with it.
     const target = event.target as HTMLElement;
     if (target.getAttribute('role') !== 'treeitem') return;
     const key = target.dataset.treeKey;
@@ -329,9 +273,6 @@ export default function Tree({
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    // Injection seam (SortableTree): while a drag is active, dnd-kit owns
-    // the keydown stream — the tree keymap stays quiet so Space doesn't
-    // also check and arrows don't move focus mid-drag.
     if (!keyboardNavigation) return;
     const rows = visibleRows;
     if (rows.length === 0) return;
@@ -344,12 +285,9 @@ export default function Tree({
     const current = currentIndex >= 0 ? rows[currentIndex] : undefined;
     if (!current || current.disabled) return;
 
-    // Childless nodes stay expandable while lazy loading is armed.
     const isLeaf =
       current.node.isLeaf ??
       (!current.node.children?.length && !loadable);
-    // Inward/outward arrows mirror under dir="rtl", read from the DOM at
-    // event time — the layout truth (Calendar's day-grid precedent).
     const { next: expandKey, prev: collapseKey } = inlineAxisKeys(
       'horizontal',
       getDirection(event.currentTarget)
@@ -366,22 +304,20 @@ export default function Tree({
         return;
       case expandKey: {
         event.preventDefault();
-        if (isLeaf) return; // end node: nothing (APG)
+        if (isLeaf) return;
         if (effectiveExpandedKeys.includes(current.key)) {
-          // Open: move to the first child — the next visible row.
           focusRow(nextFocusableIndex(currentIndex, 1));
         } else {
-          handleToggle(current.key); // closed: open, focus stays
+          handleToggle(current.key);
         }
         return;
       }
       case collapseKey: {
         event.preventDefault();
         if (!isLeaf && effectiveExpandedKeys.includes(current.key)) {
-          handleToggle(current.key); // open: close, focus stays
+          handleToggle(current.key);
           return;
         }
-        // Closed or end node: move to the parent (root: no-op, APG).
         const parentIndex =
           current.parentKey === null
             ? -1
@@ -403,8 +339,7 @@ export default function Tree({
         return;
       case ' ':
       case 'Space': {
-        // user-event's {Space} reports the legacy key name — accept both.
-        if (!checkable) return; // page keeps native Space scroll
+        if (!checkable) return;
         event.preventDefault();
         handleCheck(current.key);
         return;
@@ -412,18 +347,11 @@ export default function Tree({
     }
   }
 
-  // ── Imperative scroll (useTree wiring) ──────────────────────────
-  // scrollToKey requests queue through the same pending loop as keyboard
-  // focus moves, with a scroll-instead-of-focus applier: the row may not
-  // exist in the current commit (its ancestors are still collapsed while
-  // useTree's autoExpand write is in flight), so the request stays
-  // pending and retries when the rows change — the autoExpand commit
-  // itself lands it. It never expands anything by itself.
   const pendingScroll = usePendingFocus(
     (request: { key: string; align: VirtualListAlign }) => {
       const index = visibleRows.findIndex((row) => row.key === request.key);
       if (index < 0) {
-        return false; // not visible (yet) — retried when the rows change
+        return false;
       }
       if (virtual) {
         listRef.current?.scrollToIndex(index, request.align);
@@ -468,7 +396,6 @@ export default function Tree({
       : [...expandedKeys, key];
 
     setExpandedKeys(newKeys);
-    // Expanding a node whose last load failed retries it.
     if (!isExpanded && loadStatuses[key] === 'error') {
       setLoadStatuses((prev) => omitStatus(prev, key));
     }
@@ -559,12 +486,6 @@ export default function Tree({
     });
   }
 
-  /** Shared TreeItem props for both render paths (the recursive
-   *  renderNodes walk and the virtualized renderRow window): every
-   *  field the two used to duplicate, keyed off node.key — the
-   *  expanded/selected/checkedState/loadStatus lookups, the stop-key
-   *  roving tabIndex, and the four key-addressed callbacks. Path-only
-   *  concerns (the isLast chain, rowWrap) stay at the call sites. */
   function treeItemProps(node: TreeNodeData, level: number, isLast: boolean[]) {
     const isChecked = checkedKeys.includes(node.key);
     const isHalfChecked = halfCheckedKeys.includes(node.key);
@@ -574,8 +495,6 @@ export default function Tree({
         ? 'halfChecked'
         : 'unchecked';
     const status = loadStatuses[node.key];
-    // Roving tab stop: the annotated literal union keeps the property
-    // narrow (a bare ternary widens to number against TreeItemProps).
     const tabIndex: 0 | -1 = node.key === stopKey ? 0 : -1;
 
     return {
@@ -634,9 +553,6 @@ export default function Tree({
     });
   }
 
-  /** One flattened row for the virtualized window (same TreeItem props
-   *  via treeItemProps as the recursive path; the group nesting becomes
-   *  aria-level on the flat rows). */
   function renderRow(row: VisibleTreeRow) {
     const item = (
       <TreeItem {...treeItemProps(row.node, row.level, row.isLast)} />

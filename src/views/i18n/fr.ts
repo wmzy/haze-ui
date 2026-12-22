@@ -1,10 +1,3 @@
-/*
- * Dictionnaire français : couche de recouvrement DeepPartial au-dessus de
- * en.ts. Les clés manquantes retombent sur l'anglais au rendu (mergeStrings
- * dans ./index.tsx) ; ce fichier ne contient donc que des clés traduites —
- * toute nouvelle clé doit d'abord exister dans en.ts, la parité est vérifiée
- * par i18n.test.tsx.
- */
 
 import type { DeepPartial, SiteStrings } from './en';
 
@@ -156,7 +149,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Utilities: 'Utilitaires',
   },
   components: {
-    // General
     Avatar:
       'Avatar utilisateur avec image, variantes de taille et contenu de repli quand l’image manque.',
     AvatarGroup:
@@ -180,7 +172,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Typography:
       'Primitives de texte : Title, Text, Paragraph sur les tokens typographiques.',
 
-    // Layout
     AspectRatio: 'Contraind les enfants à un rapport largeur/hauteur fixe.',
     AppShell:
       'Cadre d’application avec en-tête collant, barre latérale repliable, emplacements contenu et pied de page ; sous 768px la barre latérale devient une superposition.',
@@ -206,7 +197,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Workbench:
       'Cadre d’application façon IDE (100dvh) : emplacements activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar avec régions repliables redimensionnables en px et panneau inférieur maximisable ; le rail s’ancre à côté de la barre latérale ou dedans (haut/bas, style Cursor) ; sous 768px le cadre change de forme — le rail devient un bandeau horizontal pleine largeur au-dessus de l’éditeur et la barre latérale une couche plein écran distincte (fermée par défaut, ouverte depuis la tabBar).',
 
-    // Forms
     Cascader:
       'Sélecteur à descente multi-niveaux validant un chemin de valeurs d’options ; onSearch filtre à distance tandis que loading affiche l’état en attente.',
     Checkbox: 'Case à cocher avec état checked contrôlable.',
@@ -268,7 +258,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Upload:
       'Sélecteur de fichiers avec valeur File[] cumulative, accept/multiple, sélection de répertoire et rendu listType.',
 
-    // Overlays
     BottomSheet: 'Feuillet façon mobile glissant depuis le bord inférieur de l’écran.',
     ConfirmDialog:
       'Dialogue de confirmation prêt à l’emploi avec actions confirmer/annuler et une variante danger.',
@@ -284,7 +273,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Popover: 'Popover flottant ancré à un élément déclencheur.',
     Tooltip: 'Bulle d’indice au survol/focus.',
 
-    // Data Display
     Accordion: 'Liste de sections repliables (AccordionItem avec title).',
     Calendar: 'Surface de dates en grille mensuelle avec min/max, locale et weekStartsOn.',
     Card: 'Carte de contenu avec variantes elevated/outlined/filled.',
@@ -325,7 +313,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Watermark:
       'Couche de filigrane en canvas en mosaïque sur les enfants (ou plein écran) ; couleur accordée au thème, dégradation propre sans canvas 2d.',
 
-    // Navigation
     Affix:
       'Fixe les enfants à un bord du viewport dès qu’on dépasse un décalage de défilement.',
     Anchor:
@@ -346,7 +333,6 @@ export const fr: DeepPartial<SiteStrings> = {
       'Groupe de boutons avec a11y de barre d’outils (roving tabindex ; ToolbarButton, ToolbarSeparator).',
     Tour: 'Visite guidée mettant en lumière des étapes derrière un masque, current contrôlable.',
 
-    // Feedback
     Alert: 'Encadré de message d’état en ligne.',
     AsyncSection:
       'États déclaratifs loading / error / contenu pour les données asynchrones.',
@@ -367,7 +353,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Toast:
       'Notifications toast via useToast + ToastContainer (aideur impératif toast() inclus).',
 
-    // AI & Chat
     ApprovalCard:
       'Porte d’approbation avec actions approuver / refuser pour les opérations initiées par l’agent.',
     ChatContainer:
@@ -408,7 +393,6 @@ export const fr: DeepPartial<SiteStrings> = {
     Trace:
       'Trace de raisonnement ligne par ligne pour les étapes d’un agent — statut par ligne (en attente/en cours/terminé/erreur), icônes personnalisées, détails dépliables et annonces de statut pour lecteurs d’écran.',
 
-    // Utilities
     Collapsible: 'Conteneur ouvrir/fermer sans style avec état open contrôlable.',
     Disclosure: 'Panneau dépliable à en-tête résumé (sémantique details/summary).',
     Fullscreen:

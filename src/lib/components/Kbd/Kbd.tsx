@@ -4,7 +4,6 @@ import { css } from '@linaria/core';
 
 type KbdProps = {
   size?: 'sm' | 'md';
-  /** Forwarded to the root kbd element (data-slot='kbd'). */
   ref?: Ref<HTMLElement>;
 } & Omit<ComponentPropsWithoutRef<'kbd'>, 'size'>;
 
@@ -14,7 +13,6 @@ const base = css`
   justify-content: center;
   padding-inline: var(--haze-space-2);
   border: 1px solid var(--haze-color-border);
-  /* Thicker bottom edge reads as a raised key cap. */
   border-bottom-width: 2px;
   border-radius: var(--haze-radius-sm);
   background: var(--haze-color-bg-muted);

@@ -26,7 +26,6 @@ import { quietIconButton } from '../../utils/quiet-button-skin';
 type SidebarContextValue = {
   collapsed: boolean;
   setCollapsed: Dispatch<SetStateAction<boolean>>;
-  /** id of the inner nav landmark — the toggle's aria-controls target. */
   navId: string;
 };
 
@@ -38,14 +37,9 @@ function useSidebarContext() {
   return ctx;
 }
 
-// ---------------------------------------------------------------------------
-// Sidebar (root)
-// ---------------------------------------------------------------------------
 
 type SidebarProps = {
-  /** Collapsed state: a plain boolean for controlled usage, a Control for uncontrolled, or omitted. */
   collapsed?: ControlOrValue<boolean>;
-  /** Initial collapsed state in uncontrolled mode. */
   defaultCollapsed?: boolean;
   children: ReactNode;
   className?: string;
@@ -54,10 +48,6 @@ type SidebarProps = {
 const sidebar = css`
   display: flex;
   flex-direction: column;
-  /* Two-step width, token-ized: consumers theme the rail by overriding
-   * these custom properties on the root (or a theme class). The sized
-   * box is border-box so the inline-end boundary stays inside the
-   * declared width (panel-family box-sizing contract). */
   box-sizing: border-box;
   width: var(--haze-sidebar-width, 16rem);
   height: 100%;
@@ -110,12 +100,8 @@ export default function Sidebar({
   );
 }
 
-// ---------------------------------------------------------------------------
-// SidebarGroup
-// ---------------------------------------------------------------------------
 
 type SidebarGroupProps = {
-  /** Muted group heading, hidden entirely while collapsed. */
   title?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -148,36 +134,16 @@ export function SidebarGroup({ title, className, children, ...rest }: SidebarGro
   );
 }
 
-// ---------------------------------------------------------------------------
-// SidebarItem
-// ---------------------------------------------------------------------------
 
 type SidebarItemProps = {
-  /** Leading icon; rendered inside a fixed-size, aria-hidden slot. */
   icon?: ReactNode;
-  /**
-   * Explicit active state. Falls back to `aria-current="page"` when
-   * omitted, letting routers drive highlighting through the aria attribute.
-   */
   active?: boolean;
   children: ReactNode;
-  /**
-   * Native click handler: receives the underlying mouse event. Whether to
-   * call `event.preventDefault()` is up to the caller, except for
-   * placeholder hrefs where SidebarItem keeps button semantics.
-   */
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   className?: string;
-  /** Ref to the underlying anchor (React 19 ref-as-prop). */
   ref?: Ref<HTMLAnchorElement>;
 } & Omit<ComponentPropsWithoutRef<'a'>, 'children' | 'onClick' | 'className'>;
 
-/* Sizing/typography delta on the shared navItemBase chrome
- * (utils/nav-item-skin.ts). The sidebar row is a block-level flex row
- * growing from the inline-start edge, so navItemBase's centered
- * inline-flex is suppressed through a raised-specificity arm (the
- * anchor already carries data-slot='item') — never through source
- * order, which disagrees between dev injection and dist split-css. */
 const item = css`
   gap: var(--haze-space-3);
   min-width: 0;
@@ -192,11 +158,7 @@ const item = css`
     justify-content: flex-start;
   }
 
-  /* The keyboard ring composes utils/focus-ring's focusRingVisible
-   * (adds the forced-colors Highlight arm the local copy never had). */
 
-  /* Icon mode: the Tooltip wrapper span blockifies into a row flex item;
-   * fill it and center the icon instead of stacking icon + hidden label. */
   [data-state='collapsed'] & {
     flex: 1;
     justify-content: center;
@@ -204,12 +166,6 @@ const item = css`
   }
 `;
 
-/* Active delta on the shared navItemActive arm (utils/nav-item-skin.ts):
- * the sidebar marks the current view with the primary family — primary
- * text pinned through hover over a primary-subtle wash — plus the local
- * resting chrome (medium weight, subtle wash). The resting background
- * rides the raised-specificity arm to clear navItemBase's plain
- * background: transparent without relying on source order. */
 const itemActive = css`
   --haze-nav-item-active-color: var(--haze-color-primary);
   --haze-nav-item-active-hover-bg: var(--haze-color-primary-subtle);
@@ -220,8 +176,6 @@ const itemActive = css`
   }
 `;
 
-/* Row-flex seat on the shared navItemIcon slot: the sidebar's icon must
- * not shrink under a long label (flex items default to shrink). */
 const itemIconShrink = css`
   flex-shrink: 0;
 `;
@@ -232,10 +186,6 @@ const itemLabel = css`
   overflow: hidden;
   text-overflow: ellipsis;
 
-  /* Collapsed: visually hidden but kept in the accessibility tree so the
-   * anchor never loses its accessible name — the Tooltip covers sighted
-   * pointer/keyboard users, the clipped span covers screen readers. The
-   * clip recipe is direction-agnostic (RTL-safe). */
   [data-state='collapsed'] & {
     position: absolute;
     width: 1px;
@@ -291,9 +241,6 @@ export function SidebarItem({
 
   if (!collapsed) return anchor;
 
-  /* Physical placement follows the repo floating convention (RTL apps
-   * mirror the rail and would pass the mirrored side themselves when
-   * composing Tooltip directly). */
   return (
     <Tooltip content={children} position="right">
       {anchor}
@@ -301,9 +248,6 @@ export function SidebarItem({
   );
 }
 
-// ---------------------------------------------------------------------------
-// SidebarFooter
-// ---------------------------------------------------------------------------
 
 type SidebarFooterProps = {
   children: ReactNode;
@@ -326,20 +270,12 @@ export function SidebarFooter({ className, children, ...rest }: SidebarFooterPro
   );
 }
 
-// ---------------------------------------------------------------------------
-// SidebarToggle
-// ---------------------------------------------------------------------------
 
 type SidebarToggleProps = {
-  /** Native click handler, invoked after the built-in collapse flip. */
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'button'>, 'type' | 'onClick' | 'className'>;
 
-/* Collapse toggle: the shared quietIconButton chrome (utils/quiet-button-skin)
- * plus the rail's square seat — align-self/width/height are local layout
- * geometry, radius is the local delta. The transition timing converges on
- * the skin's plain ease (was var(--haze-ease)). */
 const toggle = css`
   align-self: flex-end;
   width: var(--haze-space-8);

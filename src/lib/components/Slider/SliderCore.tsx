@@ -19,78 +19,17 @@ import {
 } from '../../utils/tooltip-bubble-skin';
 
 type SliderCoreProps = {
-  /** `number` in single mode, `[low, high]` when `range` is set. An
-   * inverted tuple renders normalized (low ≤ high). */
   value: number | [number, number];
-  /** Notifies the next value: `number` in single mode, `[low, high]` in
-   * range mode — a thumb driven past the other snaps against it, so the
-   * pair stays ordered. */
   onChange: (value: number | [number, number]) => void;
-  /** Native change event passthrough — invoked with the DOM event after
-   * `onChange`, so a spread can never override the controlled callback.
-   * In range mode the event is the changing input's. */
   onNativeChange?: ComponentPropsWithoutRef<'input'>['onChange'];
-  /**
-   * Range mode: the single input becomes two stacked native inputs
-   * (low thumb first in DOM and tab order) over a shared rail with a
-   * primary-colored fill between the thumbs. Each thumb steps
-   * independently, clamps to the shared min/max, and snaps against the
-   * other thumb instead of crossing it. The stacked inputs' tracks are
-   * transparent and pointer-transparent — only their thumbs take
-   * pointer input.
-   */
   range?: boolean;
-  /**
-   * Shows a value bubble over the active thumb while it is being
-   * dragged (pointerdown until pointerup) or focused. Opt-in: without
-   * it nothing extra renders. The bubble is visual only
-   * (`aria-hidden`) — the native input keeps exposing the value, so
-   * `aria-valuetext` semantics are untouched. In range mode each thumb
-   * carries its own bubble.
-   */
   tooltip?: boolean;
-  /** Formats the bubble content (both modes); defaults to the raw
-   * number. */
   tooltipFormatter?: (value: number) => ReactNode;
-  /**
-   * Tick labels rendered under the track (beside it when `vertical`).
-   * Clicking a label commits that value to the nearest thumb (ties go
-   * to the low thumb; a value past the other thumb still snaps against
-   * it instead of crossing). Combine with `step={null}` to restrict
-   * the selectable values to the mark keys.
-   */
   marks?: Record<number, ReactNode>;
-  /**
-   * Vertical orientation (bottom-to-top) via the modern
-   * `writing-mode: vertical-lr; direction: rtl` slider recipe
-   * (Chromium 119+ / Firefox 120+ / Safari 17.4+; older engines keep
-   * rendering horizontally). Keyboard behavior stays native — the
-   * RTL arrow mirroring only applies to horizontal sliders. The track
-   * length defaults to `calc(var(--haze-space-16) * 2)`; override it
-   * by setting `--haze-slider-track` on the slider or an ancestor.
-   */
   vertical?: boolean;
-  /**
-   * Pass `null` (with `marks`) to make the marks the only selectable
-   * values: the native inputs receive `step='any'` and every change —
-   * drag, click or keyboard — snaps to the nearest mark key. A number
-   * is forwarded to the native inputs as-is; omitted keeps the native
-   * default.
-   */
   step?: number | null;
   className?: string;
-  /**
-   * Single mode: forwarded to the input untouched. Range mode: a
-   * `[lowLabel, highLabel]` tuple labels each thumb; a bare string
-   * labels both thumbs (two identically named sliders are ambiguous —
-   * prefer the tuple). All other forwarded native props (min, max,
-   * step, disabled, …) apply to both inputs.
-   */
   'aria-label'?: string | [string, string];
-  /**
-   * Forwarded to the `<input type='range'>` — the only input in single
-   * mode, the low thumb (first tab stop) in range mode.
-   */
   ref?: Ref<HTMLInputElement>;
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
@@ -100,11 +39,6 @@ type SliderCoreProps = {
 const base = css`
   appearance: none;
   width: 100%;
-  /* 24px hit strip (WCAG 2.5.8 target-size floor): the native input is
-     the slider's only pointer target, so it must carry the minimum box
-     itself. The rail stays a 6px bar — painted as a centered background
-     stripe inside the strip (the range-mode stacked inputs keep their
-     transparent override on top of it). */
   height: var(--haze-space-6);
   background: var(--haze-color-bg-muted) center / 100% 6px no-repeat;
   outline: none;
@@ -149,15 +83,6 @@ const base = css`
     cursor: not-allowed;
   }
 
-  /* Forced-colors: the UA flattens the muted rail and the primary
-     thumb onto Canvas — the slider would disappear. The single-mode
-     input paints its own rail in CanvasText with Highlight thumbs
-     (Windows-native slider rendering); the thumb pseudo rules also
-     cover the range-mode stacked inputs (rangeInput's transparent
-     background wins over the restated rail color there — the rail
-     span below paints it). The thumb box-shadow focus rings are
-     dropped by the UA, so focus moves to an input-level Highlight
-     outline. */
   @media (forced-colors: active) {
     background: CanvasText center / 100% 6px no-repeat;
 
@@ -178,78 +103,44 @@ const base = css`
   }
 `;
 
-/**
- * Range mode: rail, fill and the two stacked inputs share this relative
- * box; the static rail span alone gives it height.
- */
 const rangeWrapper = css`
   position: relative;
   display: block;
   width: 100%;
 
-  /* Disabled dimming lives here (not on the inputs) so the rail and
-     fill follow the thumbs' state, not just the thumbs themselves. */
   &:has(input:disabled) {
     cursor: not-allowed;
     opacity: 0.5;
   }
 `;
 
-/**
- * Single mode opts into extras (tooltip / marks / vertical) through
- * this relative wrapper — the bare input stays the root otherwise.
- * Flex (not block) so the inline input contributes its exact height
- * without a text-baseline gap for absolutely positioned children
- * (bubble, marks) to be measured against.
- */
 const singleWrapper = css`
   position: relative;
   display: flex;
   width: 100%;
 `;
 
-/** The shared track — the range-mode inputs paint no track of their
- * own (see rangeInput), so the rail lives under them. Same 24px strip
- * geometry as the single-mode input's own rail (base): a centered 6px
- * stripe, so the stacked 24px inputs' thumb centers align with the
- * rail. */
 const rangeRail = css`
   display: block;
   height: var(--haze-space-6);
   background: var(--haze-color-bg-muted) center / 100% 6px no-repeat;
 
-  /* Forced-colors: the muted rail flattens onto Canvas — restated as a
-     CanvasText track line (rangeInput's transparent background
-     keeps the stacked inputs from double-painting it). */
   @media (forced-colors: active) {
     background: CanvasText center / 100% 6px no-repeat;
   }
 `;
 
-/** Progress between the thumbs; positioned with logical properties so
- * RTL mirrors it for free (the fill grows from the inline start). Same
- * 24px strip + centered 6px stripe as the rail (see rangeRail). */
 const rangeFill = css`
   position: absolute;
   inset-block-start: 0;
   height: var(--haze-space-6);
   background: var(--haze-color-primary) center / 100% 6px no-repeat;
 
-  /* Forced-colors: the primary fill flattens onto Canvas — restated
-     as Highlight so the selected range stays visible over the
-     CanvasText rail. */
   @media (forced-colors: active) {
     background: Highlight center / 100% 6px no-repeat;
   }
 `;
 
-/**
- * The stacked inputs must not paint their own muted track over the rail
- * and fill (base sets one), and their full-width surfaces must not
- * swallow each other's thumb hits: only the thumb pseudo-elements take
- * pointer events. Where an engine ignores pointer-events on a
- * pseudo-element the thumbs stay reachable via keyboard.
- */
 const rangeInput = css`
   position: absolute;
   inset-block-start: 0;
@@ -271,16 +162,6 @@ const rangeInput = css`
   }
 `;
 
-/**
- * Vertical mode: the modern slider recipe (no deprecated
- * `-webkit-appearance: slider-vertical`) — engines without support
- * (Chromium <119 / Firefox <120 / Safari <17.4) fall back to a plain
- * horizontal slider. `direction: rtl` is part of the recipe (min at
- * the bottom, max at the top), not an RTL-context signal — which is
- * why the arrow mirroring skips vertical sliders. The wrapper owns the
- * `--haze-slider-track` default so rail, inputs and consumer
- * overrides all read one value.
- */
 const verticalWrapper = css`
   --haze-slider-track: calc(var(--haze-space-16) * 2);
   position: relative;
@@ -291,8 +172,6 @@ const verticalWrapper = css`
 const verticalInput = css`
   writing-mode: vertical-lr;
   direction: rtl;
-  /* 24px hit strip like the horizontal base — the rail stripe turns
-     with the orientation (6px wide, full track length). */
   width: var(--haze-space-6);
   height: var(--haze-slider-track);
   background-size: 6px 100%;
@@ -321,12 +200,10 @@ const verticalFill = css`
   }
 `;
 
-/** Room below the horizontal rail for the mark labels. */
 const marksHorizontal = css`
   padding-block-end: var(--haze-space-6);
 `;
 
-/** Room beside the vertical rail for the mark labels. */
 const marksVertical = css`
   padding-inline-end: var(--haze-space-12);
 `;
@@ -336,25 +213,20 @@ const markBase = css`
   display: flex;
   align-items: center;
   cursor: pointer;
-  /* Widen the hit area around the label. */
   padding-inline: var(--haze-space-1);
 `;
 
 const markHorizontal = css`
-  /* The rail is a 6px stripe centered inside the 24px strip — the tick
-     row starts at the stripe's block offset. */
   inset-block-start: calc((var(--haze-space-6) - 6px) / 2);
   flex-direction: column;
   transform: translateX(-50%);
 
-  /* Center the 4px tick inside the 6px rail. */
   & > span:first-child {
     margin-block-start: 1px;
   }
 `;
 
 const markVertical = css`
-  /* Same stripe offset on the inline axis (see markHorizontal). */
   inset-inline-start: calc((var(--haze-space-6) - 6px) / 2);
   gap: var(--haze-space-2);
   transform: translateY(50%);
@@ -367,7 +239,6 @@ const markTick = css`
   border-radius: var(--haze-radius-full);
   background: var(--haze-color-text-muted);
 
-  /* Forced-colors: the muted tick flattens onto Canvas. */
   @media (forced-colors: active) {
     background: CanvasText;
   }
@@ -380,20 +251,8 @@ const markLabel = css`
   white-space: nowrap;
 `;
 
-/**
- * The value bubble: always mounted (per thumb) and toggled through
- * `data-state`, so enter and exit both animate on the duration token.
- * Anchored past the block-start edge (not from block-end) so the
- * marks' block-end padding cannot shift it. Visual only — the native
- * input keeps announcing the value. The chip itself is the surface
- * Tooltip's bubble paints too (utils/tooltip-bubble-skin — the
- * declarations strings, forced-colors block included); the anchoring,
- * the data-state reveal and the transition are this bubble's own.
- */
 const tooltipBubble = css`
   position: absolute;
-  /* Above the rail stripe (not the strip edge): the stripe's block
-     offset minus the original 4px breathing room. */
   inset-block-start: calc(
     (var(--haze-space-6) - 6px) / 2 - var(--haze-space-1)
   );
@@ -413,23 +272,14 @@ ${tooltipBubbleDeclarations}
 ${tooltipBubbleForcedColors}
 `;
 
-/** Vertical sliders carry the bubble beside the thumb instead. */
 const tooltipBubbleVertical = css`
   inset-block-start: auto;
-  /* Past the rail stripe's inline edge (not the strip edge): stripe
-   * half-width plus the original 8px breathing room. */
   inset-inline-start: calc(
     (var(--haze-space-6) + 6px) / 2 + var(--haze-space-2)
   );
   transform: translateY(-50%);
 `;
 
-/**
- * Arrow semantics under RTL: the native control's ←/→ handling tracks
- * the engine's own (inconsistent) range-flip support, so the mirrored
- * behavior is enforced here — ← increases, → decreases — stepping by
- * the input's own min/max/step. LTR stays fully native (untouched).
- */
 type NativeChangeHandler = ComponentPropsWithoutRef<'input'>['onChange'];
 
 function mirrorRangeArrows(
@@ -453,30 +303,20 @@ function mirrorRangeArrows(
   const delta = event.key === 'ArrowLeft' ? step : -step;
   const next = Math.min(Math.max(value + delta, min), max);
   onChange(quantize(next));
-  // The passthrough expects a change event; a synthesized one is not
-  // constructible cross-engine, and this key event targets the same
-  // input — close enough for consumers tracking value changes.
   (onNativeChange as ((event: unknown) => void) | undefined)?.(event);
 }
 
-/** Low/high as an ordered pair: an inverted tuple swaps; a bare number
- * in range mode (a type error at the call sites) puts both thumbs on
- * it rather than rendering a broken input. */
 function normalizePair(value: number | [number, number]): [number, number] {
   const pair: [number, number] = Array.isArray(value) ? value : [value, value];
   return pair[0] <= pair[1] ? [pair[0], pair[1]] : [pair[1], pair[0]];
 }
 
-/** A min/max attribute as a finite number, else the native default.
- * Also Slider's source for the uncontrolled range default (min/max
- * parsing must not fork between the two files). */
 // eslint-disable-next-line react-refresh/only-export-components -- numberOr 与 SliderCore 自用的 min/max 解析同源，导出给 Slider 复用（Schedule computeDropTime 同款 suppression）
 export function numberOr(raw: string | number | undefined, fallback: number): number {
   const parsed = raw === undefined ? Number.NaN : Number(raw);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-/** The mark keys as a sorted number list; `undefined` when no marks. */
 function markKeyList(marks: Record<number, ReactNode> | undefined) {
   if (marks === undefined) return undefined;
   const keys = Object.keys(marks)
@@ -486,7 +326,6 @@ function markKeyList(marks: Record<number, ReactNode> | undefined) {
   return keys.length > 0 ? keys : undefined;
 }
 
-/** The mark key closest to `value` (ties keep the lower key). */
 function nearestMark(value: number, keys: readonly number[]): number {
   let best = keys[0]!;
   let bestDistance = Math.abs(value - best);
@@ -520,16 +359,11 @@ export default function SliderCore({
   ref,
   ...rest
 }: SliderCoreProps) {
-  // Which thumb's bubble is up (`null` = none). Internal UI state via
-  // the control hook, never exposed as a prop.
   const [activeThumb, setActiveThumb] = useControl<number | null>(
     undefined,
     null
   );
 
-  // A drag can release outside the input (pointer left mid-drag), so
-  // hiding listens for any pointerup/pointercancel while a bubble is
-  // up — blur covers the keyboard exit.
   useEffect(() => {
     if (activeThumb === null) return;
     const hide = () => setActiveThumb(null);
@@ -547,8 +381,6 @@ export default function SliderCore({
   const percent = (raw: number) =>
     span > 0 ? Math.min(Math.max(((raw - min) / span) * 100, 0), 100) : 0;
 
-  // `step={null}` (with marks) frees the native inputs (`step='any'`)
-  // and snaps every commit onto the nearest mark key.
   const markKeys = markKeyList(marks);
   const snapValue =
     step === null && markKeys !== undefined
@@ -562,8 +394,6 @@ export default function SliderCore({
       if (!event.currentTarget.disabled) setActiveThumb(thumb);
     };
 
-  // Tooltip wiring composes the consumer's focus handlers; without the
-  // feature the props pass through untouched.
   const thumbProps = (thumb: number) =>
     tooltip
       ? {
@@ -620,11 +450,7 @@ export default function SliderCore({
         ));
 
   if (!range) {
-    // Single mode carries the union's number member — the sugar
-    // guarantees it; the assertion is that member selection only.
     const single = value as number;
-    // Same member selection for the label: single mode consumers pass a
-    // string (a tuple is a range-mode-only shape).
     const singleLabel = ariaLabel as string | undefined;
     const commit = (next: number) => onChange(snapValue(next));
     const input = (
@@ -650,8 +476,6 @@ export default function SliderCore({
         {...rest}
       />
     );
-    // Zero-regression guard: without any extra the bare input stays
-    // the component's root (no wrapper).
     if (!tooltip && marks === undefined && !vertical) {
       return input;
     }
@@ -677,20 +501,14 @@ export default function SliderCore({
     ? ariaLabel
     : [ariaLabel, ariaLabel];
 
-  // Fill geometry as track percentages, clamped to the rail's extent.
   const fillStart = percent(low);
   const fillSize = percent(high) - fillStart;
 
-  // Cross-snap: a thumb driven past the other sticks to it. Each native
-  // input owns its focus and grab, so thumbs push against each other
-  // rather than swapping identity — every emitted tuple stays ordered.
   const commitLow = (next: number) =>
     onChange([Math.min(snapValue(next), high), high]);
   const commitHigh = (next: number) =>
     onChange([low, Math.max(snapValue(next), low)]);
 
-  // A mark click lands on the nearest thumb (ties on the low thumb) and
-  // respects the same snap-instead-of-cross rule as a drag.
   const commitMark = (mark: number) => {
     const snapped = snapValue(mark);
     const toLow = Math.abs(snapped - low) <= Math.abs(snapped - high);
@@ -705,8 +523,6 @@ export default function SliderCore({
     (thumbValue: number, commit: (next: number) => void) =>
     (e: ReactKeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(e);
-      // Vertical sliders keep native arrow semantics — their input-level
-      // `direction: rtl` is the orientation recipe, not an RTL context.
       if (!e.defaultPrevented && !vertical) {
         mirrorRangeArrows(e, thumbValue, commit, onNativeChange);
       }

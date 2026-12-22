@@ -29,10 +29,6 @@ function renderHome() {
   );
 }
 
-/** jsdom has neither navigator.clipboard nor execCommand — stub the async
- * API so the copy success path runs (same pattern as ChatMessage.test.tsx).
- * user-event's setup() attaches its own clipboard stub, so install ours
- * after calling setup(). */
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   const fn = vi.fn(writeText);
   Object.defineProperty(navigator, 'clipboard', {
@@ -53,26 +49,20 @@ describe('Home', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Build faster with Haze UI' })
     ).toBeInTheDocument();
-    // Feature card title and hero subtitle both derive from props.json.
     expect(screen.getByText(`${componentCount}+ Components`)).toBeInTheDocument();
     expect(screen.getByText(/production-ready components/)).toBeInTheDocument();
-    // The stale pre-docgen numbers must not resurface.
     expect(screen.queryByText(/33\+/)).not.toBeInTheDocument();
     expect(screen.queryByText(/32KB/)).not.toBeInTheDocument();
   });
 
   it('pins the four hard differentiators on the feature grid', () => {
     renderHome();
-    // a — native popover + CSS anchor positioning overlays
     expect(screen.getByText('Native Popover Overlays')).toBeInTheDocument();
     expect(screen.getByText(/CSS anchor positioning/)).toBeInTheDocument();
-    // b — real VoiceOver screen-reader CI gate
     expect(screen.getByText('VoiceOver CI Gate')).toBeInTheDocument();
     expect(screen.getByText(/macOS CI/)).toBeInTheDocument();
-    // c — Control<T> | T single-prop protocol (no defaultXxx twin API)
     expect(screen.getByText(/Control<T> \| T/)).toBeInTheDocument();
     expect(screen.getByText(/defaultValue twin API/)).toBeInTheDocument();
-    // d — MCP server + llms.txt AI-friendly docs
     expect(screen.getByText(/npx haze-ui-mcp/)).toBeInTheDocument();
     expect(screen.getByText(/llms\.txt/)).toBeInTheDocument();
   });
@@ -110,21 +100,13 @@ describe('Home', () => {
     expect(
       screen.getByRole('heading', { name: 'Real components, not screenshots' })
     ).toBeInTheDocument();
-    // Button
     expect(screen.getByRole('button', { name: 'Primary' })).toBeInTheDocument();
-    // Switch
     expect(screen.getByRole('switch', { name: 'Notifications' })).toBeInTheDocument();
-    // Slider
     expect(screen.getByRole('slider', { name: 'Opacity' })).toBeInTheDocument();
-    // Segmented (options render as buttons)
     expect(screen.getByRole('button', { name: 'Week' })).toBeInTheDocument();
-    // Rating
     expect(screen.getByRole('radiogroup')).toBeInTheDocument();
-    // Progress
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    // Input
     expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
-    // Pagination
     expect(screen.getByRole('navigation', { name: 'Demo pages' })).toBeInTheDocument();
   });
 

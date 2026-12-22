@@ -15,66 +15,28 @@ import {
 } from '../../utils/floating';
 import { floatingPairHost, panelSurface } from '../../utils/panel-skin';
 import { useCollisionStrategy } from '../../utils/use-collision-strategy';
-// Manual merge (not x-class): FloatingPanel appends its `className` prop
-// last in its own x-class array, so both consumer classes arrive there
-// in order — plain `className` first, the `content` slot after it.
 
-/**
- * Imperative handle exposed through the React 19 `ref` prop (same API
- * choice as VirtualList). `open`/`close` are state writes going through
- * the same `useFloating` path as the trigger's own clicks — the popover
- * visibility, animated exit and the toggle-echo reconciliation in the
- * floating engine stay in charge; the handle never calls
- * `showPopover`/`hidePopover` directly.
- */
 type PopoverHandle = {
-  /** Show the popover, as if the trigger toggled it open. */
   open: () => void;
-  /** Close the popover through the animated exit path. */
   close: () => void;
-  /** Focus the trigger element. */
   focusTrigger: () => void;
 };
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape): consumer classes
- * appended at the end of each part's class list (able to override
- * component defaults). Popover has exactly two structural parts:
- *
- * - `trigger` — the clickable wrapper around `children`
- * - `content` — the floating panel
- */
 type PopoverClassNames = {
-  /** The trigger wrapper (the `role="button"` span around `children`). */
   trigger?: string;
-  /** The floating panel. */
   content?: string;
 };
 
 type PopoverProps = {
   content: ReactNode;
   open?: ControlOrValue<boolean>;
-  /**
-   * Viewport inset the panel treats as collision space: a number applies
-   * to all four edges, an object per edge.
-   */
   collisionPadding?: CollisionPadding;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape) — see
-   * {@link PopoverClassNames}. `classNames.content` lands after the
-   * panel's `className` prop; `classNames.trigger` has no default class
-   * to fight with. Omitting it changes nothing.
-   */
   classNames?: PopoverClassNames;
   className?: string;
   children: ReactNode;
   ref?: Ref<PopoverHandle>;
 };
 
-/* Call-site deltas on the shared panel surface (utils/panel-skin): the
- * padding step and the min-width floor size this panel — min-width
- * pairs with padding + the surface's border, whose border-box sizing
- * keeps the floor covering the padding too. */
 const panelDeltas = css`
   padding: var(--haze-space-3);
   min-width: var(--haze-popover-min-width, 200px);
@@ -104,9 +66,6 @@ export default function Popover({
     collision,
   });
 
-  // Imperative surface: `ref.current?.open()/close()/focusTrigger()` —
-  // plain state writes, no onOpenChange routing (Popover has none); the
-  // shared hook (utils/floating) owns the engine-facing contract.
   useFloatingHandle({ ref, setOpen, triggerRef });
 
   return (
@@ -116,8 +75,6 @@ export default function Popover({
         behavior={floating}
         open={open}
         controlsId={id}
-        // Plain className (not x-class): an omitted slot must leave the
-        // attribute absent — see FloatingTriggerSpan's own doc.
         className={classNames?.trigger}
       >
         {children}

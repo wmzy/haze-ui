@@ -8,10 +8,7 @@ import { row, codeBlock } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── StatusBar ─────────────────────────────────────────────────
 export default function StatusBarDemo() {
-  // Uncontrolled with an external read-back — clicking the branch item
-  // flips a transient "panel open" flag, the way a real host would.
   const [pickerOpen, setPickerOpen] = useControl(undefined, false);
 
   return (

@@ -13,10 +13,6 @@ type RadioGroupCoreProps = {
   name?: string;
   className?: string;
   children: ReactNode;
-  /**
-   * Forwarded to the group's focus target — the checked radio `<input>`
-   * (falling back to the first), matching where a browser Tab lands.
-   */
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -29,8 +25,6 @@ const base = css`
   margin: 0;
 `;
 
-/** The group's focus target: the checked radio (the tab stop a browser
- * lands on), falling back to the first radio. */
 function radioFocusTarget(
   node: HTMLFieldSetElement | null
 ): HTMLInputElement | null {
@@ -51,9 +45,6 @@ export default function RadioGroupCore({
 }: RadioGroupCoreProps) {
   const autoName = useId();
   const fieldsetRef = useRef<HTMLFieldSetElement>(null);
-  // The consumer's ref resolves to the checked radio (the group's tab
-  // stop), falling back to the first — focus() lands where a browser
-  // Tab would.
   const attachRadio = useCallbackRef(ref);
   const setFieldsetRef = useCallback(
     (node: HTMLFieldSetElement | null) => {
@@ -63,9 +54,6 @@ export default function RadioGroupCore({
     [attachRadio]
   );
 
-  // Re-resolve as the selection moves so the ref always points at the
-  // current tab stop, not the radio that happened to be checked at
-  // mount.
   useEffect(() => {
     attachRadio(radioFocusTarget(fieldsetRef.current));
   }, [value, attachRadio]);

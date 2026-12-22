@@ -7,20 +7,7 @@ import { FiSearch } from 'react-icons/fi';
 
 import { Button, Empty, Icon, Menu, Result } from '@/lib';
 
-/*
- * The live source behind the Recipes "Icon ecosystems" section — the docs
- * show this very file via ?raw, so demo and code never drift. haze-ui
- * ships no icon set on purpose: `Icon` is a thin sizing/coloring wrapper
- * and every icon slot also accepts a raw svg component. The icon libraries
- * are dependencies of your app, never of haze-ui (swap '@/lib' for
- * 'haze-ui' in your own code).
- */
 
-// ─── Approach 2 — a type-safe icon set ─────────────────────────────────
-// `IconProps['icon']` is exactly the slot type every haze-ui icon prop
-// accepts; `satisfies` pins every entry to it, so a wrong import fails at
-// compile time. Named imports are tree-shakeable — only the icons listed
-// here reach the bundle.
 
 // eslint-disable-next-line react-refresh/only-export-components -- the set is the recipe: this whole file is shown via ?raw, and the export lets the test assert the glyph mapping directly (TagGroup / Schedule 同款 suppression)
 export const APP_ICONS = {
@@ -31,11 +18,6 @@ export const APP_ICONS = {
 
 export type AppIconName = keyof typeof APP_ICONS;
 
-/**
- * The single place that knows about haze-ui sizing. Call sites stay
- * declarative and typo-proof: `name` autocompletes, a typo is a compile
- * error, and swapping an icon library later touches exactly one file.
- */
 export function AppIcon({
   name,
   size = 'md',
@@ -47,11 +29,6 @@ export function AppIcon({
   return <Icon icon={Glyph} size={size} />;
 }
 
-// ─── The demo ──────────────────────────────────────────────────────────
-// Everything below renders with real lucide / react-icons components:
-// Button composes icons as children (the skin supplies the gap), Menu's
-// data API takes an `icon` per item, Result and Empty expose `icon` /
-// `image` slots that replace their default illustrations.
 
 const demoColumn = css`
   display: flex;
@@ -77,8 +54,6 @@ const demoMenuItems = [
   {
     type: 'item',
     label: 'Search docs',
-    // react-icons stroke sets (fi, lu, tb…) slot in through children —
-    // same stroke contract lucide has, so Icon keeps its fill:none mode.
     icon: (
       <Icon size='sm'>
         <FiSearch />
@@ -95,7 +70,6 @@ const demoMenuItems = [
   },
 ] satisfies MenuDataItem[];
 
-/** Lucide-only column: AppIcon everywhere, one sizing vocabulary. */
 function SetDemo() {
   return (
     <div className={demoRow}>
@@ -117,14 +91,6 @@ function SetDemo() {
   );
 }
 
-/**
- * react-icons fill sets (md, fa, hi-solid…) must NOT go through `Icon`:
- * Icon's stroke mode forces `fill: none` on the svg, which blanks
- * fill-based glyphs (verified in Chromium — the svg computes
- * fill:none/stroke-width:0 and paints nothing). Fill icons render bare
- * instead: they size themselves at 1em and inherit currentColor, which is
- * exactly what Button's children layout wants.
- */
 function FillSetDemo() {
   return (
     <div className={demoRow}>
@@ -141,7 +107,6 @@ function FillSetDemo() {
   );
 }
 
-/** Result replaces its status illustration through the `icon` slot. */
 function ResultDemo() {
   return (
     <Result
@@ -157,7 +122,6 @@ function ResultDemo() {
   );
 }
 
-/** Empty calls the same slot `image` and composes an action under it. */
 function EmptyDemo() {
   return (
     <Empty
@@ -171,7 +135,6 @@ function EmptyDemo() {
   );
 }
 
-/** Live demo for the Recipes page: every pattern above, side by side. */
 export function IconEcosystemDemo() {
   return (
     <div className={demoColumn}>

@@ -25,11 +25,6 @@ export default defineConfig({
   },
   expect: {
     toHaveScreenshot: {
-      // Pixel baselines run on the same Playwright-pinned Chromium locally
-      // and in CI, but host fontconfig fallbacks and GPU vs software
-      // rasterization can still shift subpixels at text edges. A 2% pixel
-      // ratio absorbs that platform noise without masking layout or color
-      // regressions (panels are far more than 2% pixels).
       maxDiffPixelRatio: 0.02,
     },
   },
@@ -37,44 +32,19 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      // The mobile specs pin phone-viewport contracts (412×839, touch);
-      // they run on the dedicated chromium-mobile project instead.
       testIgnore: /mobile(-overlays)?\.spec\.ts$/,
     },
     {
-      // Mobile: Pixel 7 phone emulation (412×839 viewport, touch,
-      // isMobile) — chromium only (the descriptor's default browser
-      // type; the other engines have no mobile project). The mobile
-      // specs are the whole scope: mobile.spec.ts (BottomSheet
-      // drag-dismiss, Drawer coverage, small-screen Dialog width,
-      // tap-opened Popover) and mobile-overlays.spec.ts (floating-panel
-      // containment on the phone viewport).
       name: 'chromium-mobile',
       use: { ...devices['Pixel 7'] },
       testMatch: /mobile(-overlays)?\.spec\.ts$/,
     },
     {
-      // Firefox runs the engine-sensitive behavioral specs (pinned via
-      // testMatch): the floating-collision spec plus the three overlay
-      // specs (popover, dialog, dropdown-menu) — those exercise the
-      // native popover/top-layer + anchor-positioning paths that vary
-      // across engines. Firefox resolves the anchored tier like chromium
-      // (anchor positioning shipped in Firefox 141+), and falls to the
-      // JS-positioned tier on older engines — the specs assert the same
-      // contracts either way. The rtl and keyboard-critical specs extend
-      // the engine matrix without pixel baselines: logical-property
-      // mirroring and keyboard interaction contracts (Tree roving,
-      // Combobox multi-select chips, Calendar picker-mode grids) must
-      // hold on every engine. Everything else stays chromium-only,
-      // including the pixel baselines, which have no firefox snapshots.
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
       testMatch: /(floating-collision|popover|dialog|dropdown-menu|rtl|keyboard-critical)\.spec\.ts$/,
     },
     {
-      // WebKit likewise (anchor positioning shipped in WebKit 2.46+);
-      // same engine-sensitive scope as firefox: collision + overlays +
-      // rtl + keyboard-critical.
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch: /(floating-collision|popover|dialog|dropdown-menu|rtl|keyboard-critical)\.spec\.ts$/,

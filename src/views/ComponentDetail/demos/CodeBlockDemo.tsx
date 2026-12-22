@@ -13,9 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Pluggable highlighting demo helpers ────────────────────────
-// Fake stand-in for shiki / Prism / highlight.js — the library ships no
-// highlighter of its own, and this demo installs none either.
 const TOKEN_RE =
   /('[^'\n]*'|"[^"\n]*")|(\/\/[^\n]*)|\b(?:const|let|var|function|return|import|export|from|default|await|async|if|else|new|class|extends)\b|\b\d+\b/g;
 
@@ -42,8 +39,6 @@ function fakeHighlight(code: string, _language: string): string {
   });
 }
 
-// Async shape mirrors shiki: grammars/WASM load lazily, so codeToHtml
-// returns a Promise. CodeBlock renders plain text until it settles.
 const fakeHighlightAsync: Highlighter = (code, language) =>
   new Promise((resolve) => {
     setTimeout(() => resolve(fakeHighlight(code, language)), 400);
@@ -58,7 +53,6 @@ export function mount(target: HTMLElement) {
   return <Button tone="primary">Go</Button>;
 }`;
 
-// ─── CodeBlock ──────────────────────────────────────────────────
 export default function CodeBlockDemo() {
   return (
     <DemoPage

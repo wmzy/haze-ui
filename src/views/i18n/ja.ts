@@ -1,9 +1,3 @@
-/*
- * 日本語辞書：en.ts の DeepPartial オーバーライド層。未翻訳キーはレンダ
- * 時に英語へフォールバックする（./index.tsx の mergeStrings）。そのため
- * 本ファイルには翻訳済みのキーのみを記述する——追加するキーは必ず
- * en.ts に存在していなければならず、整合性は i18n.test.tsx が検証する。
- */
 
 import type { DeepPartial, SiteStrings } from './en';
 
@@ -151,7 +145,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Utilities: 'ユーティリティ',
   },
   components: {
-    // General
     Avatar:
       'ユーザーアバター：画像、複数のサイズ、画像が無い場合のフォールバック内容に対応。',
     AvatarGroup:
@@ -175,7 +168,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Typography:
       'テキストプリミティブ：タイポグラフィトークン上の Title、Text、Paragraph。',
 
-    // Layout
     AspectRatio: '子要素を固定の幅/高さ比にボックス化。',
     AppShell:
       'アプリケーションフレーム：吸着ヘッダー、折りたたみ可能なサイドバー、コンテンツとフッターのスロット。768px 未満ではサイドバーがオーバーレイに切り替わります。',
@@ -200,7 +192,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Workbench:
       'IDE 風アプリケーションフレーム（100dvh）：activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar スロット、px リサイズ可能な折りたたみ領域、最大化可能な下部パネル。レールはサイドバーの脇または内部（上/下、Cursor 式）にドッキング可能。768px 未満ではフレームが形を変えます——レールはエディター上方の全幅横帯になり、サイドバーは独立した全画面レイヤーになります（デフォルト閉、tabBar から開く）。',
 
-    // Forms
     Cascader:
       '複数階層のドリルダウンセレクター：オプション値のパスを確定。onSearch でリモート絞り込み、loading で待機状態を表示。',
     Checkbox: 'checked 状態を制御可能なチェックボックス。',
@@ -258,7 +249,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Upload:
       'ファイルピッカー：File[] を蓄積する値、accept/multiple、ディレクトリ選択、listType 表示に対応。',
 
-    // Overlays
     BottomSheet: 'モバイル風シート。画面下端からスライドイン。',
     ConfirmDialog:
       '完成品の確認ダイアログ：確認/キャンセル操作と danger バリアント付き。',
@@ -274,7 +264,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Popover: 'トリガー要素にアンカーされたフローティングポップオーバー。',
     Tooltip: 'ホバー/フォーカス時のヒントバブル。',
 
-    // Data Display
     Accordion: '折りたたみ可能なセクションリスト（title を持つ AccordionItem）。',
     Calendar: '月グリッドの日付サーフェス。min/max、locale、weekStartsOn に対応。',
     Card: 'コンテンツカード。elevated/outlined/filled バリアント。',
@@ -315,7 +304,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Watermark:
       'タイル状のキャンバスウォーターマーク層（子要素または全面）。テーマ追従色、canvas 2d 非対応でも優雅に劣化。',
 
-    // Navigation
     Affix: 'オフセットを超えてスクロールすると子要素をビューポート端に固定。',
     Anchor:
       '吸着スクロール追従ナビゲーション：items リストがアクティブセクションをハイライト（IntersectionObserver、activeId は制御可能）、クリックで offsetTop 付きスクロール。',
@@ -333,7 +321,6 @@ export const ja: DeepPartial<SiteStrings> = {
       'ツールバー a11y 付きボタングループ（roving tabindex。ToolbarButton、ToolbarSeparator）。',
     Tour: 'ガイド巡回：マスクの下でステップをスポットライト。current を制御可能。',
 
-    // Feedback
     Alert: 'インライン状態メッセージボックス。',
     AsyncSection: '非同期データのための宣言的な loading / error / コンテンツ状態。',
     Banner: '閉じられるトップバナー。info/success/warning/danger バリアント。',
@@ -352,7 +339,6 @@ export const ja: DeepPartial<SiteStrings> = {
       'スクリーンリーダー専用コンテンツプリミティブ：視覚的には切り取られ、a11y ツリーには残る。',
     Toast: 'トースト通知：useToast + ToastContainer（命令型 toast() ヘルパーも同梱）。',
 
-    // AI & Chat
     ApprovalCard: '承認ゲート：エージェントが開始した操作を承認 / 拒否。',
     ChatContainer: 'チャット履歴のスクロールコンテナ：最下部追従の自動スクロール。',
     ChatInput: 'メッセージ入力欄：value を制御可能、onSend コールバック。',
@@ -388,7 +374,6 @@ export const ja: DeepPartial<SiteStrings> = {
     Trace:
       'エージェントの推論ステップを1行ずつ示すトレース。行ごとのステータス（待機/実行中/完了/エラー）、カスタムアイコン、展開可能な詳細、スクリーンリーダー向けステータス読み上げに対応。',
 
-    // Utilities
     Collapsible: 'スタイルなしの開閉コンテナ。open 状態を制御可能。',
     Disclosure: '概要ヘッダー型の開閉パネル（details/summary セマンティクス）。',
     Fullscreen:

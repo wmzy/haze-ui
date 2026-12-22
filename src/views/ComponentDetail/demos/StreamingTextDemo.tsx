@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── StreamingText ────────────────────────────────────────────
 export default function StreamingTextDemo() {
   const [key, setKey] = useState(0);
 

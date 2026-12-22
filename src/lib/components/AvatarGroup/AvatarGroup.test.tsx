@@ -45,7 +45,6 @@ describe('AvatarGroup', () => {
     for (const frame of frames) {
       expect(frame.firstChild?.nodeName).toBe('SPAN');
     }
-    // Every frame after the first overlaps via an extra class.
     expect(frames[1]!.getAttribute('class')).not.toBe(
       frames[0]!.getAttribute('class')
     );
@@ -62,7 +61,6 @@ describe('AvatarGroup', () => {
     expect(screen.queryByText('D')).not.toBeInTheDocument();
     expect(screen.queryByText('E')).not.toBeInTheDocument();
     expect(screen.getByText('+2')).toBeInTheDocument();
-    // Overflow chip is the last frame in the stack.
     const frames = Array.from(groupRoot(container).children);
     expect(frames).toHaveLength(4);
     expect(frames[3]).toHaveTextContent('+2');

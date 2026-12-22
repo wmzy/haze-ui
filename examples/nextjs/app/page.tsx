@@ -39,9 +39,6 @@ const body = {
   margin: 0,
 } as const;
 
-// useToast needs a <ToastContainer> *ancestor*, so the consumer must be a
-// child component rendered inside it — calling the hook in Home itself
-// (above the <ToastContainer> JSX) runs outside the provider's context.
 function ToastActions() {
   const toast = useToast();
 

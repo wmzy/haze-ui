@@ -63,7 +63,6 @@ describe('color-math parsing', () => {
   });
 
   it('wraps negative hue', () => {
-    // -60deg ≡ 300deg → magenta.
     expect(parseColor('hsl(-60, 100%, 50%)')?.rgb).toEqual({r: 255, g: 0, b: 255});
   });
 
@@ -90,9 +89,7 @@ describe('color-math formatting', () => {
     expect(formatColor(rgb, 'hex', true)).toBe('#ff000080');
     expect(formatColor(rgb, 'rgb', true)).toBe('rgba(255, 0, 0, 0.502)');
     expect(formatColor(rgb, 'hsl', true)).toBe('hsla(0, 100%, 50%, 0.502)');
-    // allowAlpha off: the channel is dropped entirely.
     expect(formatColor(rgb, 'hex', false)).toBe('#ff0000');
-    // full opacity serializes as the opaque form even when enabled.
     expect(formatColor({...rgb, a: 1}, 'rgb', true)).toBe('rgb(255, 0, 0)');
   });
 
@@ -133,12 +130,9 @@ describe('color-math conversions', () => {
   it('derives hsl from rgb and back', () => {
     expect(rgbToHsl({r: 255, g: 0, b: 0})).toEqual({h: 0, s: 1, l: 0.5});
     expect(hslToRgb({h: 0, s: 0, l: 0.5})).toEqual({r: 128, g: 128, b: 128});
-    // rgb()/hex round trips are byte-exact.
     const source = {r: 64, g: 128, b: 255};
     expect(parseColor(formatColor(source, 'rgb', false))?.rgb).toEqual(source);
     expect(parseColor(formatColor(source, 'hex', false))?.rgb).toEqual(source);
-    // hsl quantizes saturation/lightness to whole percents: back within
-    // two channel steps (0.5% lightness ≈ 1.3 channels + rounding).
     const fromHsl = parseColor(formatColor(source, 'hsl', false))?.rgb ?? {r: 0, g: 0, b: 0};
     expect(Math.abs(fromHsl.r - source.r)).toBeLessThanOrEqual(2);
     expect(Math.abs(fromHsl.g - source.g)).toBeLessThanOrEqual(2);
@@ -150,7 +144,6 @@ describe('color-math conversions', () => {
     expect(rgbHexKey(parseColor('hsl(0, 100%, 50%)')!.rgb)).toBe(
       rgbHexKey(parseColor('#ff0000')!.rgb)
     );
-    // alpha participates: same rgb at different opacity is a different key.
     expect(rgbHexKey({r: 255, g: 0, b: 0, a: 0.5})).not.toBe(rgbHexKey({r: 255, g: 0, b: 0}));
   });
 });

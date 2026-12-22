@@ -9,7 +9,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── Table ─────────────────────────────────────────────────────
 export default function TableDemo() {
   return (
     <DemoPage

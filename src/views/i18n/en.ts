@@ -1,25 +1,4 @@
-/*
- * English source dictionary for the docs-site locale layer (./index.tsx).
- *
- * This is the extraction base: every user-visible string that the site
- * chrome (Layout/CommandPalette/SidebarSearch), Home, GettingStarted,
- * ComponentDetail and the sidebar component groups render lives here as
- * flat data, so zh.ts can override any subset (DeepPartial) while missing
- * keys fall back to these values.
- *
- * Conventions:
- *  - Plain strings for simple copy; `{placeholder}` tokens are expanded by
- *    `fill()` from ./index.tsx.
- *  - Paragraphs that mix prose with inline `<code>`/`<strong>` runs use
- *    RichText segments (GettingStarted) so the en rendering stays
- *    byte-identical to the hand-written JSX it replaced.
- *  - `components` is keyed by display name (component-groups.ts) — the
- *    one-line blurbs mirror `COMPONENT_DESCRIPTIONS` in
- *    scripts/component-descriptions.mjs
- *    (backticks stripped for HTML rendering).
- */
 
-/** One run of a rich paragraph: plain text, inline code, bold, italic or a link. */
 export type RichSeg =
   | string
   | { code: string }
@@ -27,13 +6,8 @@ export type RichSeg =
   | { em: string }
   | { link: string; href: string };
 
-/** A paragraph rendered by `Rich` (./index.tsx). */
 export type RichText = readonly RichSeg[];
 
-/* Component one-liners (en source): keyed by display name, mirroring the
- * `COMPONENT_DESCRIPTIONS` table in scripts/component-descriptions.mjs (markdown backticks
- * stripped for HTML rendering). An open record — the dictionary parity
- * test pins key coverage against component-groups.ts. */
 const COMPONENT_BLURBS = {
   Avatar:
     'User avatar with image, size variants and fallback content when the image is missing.',
@@ -57,7 +31,6 @@ const COMPONENT_BLURBS = {
     'Flex-wrap container laying out Tag children with consistent gap; sortable + onReorder for drag reordering.',
   Typography: 'Text primitives: Title, Text, Paragraph on typography tokens.',
 
-  // Layout
   AspectRatio: 'Boxes children to a fixed width/height ratio.',
   AppShell:
     'Application frame with sticky header, collapsible sidebar, content and footer slots; sidebar turns overlay below 768px.',
@@ -83,7 +56,6 @@ const COMPONENT_BLURBS = {
   Workbench:
     'IDE-style application frame (100dvh): activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar slots with px-resizable collapsible regions and a maximizable bottom panel; the rail docks beside the sidebar or inside it (top/bottom, Cursor-style); below 768px the frame changes shape — the rail becomes a full-width horizontal bar above the editor and the sidebar a separate full-screen layer (closed by default, opened from the tabBar).',
 
-  // Forms
   Cascader:
     'Multi-level drill-down selector committing a path of option values; onSearch filters remotely while loading shows the pending state.',
   Checkbox: 'Checkbox input with controllable checked state.',
@@ -151,7 +123,6 @@ const COMPONENT_BLURBS = {
   Upload:
     'File picker with accumulating File[] value, accept/multiple, directory picking and listType rendering.',
 
-  // Overlays
   BottomSheet: 'Mobile-style sheet sliding from the bottom screen edge.',
   ConfirmDialog:
     'Ready-made confirm dialog with confirm/cancel actions and a danger variant.',
@@ -167,7 +138,6 @@ const COMPONENT_BLURBS = {
   Popover: 'Floating popover anchored to a trigger element.',
   Tooltip: 'Hover/focus hint bubble.',
 
-  // Data Display
   Accordion: 'Collapsible section list (AccordionItem with title).',
   Calendar: 'Month-grid date surface with min/max, locale and weekStartsOn.',
   Card: 'Content card with elevated/outlined/filled variants.',
@@ -206,7 +176,6 @@ const COMPONENT_BLURBS = {
   Watermark:
     'Tiled canvas watermark layer over children (or fullscreen); theme-aware color, degrades gracefully without canvas 2d support.',
 
-  // Navigation
   Affix: 'Fixes children to a viewport edge once scrolled past an offset.',
   Anchor:
     'Sticky scroll-spy navigation: items list highlighting the active section (IntersectionObserver, controllable activeId), click scrolls with offsetTop.',
@@ -226,7 +195,6 @@ const COMPONENT_BLURBS = {
     'Button group with toolbar a11y (roving tabindex; ToolbarButton, ToolbarSeparator).',
   Tour: 'Guided walkthrough spotlighting steps behind a mask, controllable current.',
 
-  // Feedback
   Alert: 'Inline status message box.',
   AsyncSection: 'Declarative loading / error / content states for async data.',
   Banner: 'Dismissible top banner with info/success/warning/danger variants.',
@@ -245,7 +213,6 @@ const COMPONENT_BLURBS = {
   Toast:
     'Toast notifications via useToast + ToastContainer (imperative toast() helper included).',
 
-  // AI & Chat
   ApprovalCard:
     'Approval gate with approve / deny actions for agent-initiated operations.',
   ChatContainer:
@@ -291,7 +258,6 @@ const COMPONENT_BLURBS = {
   Trace:
     'Line-by-line reasoning trace for agent steps — per-line status (pending/running/done/error), custom icons, collapsible details and screen-reader status announcements.',
 
-  // Utilities
   Collapsible: 'Unstyled open/close container with controllable open state.',
   Disclosure: 'Summary-header disclosure panel (details/summary semantics).',
   Fullscreen:
@@ -359,8 +325,6 @@ export const en = {
     serverActions: 'React 19 Actions',
     composition: 'Composition & customization',
   },
-  /* One-line summaries shown under the guide links (zh mode only for now;
-   * the strings exist for both locales so any surface can adopt them). */
   guideSummaries: {
     darkMode:
       'The light/dark token classes, the useDarkMode hook and runtime brand themes.',
@@ -384,7 +348,6 @@ export const en = {
     composition:
       'The five escape hatches: Core variants, as polymorphism, the headless entry, classNames slots and design tokens.',
   },
-  /* Blocks page (/blocks): full-page compositions gallery. */
   blocks: {
     title: 'Blocks',
     intro:
@@ -445,7 +408,6 @@ export const en = {
         'An identity header with a large Avatar, status Badges and a controllable follow toggle, over a Descriptions fact sheet, TagGroup skills, an AvatarGroup teammates strip and a Timeline activity feed.',
     },
   },
-  /* Sidebar component-group display names; keys mirror component-groups.ts. */
   componentGroups: {
     General: 'General',
     Layout: 'Layout',
@@ -457,11 +419,6 @@ export const en = {
     'AI & Chat': 'AI & Chat',
     Utilities: 'Utilities',
   },
-  /* One-line component blurbs, keyed by display name. Mirrors the
-   * `COMPONENT_DESCRIPTIONS` table in scripts/component-descriptions.mjs (markdown backticks
-   * stripped). Deliberately an open record: new components keep earning
-   * entries without touching the dictionary type — the parity test pins
-   * coverage against component-groups.ts instead. */
   components: COMPONENT_BLURBS as Record<string, string>,
   home: {
     hero: {
@@ -908,12 +865,6 @@ export const en = {
 
 export type SiteStrings = typeof en;
 
-/**
- * Override shape for locale dictionaries: every level optional, arrays
- * (RichText paragraphs) replaced wholesale, leaves keep their type.
- * A locale dictionary may only use keys that exist in `en` — the parity
- * test in i18n.test.tsx walks the object and rejects unknown keys.
- */
 export type DeepPartial<T> = T extends readonly unknown[]
   ? T
   : T extends object

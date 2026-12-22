@@ -29,20 +29,9 @@ import { listVariants } from './tabs-styles';
 
 type TabListProps = {
   className?: string;
-  /** External handle on the strip's scroll viewport. SortableTabList
-   *  passes its own ref so the drag clamp can measure the exact
-   *  element the wrappers report as offsetParent. */
   listRef?: RefObject<HTMLDivElement | null>;
-  /** Overrides the ⋯ overflow trigger's aria-label (i18n hook). */
   overflowLabel?: string;
   children: ReactNode;
-  /**
-   * Pre-collected tab metadata for the overflow menu — the
-   * SortableTabList passes its own collection because its
-   * `<Tab>` children sit inside sortable wrappers the
-   * internal collector cannot see through. Omit to collect
-   * from `children` (the plain-strip path).
-   */
   tabMetas?: TabMeta[];
 };
 
@@ -50,20 +39,7 @@ const base = css`
   position: relative;
   display: flex;
   overflow-x: auto;
-  /* Line-variant tab boxes measure 1px taller than the border-adjusted
-   * content box (their underline overlaps the strip's border-bottom by
-   * -1px). overflow-y: hidden is a legal pairing with overflow-x: auto
-   * (unlike visible, which computes to auto) and swallows that sliver —
-   * otherwise a phantom vertical scrollbar flickers in next to the
-   * strip. */
   overflow-y: hidden;
-  /* Chrome-style strip: the scrollbar never shows. Compression
-   * (Tab min-widths) is the first resort; this hidden viewport
-   * only carries tabs that compressed past their floor, and
-   * SortableTabList auto-scrolls it while a tab drags near the
-   * ends. position:relative makes the strip the offsetParent
-   * of its sortable wrappers, so the drag clamp can measure
-   * content coordinates via offsetLeft/offsetWidth. */
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -71,8 +47,6 @@ const base = css`
   }
 `;
 
-/* Inside the bar the strip takes every leftover inline slot; the ⋯
- * area shrinks it when it appears, which the ResizeObserver picks up. */
 const grow = css`
   flex: 1 1 auto;
   min-width: 0;
@@ -90,15 +64,10 @@ const overflowArea = css`
   padding-inline: var(--haze-space-1);
 `;
 
-/* Line variant only: continues the strip's rule under the trigger (and
- * the + button) so the bottom border reads as one line. */
 const overflowAreaLine = css`
   border-bottom: 1px solid var(--haze-color-border);
 `;
 
-/** The strip's square ghost buttons — the ⋯ overflow trigger and the +
- * add button share one shape (24px target, focus ring, forced-colors
- * inset outline). */
 const stripButton = css`
   box-sizing: border-box;
   display: inline-flex;
@@ -121,12 +90,7 @@ const stripButton = css`
     background: var(--haze-color-bg-subtle);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed on
-     both strip buttons below. */
 
-  /* Forced-colors deltas over the shared ring: only the inset
-     outline-offset rides here — the Highlight outline itself comes
-     from focusRingVisible. */
   @media (forced-colors: active) {
     &:focus-visible {
       outline-offset: -2px;
@@ -134,36 +98,14 @@ const stripButton = css`
   }
 `;
 
-/* Menu labels that carry a status dot line the two up like the tab. */
 const menuTabLabel = css`
   display: inline-flex;
   align-items: center;
   gap: var(--haze-space-2);
 `;
 
-/** Enabled tabs in DOM order (roving tabindex keeps exactly one stop).
- * The closable div form carries `aria-disabled` instead of the button
- * `disabled` attribute, so both exclusion clauses are needed. */
 const TAB_SELECTOR = '[role="tab"]:not([disabled]):not([aria-disabled="true"])';
 
-/**
- * The tab strip: a roving-tabindex list per the WAI-ARIA tabs pattern —
- * ←/→ move between tabs with wrapping and automatic activation
- * (selection follows focus), Home/End jump to the ends. The keys
- * resolve through utils/axis-traversal (shared with Segmented and the
- * menu keyboard layers). Under `dir="rtl"` the horizontal arrows mirror
- * (← advances), read from the DOM at event time so the keys follow the
- * mirrored strip.
- *
- * Document-tab overflow: the strip itself stays `overflow-x: auto`
- * (scrolling is the baseline, and the only gesture on touch), while a
- * `⋯` menu button appears beside it once the tabs no longer fit. The
- * menu lists every tab — name, icon and status dot — as a radio group
- * bound to the active value, so any tab stays selectable even when
- * scrolled out of view. Overflow is measured from `scrollWidth` vs
- * `clientWidth` through a ResizeObserver (jsdom has neither layout nor
- * the observer; there the strip simply renders menu-less).
- */
 export default function TabList({
   className,
   listRef: listRefProp,
@@ -176,16 +118,9 @@ export default function TabList({
   const internalListRef = useRef<HTMLDivElement>(null);
   const listRef = listRefProp ?? internalListRef;
   const [observeRef, resizeEntry] = useResizeObserver<HTMLDivElement>();
-  // The strip element feeds two handles: the consumer/own ref object
-  // (measure + keyboard read it) and the observer's callback ref.
-  // useMergedRefs keeps the merged identity stable — a fresh callback per
-  // render would null-detach and re-observe every render, and every
-  // observe() fires a fresh entry (the re-render loop the hook's
-  // stable-ref contract guards against).
   const stripRef = useMergedRefs(listRef, observeRef);
   const [overflowing, setOverflowing] = useState(false);
 
-  // Controlled handle on the ⋯ menu so a radio pick can close it.
   const [, setMenuOpen, menuOpenControl] = useControl(undefined, false);
 
   const tabMetasResolved = useMemo(
@@ -198,9 +133,6 @@ export default function TabList({
     return [
       {
         type: 'group',
-        // A plain `value` is an uncontrolled *initial* value — keyed by
-        // the active tab so the group remounts (and re-checks the
-        // right radio) whenever the selection moved outside the menu.
         key: `tab-list-overflow-${value}`,
         value,
         onValueChange: (next: string) => {
@@ -229,18 +161,10 @@ export default function TabList({
   const measure = useCallback(() => {
     const el = listRef.current;
     if (!el) return;
-    // +1 tolerance: sub-pixel remainders in zoomed layouts must not
-    // flip the menu on a fraction of a pixel.
     setOverflowing(el.scrollWidth > el.clientWidth + 1);
   }, []);
 
   useEffect(() => {
-    // jsdom ships no ResizeObserver — the hook's ref degrades to a
-    // no-op there, so this degenerates to the mount + `children` passes
-    // (tests stub the global to simulate resizes). `children` re-runs
-    // the pass so tabs mounting or unmounting re-measures even when the
-    // strip box itself did not move; `resizeEntry` changes identity on
-    // every observer notification, which re-runs the measure.
     measure();
   }, [measure, children, resizeEntry]);
 
@@ -249,13 +173,8 @@ export default function TabList({
       listRef.current?.querySelectorAll<HTMLElement>(TAB_SELECTOR) ?? []
     );
     if (tabs.length === 0) return;
-    // Direction read from the DOM at event time — the layout truth the
-    // arrow keys must follow.
     const move = axisMove(event.key, 'horizontal', getDirection(listRef.current));
     if (!move) return;
-    // `contains` also matches focus landing on a tab's inner content —
-    // otherwise the -1 fallback keeps the legacy wrap-from-the-ends
-    // behavior for focus outside the strip.
     const active = document.activeElement;
     const target = axisMoveTarget(move, {
       current: tabs.findIndex((tab) => tab.contains(active)),
@@ -263,7 +182,6 @@ export default function TabList({
     });
 
     event.preventDefault();
-    // Automatic activation: selection follows focus.
     const tab = tabs[target];
     if (!tab) return;
     tab.focus();
@@ -280,10 +198,6 @@ export default function TabList({
         onKeyDown={handleKeyDown}
         x-class={[
           base,
-          /* The pill capsule shrink-wraps like Segmented (flex 0 1 auto,
-           * no grow) — line/card keep the full-width strip so the
-           * separator spans and the overflow measurement stays
-           * meaningful. */
           variant !== 'pill' && grow,
           listVariants[variant],
           className,
@@ -317,16 +231,6 @@ export default function TabList({
           data-slot='tab-add'
           x-class={[overflowArea, variant === 'line' && overflowAreaLine]}
         >
-          {/* Outside the tablist on purpose: the strip's owned children
-           * must be nothing but tabs (axe aria-required-children), and
-           * the + is not a tab — it is a plain button with its own tab
-           * stop (Enter/Space activate natively).
-           *
-           * The default name comes from the `tabs` locale pack;
-           * `addable.addLabel` overrides it. The library ships no icon
-           * set of its own (Icon wraps consumer glyphs), so the + is a
-           * styled text glyph — same idiom as the strip's ⋯ and the
-           * tab's ×. */}
           <button
             type='button'
             aria-label={addable.addLabel ?? strings.addTab}

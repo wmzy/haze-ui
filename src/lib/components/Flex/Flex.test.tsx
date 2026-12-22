@@ -35,8 +35,6 @@ describe('Flex', () => {
 
   it('maps numeric gap onto the space-token ladder', () => {
     const { container } = render(<Flex gap={4}>Content</Flex>);
-    // jsdom leaves var() unevaluated in the inline style — assert the
-    // raw declaration (Grid/Masonry step convention, not px).
     expect((container.firstChild as HTMLElement).style.gap).toBe(
       'var(--haze-space-4)'
     );
@@ -44,9 +42,6 @@ describe('Flex', () => {
 
   it('applies string gap as-is', () => {
     const { container } = render(<Flex gap="1rem">Content</Flex>);
-    // jsdom 31 resolves rem in getComputedStyle (as browsers do), so
-    // toHaveStyle would compare 16px against 1rem; the contract here is
-    // the declaration passthrough, not the resolved pixel value.
     expect((container.firstChild as HTMLElement).style.gap).toBe('1rem');
   });
 

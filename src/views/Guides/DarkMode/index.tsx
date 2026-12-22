@@ -13,14 +13,6 @@ import { useDarkMode } from '@/lib/hooks';
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Dark mode guide. Prose, code samples and the persistence table live in
- * ./guide-content (en source + zh translation); the three live demos stay
- * here and are injected via slots, receiving their island copy and hint
- * strings from doc.ui. Demo chrome (mode buttons, mono status readouts,
- * component fixtures) stays English on purpose — it mirrors literal API
- * values ('light' | 'dark' | 'system') like every other demo on the site.
- */
 
 const islandRow = css`
   display: flex;
@@ -63,7 +55,6 @@ const demoStatus = css`
   font-family: var(--haze-font-mono);
 `;
 
-/** Two static theme islands — the page stays light, one subtree flips. */
 function ThemeIslandsDemo({
   lightTitle,
   lightText,
@@ -93,12 +84,6 @@ function ThemeIslandsDemo({
   );
 }
 
-/**
- * Zero-JS autoTheme island: the container carries autoTheme alone — the
- * complete light set plus the dark set re-declared inside a
- * prefers-color-scheme media block. No hook, no state: whatever the OS
- * appearance is right now, that is what resolves.
- */
 function AutoThemeDemo({title, text}: {title: string; text: string}) {
   return (
     <div className={islandRow}>
@@ -112,11 +97,6 @@ function AutoThemeDemo({title, text}: {title: string; text: string}) {
   );
 }
 
-/**
- * Scoped useDarkMode: the hook owns a container instead of the document,
- * persists under its own key (so the demo never fights this site's own
- * theme header), and starts in 'system' mode.
- */
 function ScopedDarkModeDemo() {
   const ref = useRef<HTMLDivElement | null>(null);
   const [isDark, setIsDark, mode, setMode] = useDarkMode({
@@ -150,8 +130,6 @@ function ScopedDarkModeDemo() {
           System
         </Button>
       </Flex>
-      {/* Functional update: flips the current resolution and always
-          leaves 'system' — same as setMode(isDark ? 'light' : 'dark'). */}
       <Button size='sm' variant='outline' onClick={() => setIsDark((prev) => !prev)}>
         Toggle (functional update)
       </Button>
@@ -162,12 +140,6 @@ function ScopedDarkModeDemo() {
   );
 }
 
-/**
- * Runtime brand theme: createBrandTheme builds the full token set from a
- * seed hex at runtime; the demo injects the blocks as plain CSS classes and
- * renders the same island pair under them. Primary/info/focus-ring follow
- * the seed; neutrals and success/warning/danger stay on the default scales.
- */
 function RuntimeBrandDemo({
   validHint,
   invalidHint,

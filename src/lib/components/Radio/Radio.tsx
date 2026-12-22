@@ -8,17 +8,12 @@ import { useRadioContext } from './RadioContext';
 
 type RadioProps = {
   value: string;
-  /** Forwarded to the radio `<input>` (not the label wrapper) — form
-   * bridges and `ref.current.focus()` reach. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
   'type' | 'value' | 'name' | 'checked' | 'onChange'
 >;
 
-/* Radio-specific skin on top of the shared choice base
- * (utils/choice-skin.ts): the round radius and every :checked
- * decoration — the primary ring + dot and their forced-colors arms. */
 const radioSkin = css`
   border-radius: var(--haze-radius-full);
 
@@ -37,9 +32,6 @@ const radioSkin = css`
     background: var(--haze-color-primary);
   }
 
-  /* Forced-colors: the UA flattens the checked dot onto Canvas — the
-     selection would vanish. The checked dot renders CanvasText and the
-     disabled dot GrayText (Windows-native radio rendering). */
   @media (forced-colors: active) {
     &:checked::after {
       background: CanvasText;
@@ -51,8 +43,6 @@ const radioSkin = css`
   }
 `;
 
-/* Radio label extra on top of the shared choice label base: the sm
- * text chrome. */
 const radioLabel = css`
   font-family: var(--haze-font-sans);
   font-size: var(--haze-text-sm);

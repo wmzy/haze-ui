@@ -14,12 +14,10 @@ import {
   PropsSection,
 } from './shared';
 
-// Composition demo: wear the exported skin pieces on a custom element.
 const brandedCompose = css`
   border: 1px solid var(--haze-color-primary);
 `;
 
-// ─── Badge ─────────────────────────────────────────────────────
 export default function BadgeDemo() {
   return (
     <DemoPage

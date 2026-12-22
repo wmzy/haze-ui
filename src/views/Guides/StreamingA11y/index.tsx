@@ -10,12 +10,6 @@ import {
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Screen-reader support for streaming AI output. Prose, code samples
- * and the strategy table live in guide-content.tsx; this shell owns the
- * two live demos (StreamingText replay and markdown ChatMessage) and
- * injects them as slots. Demo copy arrives via doc.ui.
- */
 
 const demoFrame = css`
   border: 1px solid var(--haze-color-border);
@@ -43,11 +37,6 @@ type DemoUi = {
   markdownSource: string;
 };
 
-/**
- * StreamingText demo: a replay button restarts the stream (a key bump
- * remounts the component, which resets both the visible text and the
- * announcement lifecycle).
- */
 function StreamingDemo({ replayLabel, streamText }: { replayLabel: string; streamText: string }) {
   const [runId, setRunId] = useState(0);
   return (
@@ -62,11 +51,6 @@ function StreamingDemo({ replayLabel, streamText }: { replayLabel: string; strea
   );
 }
 
-/**
- * ChatMessage streaming demo with markdown inside: the parent owns the
- * generation state, flips `streaming`, and lets ChatMessage handle
- * aria-busy plus the announcement lifecycle over whatever is rendered.
- */
 function ChatStreamingDemo({
   generateLabel,
   waitingHint,

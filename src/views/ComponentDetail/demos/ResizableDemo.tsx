@@ -25,10 +25,7 @@ const frame = {
   borderRadius: 'var(--haze-radius-md)',
 } as const;
 
-// ─── Resizable ─────────────────────────────────────────────────
 export default function ResizableDemo() {
-  // Uncontrolled with an external read-back — the group reports the last
-  // committed px sizes, the shape a persistence layer would store.
   const [sizes, setSizes] = useControl<Record<string, number>>(undefined, {
     sidebar: 240,
   });

@@ -42,8 +42,6 @@ describe('ModelPicker', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<ModelPicker options={options} />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

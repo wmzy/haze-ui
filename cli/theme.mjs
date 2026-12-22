@@ -1,26 +1,5 @@
 #!/usr/bin/env node
-/**
- * haze-ui-theme — generate a complete haze-ui brand theme CSS file from one
- * or two seed hexes, no Node dependencies.
- *
- *   node cli/theme.mjs --primary '#0066ff' [--dark '#0a3d99'] [--name brand] [--out brand.css]
- *   npx haze-ui-theme --primary '#7c3aed' --name acme
- *
- * The emitted classes (.haze-{name}-light / .haze-{name}-dark) are theme
- * REPLACEMENTS for lightTheme/darkTheme — apply one per subtree, never stack
- * on top of the default theme classes.
- *
- * The color math below is a dependency-free port of src/lib/tokens/oklch.ts
- * + the scale/semantic pipeline of src/lib/tokens/palette.ts (the library
- * source cannot be imported here: this file must also run from an
- * as-yet-unbuilt checkout, and dist/ is not guaranteed to exist). Drift is
- * pinned by src/lib/tokens/brand-theme.test.ts, which asserts this module's
- * output is byte-identical to createBrandTheme() for every preset seed set.
- */
 
-// ---------------------------------------------------------------------------
-// OKLCH math — ported from src/lib/tokens/oklch.ts
-// ---------------------------------------------------------------------------
 
 const SRGB_LINEAR_CUTOFF = 0.04045;
 const LINEAR_SRGB_CUTOFF = 0.0031308;
@@ -72,7 +51,6 @@ const inGamut = (rgb) =>
   rgb.g >= -GAMUT_EPSILON && rgb.g <= 1 + GAMUT_EPSILON &&
   rgb.b >= -GAMUT_EPSILON && rgb.b <= 1 + GAMUT_EPSILON;
 
-/** Reduce chroma until the color fits the sRGB gamut, preserving lightness and hue exactly. */
 function clampChroma(color) {
   const l = Math.min(1, Math.max(0, color.l));
   const hue = (color.h * Math.PI) / 180;
@@ -89,7 +67,6 @@ function clampChroma(color) {
   return color.alpha === undefined ? {l, c: low, h: color.h} : {l, c: low, h: color.h, alpha: color.alpha};
 }
 
-/** Parse `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` into OKLCH. */
 function parseHex(hex) {
   const match = /^#([0-9a-f]{3,8})$/i.exec(hex.trim());
   const digits = match?.[1];
@@ -109,22 +86,16 @@ function parseHex(hex) {
   return alpha === undefined ? lch : {...lch, alpha};
 }
 
-/** Format as a CSS `oklch()` string: l/c to 3 decimals, h to 1 decimal. */
 const formatOklch = (color) =>
   `oklch(${color.l.toFixed(3)} ${color.c.toFixed(3)} ${color.h.toFixed(1)})`;
 
-// ---------------------------------------------------------------------------
-// Palette pipeline — ported from src/lib/tokens/palette.ts
-// ---------------------------------------------------------------------------
 
 const MODES = ['light', 'dark'];
 
-/** Gray seeds and the text-muted nudge — mirror of SEEDS.gray / TEXT_MUTED_ADJUST. */
 const GRAY_SEEDS = {
   light: {1: '#ffffff', 2: '#f7f8fa', 3: '#eef0f4', 4: '#e0e0e0', 9: '#8a8a8a', 11: '#4a4a4a', 12: '#1a1a1a'},
   dark: {1: '#121212', 2: '#1e1e1e', 3: '#2a2a2a', 4: '#333333', 9: '#707070', 11: '#b0b0b0', 12: '#e8e8e8'},
 };
-/** Success/warning/danger seeds — mirror of SEEDS.green/amber/red (fixed in every theme). */
 const STATUS_SEEDS = {
   green: {light: {9: '#15803d'}, dark: {8: '#22c55e'}},
   amber: {light: {9: '#f59e0b'}, dark: {8: '#fbbf24'}},
@@ -137,7 +108,6 @@ const CHROMATIC_ENDPOINTS = {
   dark: {l1: 0.155, l12: 0.982, c1: 0.03, c12: 0.012},
 };
 
-/** Piecewise-linear interpolation over sorted points (clamped at both ends). */
 function interpolateAt(points, x) {
   const first = points[0];
   if (x <= first.x) return first.y;
@@ -170,7 +140,6 @@ function grayAnchors(seed, mode) {
     .sort((a, b) => a.step - b.step);
 }
 
-/** The fixed neutral scales — identical to the default themes' gray family. */
 const GRAY_SCALE = Object.fromEntries(
   MODES.map((mode) => [
     mode,
@@ -178,7 +147,6 @@ const GRAY_SCALE = Object.fromEntries(
   ]),
 );
 
-/** The fixed success/warning/danger scales — identical to the default themes'. */
 const STATUS_SCALE = Object.fromEntries(
   ['green', 'amber', 'red'].map((family) => [
     family,
@@ -206,7 +174,6 @@ function chromaticScaleFromAnchors(anchors, mode) {
   return formatSteps(luminancePoints, (step) => interpolateAt(chromaPoints, step), (step) => interpolateAt(huePoints, step));
 }
 
-// Semantic rerouting — mirror of DEFAULT_STATUS_FAMILY / STATUS_STEP / NEUTRAL_STEP.
 const DEFAULT_STATUS_FAMILY = {primary: 'blue', success: 'green', warning: 'amber', danger: 'red', info: 'blue'};
 const STATUS_STEP = {
   light: {primary: 9, success: 9, warning: 9, danger: 9, info: 10},
@@ -222,7 +189,6 @@ const NEUTRAL_STEP = {
   border: 4,
 };
 
-// Interaction-state parameters — mirror of DERIVED_PARAMS / FOCUS_RING_ALPHA.
 const DERIVED_PARAMS = {
   light: {hover: -0.045, active: -0.09, borderHover: -0.09, subtleL: 0.945, subtleC: 0.2},
   dark: {hover: 0.05, active: 0.09, borderHover: 0.08, subtleL: 0.26, subtleC: 0.35},
@@ -248,11 +214,6 @@ function derivedCss(mode, baseVar, kind) {
   }
 }
 
-/**
- * The full declaration block one mode of a brand theme carries: primitive
- * scales first (gray/{name}/green/amber/red), then the semantic aliases
- * with primary/info/focus-ring rerouted to the brand family.
- */
 function themeDeclarations(mode, name, brandScale) {
   const primitives = [
     ['gray', GRAY_SCALE[mode]],
@@ -290,15 +251,11 @@ function themeDeclarations(mode, name, brandScale) {
   statusGroup('danger');
   statusGroup('info');
   lines.push(`--haze-color-focus-ring: ${derivedCss(mode, 'var(--haze-color-primary)', 'focus-ring')};`);
-  // Scrims are family-independent fixed overlays — mirror of scrimToken in palette.ts.
   lines.push('--haze-color-scrim: oklch(0 0 0 / 0.4);');
   lines.push('--haze-color-scrim-strong: oklch(0 0 0 / 0.72);');
   return `${primitives}\n\n${lines.join('\n')}`;
 }
 
-// ---------------------------------------------------------------------------
-// createBrandTheme mirror — identical options/semantics to palette.ts
-// ---------------------------------------------------------------------------
 
 const NEUTRAL_FAMILIES = new Set(['gray', 'green', 'amber', 'red']);
 const FAMILY_NAME_RE = /^[a-z][a-z0-9-]*$/;
@@ -319,9 +276,6 @@ function mergeAnchors(base, seed) {
 }
 
 /**
- * Build a complete brand theme at runtime — mirror of palette.ts's
- * createBrandTheme (byte-identical output; enforced by brand-theme.test.ts).
- *
  * @param {{name?: string, light: string, dark?: string, overrides?: {light?: Record<number, string>, dark?: Record<number, string>}}} options
  * @returns {{name: string, light: string, dark: string}} bare declaration blocks per mode
  */
@@ -357,7 +311,6 @@ export function createBrandThemeCss({name = 'brand', light, dark, overrides} = {
   };
 }
 
-/** Wrap the two declaration blocks into a standalone stylesheet. */
 export function renderStylesheet(theme, {lightSeed, darkSeed}) {
   const header = [
     `/* haze-ui brand theme "${theme.name}" — generated by haze-ui-theme.`,
@@ -368,9 +321,6 @@ export function renderStylesheet(theme, {lightSeed, darkSeed}) {
   return `${header}\n\n${block('light')}\n\n${block('dark')}\n`;
 }
 
-// ---------------------------------------------------------------------------
-// CLI entry
-// ---------------------------------------------------------------------------
 
 import {writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -443,7 +393,6 @@ function main(argv) {
   return 0;
 }
 
-// Run as a script; importable as a module when executed by the parity test.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exit(main(process.argv.slice(2)));
 }

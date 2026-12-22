@@ -9,16 +9,7 @@ import {ThemeProvider, useTheme} from '@/contexts/theme';
 
 import Tokens from './index';
 
-/*
- * /tokens 总览页契约：
- * - TOKEN_REGISTRY 全量渲染（数据行数对账，抽样 light/dark 解析值）；
- * - COMPONENT_TOKENS 区全量渲染（每组件一行）；
- * - 客户端过滤（token 名/分类/值 + 组件名/其令牌）；
- * - live swatch 引用 var(--haze-*)，当前模式列随站级主题切换。
- */
 
-// jsdom 30 没有 matchMedia——ThemeProvider 经 useMediaQuery 读 prefers-color-scheme
-// 并订阅它。默认不匹配（system → light）；本页只关心这一条查询，其它查询进来即抛错。
 function installPrefersScheme() {
   const query = '(prefers-color-scheme: dark)';
   window.matchMedia = ((q: string): MediaQueryList => {
@@ -53,7 +44,6 @@ function categoryCount(): number {
   return new Set(TOKEN_REGISTRY.map((t) => t.category)).size;
 }
 
-/** 数据行 + 每个非空分类一个表头行。 */
 function expectedRowCount(): number {
   return TOKEN_REGISTRY.length + categoryCount();
 }
@@ -87,10 +77,8 @@ describe('Tokens overview page', () => {
     const rows = container.querySelectorAll('[data-component]');
     expect(rows).toHaveLength(Object.keys(COMPONENT_TOKENS).length);
 
-    // registry 键是无分隔小写；展示名换算自 COMPONENT_GROUPS。
     expect(screen.getByText('Button')).toBeInTheDocument();
     expect(screen.getByText('ConfirmDialog')).toBeInTheDocument();
-    // button 的令牌 chip 里包含其尺寸令牌。
     expect(screen.getAllByText('--haze-button-height-md').length).toBeGreaterThan(0);
   });
 
@@ -111,17 +99,13 @@ describe('Tokens overview page', () => {
     const input = screen.getByRole('textbox', {name: 'Filter tokens'});
     await user.type(input, 'radius-full');
 
-    // 只剩 radius 分类里的 --haze-radius-full 一行（1 表头 + 1 数据）。
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(
       screen.getAllByText('--haze-radius-full').length
     ).toBeGreaterThan(0);
-    // 消费该令牌的组件仍在组件令牌区。
     expect(screen.getByText('Badge')).toBeInTheDocument();
-    // 未使用它的组件被过滤掉。
     expect(screen.queryByText('List')).not.toBeInTheDocument();
 
-    // 清空回到全量。
     await user.clear(input);
     expect(screen.getAllByRole('row')).toHaveLength(expectedRowCount());
   });
@@ -160,7 +144,6 @@ describe('Tokens overview page', () => {
       </ThemeProvider>
     );
 
-    // 默认 light：每个分类表一个 current 标记，全部落在 Light 列。
     const lightTags = screen.getAllByText('current');
     expect(lightTags).toHaveLength(categoryCount());
     for (const tag of lightTags) {

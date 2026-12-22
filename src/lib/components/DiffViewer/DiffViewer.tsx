@@ -17,10 +17,6 @@ type DiffViewerProps = {
   className?: string;
 };
 
-// Outer chrome and header band shared with LogViewer
-// (utils/mono-panel-skin); the classes below are family deltas. The
-// header keeps only its muted text color — text-xs inherits from the
-// monoPanelBase wrapper.
 const headerMeta = css`
   color: var(--haze-color-text-muted);
 `;
@@ -66,14 +62,8 @@ const removedPrefix = css`
   color: var(--haze-color-danger);
 `;
 
-/* Look-ahead distance (lines) used to re-sync the two walks once they
- * diverge: a common line within this window marks the end of a pure
- * insertion/deletion run, so a single mid-document edit no longer
- * cascades into paired removed/added rows all the way down. */
 const SYNC_WINDOW = 5;
 
-/** Index of the next occurrence of `target` within the sync window
- * after `start`, or -1 when the line does not reappear nearby. */
 function findAnchor(lines: string[], start: number, target: string): number {
   const end = Math.min(start + SYNC_WINDOW, lines.length - 1);
   for (let i = start + 1; i <= end; i++) {
@@ -90,7 +80,6 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
   let oldIdx = 0;
   let newIdx = 0;
 
-  // Line-by-line diff with windowed re-synchronization
   while (oldIdx < oldLines.length || newIdx < newLines.length) {
     const oldLine = oldLines[oldIdx]!;
     const newLine = newLines[newIdx]!;
@@ -106,12 +95,6 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
       oldIdx++;
       newIdx++;
     } else {
-      // Before pairing the diverging lines as a modification, look for
-      // a re-sync anchor: the old line reappearing ahead in the new
-      // text marks a pure insertion, the new line reappearing ahead in
-      // the old text a pure deletion (the nearer anchor wins). Only
-      // when neither side re-syncs within the window do the lines pair
-      // up as a single modification.
       const insertAt = findAnchor(newLines, newIdx, oldLine);
       const deleteAt = findAnchor(oldLines, oldIdx, newLine);
       if (

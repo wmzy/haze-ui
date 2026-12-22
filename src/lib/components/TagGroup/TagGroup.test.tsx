@@ -81,7 +81,6 @@ describe('TagGroup', () => {
     );
     const item = screen.getByText('Tag');
     expect(item).toHaveClass('g-item');
-    // item's own className lands last in the class list
     expect(item.className.endsWith('i-own')).toBe(true);
   });
 

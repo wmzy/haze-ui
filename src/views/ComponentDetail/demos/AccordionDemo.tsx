@@ -9,7 +9,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── Accordion ─────────────────────────────────────────────────
 export default function AccordionDemo() {
   return (
     <DemoPage

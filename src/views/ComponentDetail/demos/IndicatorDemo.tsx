@@ -4,7 +4,6 @@ import { row } from '../styles';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── Indicator ────────────────────────────────────────────────
 export default function IndicatorDemo() {
   return (
     <DemoPage

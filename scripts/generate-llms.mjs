@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generate the repo-root llms.txt — the curated index for LLM coding agents.
- *
- * The file is split in three parts:
- *   1. a hand-written preamble (the template function below — install, CSS
- *      loading modes, architecture notes) with the component count
- *      interpolated;
- *   2. a generated "## Components" section — group headers and entries
- *      read straight from src/views/Layout/component-groups.ts (the demo
- *      sidebar contract, through scripts/component-groups.mjs), one bullet
- *      per entry using the blurb table in
- *      scripts/component-descriptions.mjs (shared with the registry);
- *   3. hand-written closing sections (design tokens, floating tiers,
- *      headless, forms, agent protocol, links).
- *
- * Every sidebar entry needs a blurb and every blurb a sidebar entry —
- * either mismatch fails the run, so adding a component without its
- * sentence cannot pass silently.
- *
- * The output is deterministic (no timestamps) so consecutive runs are
- * byte-identical.
- *
- * CLI:  node scripts/generate-llms.mjs
- * API:  import { writeLlms } from './scripts/generate-llms.mjs'
- *       (package.json build:demo regenerates it before vite build)
- */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -33,23 +7,12 @@ import { readComponentGroups } from './component-groups.mjs';
 import { LLMS_BLURBS } from './component-descriptions.mjs';
 import { RSC_SAFE_MODULES } from './rsc-safe.mjs';
 
-/**
- * Display names for bullets that present a family, not a single component
- * (the sidebar key stays the canonical lookup). Unlisted entries render
- * their sidebar name.
- */
 const DISPLAY_NAMES = {
   Radio: 'Radio / RadioGroup',
   Form: 'Form (FormItem)',
   FloatButton: 'FloatButton / FloatButtonGroup',
 };
 
-/**
- * Parse the `haze-ui/headless` barrel. Every export clause carries a JSDoc
- * one-liner (the module's own curation contract) and sits under a
- * `// --- Title ---` divider — both are read straight from source so the
- * llms.txt section can never drift from the barrel.
- */
 function parseHeadless(rootDir) {
   const file = path.join(rootDir, 'src/lib/headless/index.ts');
   const source = readFileSync(file, 'utf8');
@@ -73,8 +36,6 @@ function parseHeadless(rootDir) {
     if (i > 0) sections[i - 1].end = section.start;
   }
 
-  // The JSDoc body may not cross its own `*/` (negative lookahead), so a
-  // match can never swallow an import statement between two blocks.
   const clause =
     /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export\s+(?:(type)\s+)?(?:\{([^}]+)\}|([A-Za-z_$][\w$]*)\s*=)/g;
   for (const match of source.matchAll(clause)) {
@@ -120,10 +81,6 @@ function parseHeadless(rootDir) {
   return { sections, exportCount };
 }
 
-/**
- * Parse the `haze-ui/hooks` barrel: value-export names (each clause may list
- * several) plus a count of the `export type { … }` clauses that follow them.
- */
 function parseHooks(rootDir) {
   const file = path.join(rootDir, 'src/lib/hooks/index.ts');
   const source = readFileSync(file, 'utf8');
@@ -143,10 +100,6 @@ function parseHooks(rootDir) {
   return { names, typeCount };
 }
 
-/**
- * Parse the `haze-ui/icons` barrel: the count of lucide-react re-exports and
- * the presence of the `hazeIconSize` scale export.
- */
 function parseIcons(rootDir) {
   const file = path.join(rootDir, 'src/lib/icons/index.ts');
   const source = readFileSync(file, 'utf8');
@@ -188,11 +141,6 @@ function renderComponents(groups) {
   return lines.join('\n');
 }
 
-/**
- * Render the generated Headless / Hooks / Icons sections. All three read the
- * subpath barrels via the parsers above — llms.txt stays current whenever a
- * primitive, hook or glyph is added, with no second table to maintain.
- */
 function renderHeadless({ sections, exportCount }) {
   const lines = [
     '## Headless primitives',
@@ -442,12 +390,9 @@ when any of those change. The preamble and the remaining closing sections are
 maintained by hand.
 `;
 
-/** Build the full document. */
 export function generateLlms(rootDir = defaultRoot()) {
   const groups = readComponentGroups(rootDir).groups;
   const componentCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  // The RSC-safe count comes from the manifest the build itself uses
-  // (scripts/rsc-safe.mjs) — never a hand-updated number.
   return `${preamble(componentCount, RSC_SAFE_MODULES.size)}\n${renderComponents(groups)}\n${closing({
     headless: renderHeadless(parseHeadless(rootDir)),
     hooks: renderHooks(parseHooks(rootDir)),
@@ -455,11 +400,6 @@ export function generateLlms(rootDir = defaultRoot()) {
   })}`;
 }
 
-/**
- * Write llms.txt at the repo root. Idempotent: when the generated content
- * is unchanged the file is not touched (keeps watcher/build timestamps
- * stable).
- */
 export function writeLlms(rootDir = defaultRoot()) {
   const content = generateLlms(rootDir);
   const outFile = path.join(rootDir, 'llms.txt');

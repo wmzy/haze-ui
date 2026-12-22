@@ -22,9 +22,6 @@ describe('Banner', () => {
   });
 
   it('maps every severity to its live-region role', () => {
-    // Only danger interrupts (role="alert", implicitly assertive);
-    // every other severity announces politely via role="status" —
-    // Toast's documented convention.
     const { rerender } = render(<Banner color="info">Info</Banner>);
     expect(screen.getByRole('status')).toBeInTheDocument();
     for (const color of ['default', 'primary', 'success', 'warning'] as const) {

@@ -7,7 +7,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Container ──────────────────────────────────────────────────
 export default function ContainerDemo() {
   return (
     <DemoPage

@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ConfirmDialog ──────────────────────────────────────────────
 export default function ConfirmDialogDemo() {
   const [, , openCtrl] = useControl(undefined, false);
   const [, setOpen] = useControl(openCtrl);

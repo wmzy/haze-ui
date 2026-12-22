@@ -152,9 +152,6 @@ describe('StepTimeline', () => {
     await user.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Payload')).toBeVisible();
-    // user-event does not perform the native space→click step for
-    // buttons (DropdownMenu.test precedent): dispatch the UA click by
-    // hand after the keydown — the native button needs no key handlers.
     toggle.dispatchEvent(
       new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
     );
@@ -219,7 +216,6 @@ describe('StepTimeline', () => {
       .closest('[data-slot="sub-steps"]');
     expect(subSteps).toBeTruthy();
     expect(subSteps?.querySelector('[data-slot="step-timeline"]')).toBeTruthy();
-    // the sub-timeline lives inside the parent item's panel
     const parentItem = subSteps?.closest('[data-slot="item"]');
     expect(parentItem).toHaveAttribute('data-status', 'done');
   });
@@ -234,8 +230,6 @@ describe('StepTimeline', () => {
       </StepTimeline>,
     );
     expect(screen.getByText('Child A')).not.toBeVisible();
-    // name regex: the done marker's ✓ glyph sits inside the button, so
-    // the full accessible name is "✓ Parent".
     await user.click(screen.getByRole('button', { name: /Parent/ }));
     expect(screen.getByText('Child A')).toBeVisible();
   });

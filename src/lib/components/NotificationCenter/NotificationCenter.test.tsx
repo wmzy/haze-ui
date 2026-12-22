@@ -36,11 +36,8 @@ const feed: NotificationCenterItem[] = [
   },
 ];
 
-/** The open panel element (role=dialog), reachable whether toggled or
- *  rendered open from the start. */
 const panel = () => screen.getByRole('dialog', { name: 'Notifications' });
 
-/** A notification row (the focusable `li`) by its title text. */
 const row = (title: string) =>
   screen.getByText(title).closest('li')!;
 
@@ -109,11 +106,9 @@ describe('NotificationCenter', () => {
     const trigger = screen.getByRole('button', {
       name: 'Notifications (2 unread)',
     });
-    // trigger writes flow through the control
     fireEvent.click(trigger);
     expect(screen.getByTestId('open')).toHaveTextContent('true');
-    // external control writes drive the panel
-    fireEvent.click(trigger); // close again via control
+    fireEvent.click(trigger);
     expect(screen.getByTestId('open')).toHaveTextContent('false');
   });
 
@@ -188,7 +183,6 @@ describe('NotificationCenter', () => {
 
   it('moves focus with arrows through rows and footer actions, wrapping', () => {
     render(<NotificationCenter items={feed} open />);
-    // the open panel auto-focuses its first row (focus scope)
     expect(row('Deploy finished')).toHaveFocus();
     fireEvent.keyDown(row('Deploy finished'), { key: 'ArrowDown' });
     expect(row('Agent needs approval')).toHaveFocus();
@@ -196,10 +190,8 @@ describe('NotificationCenter', () => {
       key: 'ArrowDown',
     });
     expect(row('Maintenance window')).toHaveFocus();
-    // rows first, then the footer actions — End jumps to the last one
     fireEvent.keyDown(row('Maintenance window'), { key: 'End' });
     expect(screen.getByRole('button', { name: 'Clear all' })).toHaveFocus();
-    // wrapping returns to the first row
     fireEvent.keyDown(screen.getByRole('button', { name: 'Clear all' }), {
       key: 'ArrowDown',
     });

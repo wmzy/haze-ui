@@ -52,7 +52,6 @@ function ReasoningExample() {
   );
 }
 
-// ─── Trace ─────────────────────────────────────────────────────
 export default function TraceDemo() {
   return (
     <DemoPage

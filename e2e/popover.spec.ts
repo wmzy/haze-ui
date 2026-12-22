@@ -2,11 +2,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForOpenAnimationToSettle } from './animation';
 
-/**
- * Popover smoke in a real browser: the panel must run the native popover
- * path (top-layer `popover=auto`) with CSS anchor positioning under the
- * trigger, and honor light dismiss + Escape.
- */
 
 async function openPopover(page: Page): Promise<{ trigger: Locator; panel: Locator }> {
   const trigger = page.getByText('Open popover');
@@ -14,8 +9,6 @@ async function openPopover(page: Page): Promise<{ trigger: Locator; panel: Locat
   const panelId = await trigger.getAttribute('aria-controls');
   const panel = page.locator(`[id="${panelId}"]`);
   await expect(panel).toBeVisible();
-  // Panels fade in via data-state over the motion tokens — pixel reads
-  // must observe the settled state.
   await waitForOpenAnimationToSettle(panel);
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   return { trigger, panel };
@@ -31,23 +24,17 @@ test.describe('Popover', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     const { trigger: t, panel } = await openPopover(page);
 
-    // Native path: the panel is a real popover, shown in the top layer.
     await expect
       .poll(() => panel.evaluate((el) => el.matches(':popover-open')))
       .toBe(true);
 
     await t.click();
     await expect(t).toHaveAttribute('aria-expanded', 'false');
-    // The panel stays visible through its ~120ms fade-out (data-state
-    // closed) and only then hides — the auto-waiting matcher absorbs
-    // that exit window.
     await expect(panel).toBeHidden();
   });
 
   test('renders above any z-index (top layer)', async ({ page }) => {
     const { panel } = await openPopover(page);
-    // Cover the viewport with a max-z-index overlay: only top-layer
-    // rendering can paint above it.
     const paintsAboveCover = await panel.evaluate((el) => {
       const cover = document.createElement('div');
       cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647';
@@ -70,8 +57,6 @@ test.describe('Popover', () => {
     const panelBox = await panel.boundingBox();
     expect(triggerBox).not.toBeNull();
     expect(panelBox).not.toBeNull();
-    // bottom-span placement: the panel starts at/below the trigger's
-    // bottom edge and horizontally spans it.
     expect(panelBox!.y).toBeGreaterThanOrEqual(
       triggerBox!.y + triggerBox!.height
     );
@@ -81,7 +66,6 @@ test.describe('Popover', () => {
 
   test('light-dismisses on outside pointerdown', async ({ page }) => {
     const { trigger, panel } = await openPopover(page);
-    // Empty page area far from the trigger/panel pair.
     await page.mouse.click(8, 700);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect(panel).toBeHidden();
@@ -102,7 +86,6 @@ test.describe('Popover', () => {
     await page.keyboard.press('Enter');
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // Space must toggle, not scroll the page
     await page.keyboard.press('Space');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });

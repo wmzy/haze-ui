@@ -2,7 +2,6 @@ import { NumberFormatter } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── NumberFormatter ──────────────────────────────────────────
 export default function NumberFormatterDemo() {
   return (
     <DemoPage

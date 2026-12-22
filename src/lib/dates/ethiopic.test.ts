@@ -1,14 +1,5 @@
 import { ethiopicAdapter } from './ethiopic';
 
-/**
- * Authoritative Gregorian ↔ Ethiopic pairs — verified against Node
- * full-ICU `Intl.DateTimeFormat('en-u-ca-ethiopic').formatToParts` (UTC
- * civil timeline). The New Year anchors pin the September 11 rule and
- * its post-leap drift (2015 being a leap year with Pagume 6 puts
- * 1 Maskaram 2016 on 2023-09-12); 2023-09-11 is Pagume 6 of 2015.
- * Development sweep: the arithmetic matched ICU on every day of
- * 1900–2100.
- */
 const FIXED_PAIRS: readonly {
   gregorian: { year: number; month: number; day: number };
   ethiopic: { year: number; month: number; day: number };
@@ -43,9 +34,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('agrees with Intl on a 47-day grid across 2020–2024 (oracle)', () => {
-    // Every 47th day from 2020-01-01 for five years — 39 samples
-    // stepping over New Year drifts, Pagume tails and both year
-    // lengths; any divergence from ICU is a bug in the epoch math.
     const fmt = new Intl.DateTimeFormat('en-u-ca-ethiopic', {
       timeZone: 'UTC',
       year: 'numeric',
@@ -73,8 +61,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('round-trips every day of 2020–2030', () => {
-    // Dense sweep across New Year boundaries and Pagume tails of both
-    // lengths.
     for (let t = Date.UTC(2020, 0, 1); t <= Date.UTC(2030, 11, 31); t += DAY_MS) {
       const utc = new Date(t);
       const local = new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
@@ -94,9 +80,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('reads the local civil date, not the UTC instant', () => {
-    // 2026-01-01 local is 2018-04-23 (Tahsas) in every zone: parts
-    // follow the wall clock because the conversion reads local fields
-    // first.
     expect(ethiopicAdapter.fromGregorian(new Date(2026, 0, 1, 23, 59))).toEqual({
       year: 2018,
       month: 3,
@@ -105,8 +88,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('reports twelve 30-day months plus Pagume 5/6', () => {
-    // Leap years (Pagume 6, year ≡ 3 mod 4) in this window:
-    // 2011, 2015, 2019, 2023, 2027.
     const leaps: number[] = [];
     for (let year = 2010; year <= 2030; year += 1) {
       for (let month = 0; month < 12; month += 1) {
@@ -122,8 +103,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('keeps month starts contiguous', () => {
-    // Day 1 of month m+1 must be exactly `daysInMonth(m)` days after
-    // day 1 of month m — including the short Pagume → Maskaram wrap.
     for (const year of [2014, 2015, 2016, 2017]) {
       for (let month = 0; month < 13; month += 1) {
         const next = ethiopicAdapter.addMonths({ year, month, day: 1 }, 1);
@@ -146,7 +125,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('rejects days that exist in no Ethiopic month', () => {
-    // Pagume 6 of a common year, day 31 of a 30-day month, day 0.
     expect(() =>
       ethiopicAdapter.toGregorian({ year: 2012, month: 12, day: 6 })
     ).toThrow(RangeError);
@@ -159,8 +137,6 @@ describe('ethiopicAdapter', () => {
   });
 
   it('survives the two-digit Gregorian years of the early era', () => {
-    // Ethiopic year 91 = 98 CE: the constructor's two-digit-year remap
-    // must not push it to 1998.
     const date = ethiopicAdapter.toGregorian({ year: 91, month: 0, day: 1 });
     expect(date.getFullYear()).toBe(98);
     expect(date.getMonth()).toBe(7);
@@ -175,13 +151,11 @@ describe('ethiopicAdapter', () => {
   });
 
   it('shifts months with year carry and truncates the day', () => {
-    // Pagume 5 + 1 → next Maskaram keeps the day.
     expect(ethiopicAdapter.addMonths({ year: 2017, month: 12, day: 5 }, 1)).toEqual({
       year: 2018,
       month: 0,
       day: 5,
     });
-    // Day 30 into Pagume clamps to 5 (2017 common) / 6 (2015 leap).
     expect(ethiopicAdapter.addMonths({ year: 2017, month: 11, day: 30 }, 1)).toEqual({
       year: 2017,
       month: 12,

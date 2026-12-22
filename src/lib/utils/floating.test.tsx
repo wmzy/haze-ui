@@ -11,18 +11,7 @@ import {
   type FloatingPlacement,
 } from './floating';
 
-/**
- * Covers the collision/animated extensions of the floating primitives:
- * placeFloatingPanel's 4th strategy argument (tier 2), the animated
- * exit semantics (fallback + native), the first-open visibility gating
- * of the JS positioning, and the tier-1 cross-axis nudge. The
- * pixel-parity of the unpadded path is guarded by the tier-2 cases in
- * Popover.test.tsx and the parity cases in collision.test.ts.
- */
 
-// ---------------------------------------------------------------------------
-// jsdom popover API mocks (same approach as Popover.test.tsx)
-// ---------------------------------------------------------------------------
 
 class ToggleEventPolyfill extends Event {
   newState: string;
@@ -65,9 +54,6 @@ function removeNativePopover() {
   delete proto.hidePopover;
 }
 
-// ---------------------------------------------------------------------------
-// Rect mocks: jsdom layout is all-zero, so feed controlled geometry.
-// ---------------------------------------------------------------------------
 
 type MockRect = {
   top: number;
@@ -81,11 +67,6 @@ type MockRect = {
 const zeroRect = () =>
   ({top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({})});
 
-/**
- * Point elements at controlled rects. The panel rect may be computed
- * lazily so tests can make measurability depend on actual popover
- * visibility (a native popover is display:none until shown).
- */
 function mockRects(panelRect: MockRect | (() => MockRect), triggerRect: MockRect) {
   const panel = typeof panelRect === 'function' ? panelRect : () => panelRect;
   return vi
@@ -99,7 +80,6 @@ function mockRects(panelRect: MockRect | (() => MockRect), triggerRect: MockRect
     });
 }
 
-/** Panel/trigger pair mounted as bare elements for direct placement calls. */
 function mountForPlace(panelRect: MockRect, triggerRect: MockRect) {
   const panelEl = document.createElement('div');
   panelEl.dataset.rect = 'panel';
@@ -118,9 +98,6 @@ function mountForPlace(panelRect: MockRect, triggerRect: MockRect) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Harness: minimal floating pair driven through the real hooks
-// ---------------------------------------------------------------------------
 
 type HarnessProps = {
   placement?: FloatingPlacement;
@@ -171,12 +148,8 @@ function FloatingHarness({
   );
 }
 
-// ---------------------------------------------------------------------------
-// placeFloatingPanel: collision strategy (tier 2)
-// ---------------------------------------------------------------------------
 
 describe('placeFloatingPanel: collision strategy', () => {
-  // jsdom viewport: 1024 x 768.
   const panel = {top: 0, left: 0, bottom: 200, right: 150, width: 150, height: 200};
   const trigger = {top: 300, left: 100, bottom: 330, right: 180, width: 80, height: 30};
 
@@ -188,12 +161,10 @@ describe('placeFloatingPanel: collision strategy', () => {
     });
     try {
       placeFloatingPanel(panelEl, triggerEl, 'bottom-span');
-      // Unpadded legacy clamp: 1024 − 150 = 874.
       expect(panelEl.style.left).toBe('874px');
       placeFloatingPanel(panelEl, triggerEl, 'bottom-span', {
         collisionPadding: 16,
       });
-      // Padded: 1024 − 16 − 150 = 858.
       expect(panelEl.style.left).toBe('858px');
     } finally {
       restore();
@@ -201,8 +172,6 @@ describe('placeFloatingPanel: collision strategy', () => {
   });
 
   it('flips a bottom placement earlier with bottom padding', () => {
-    // 560 + 200 = 760 ≤ 768 fits unpadded; against a padded bottom edge
-    // (768 − 16 = 752) it overflows and flips (above fits: 530 ≥ 16).
     const {panelEl, triggerEl, restore} = mountForPlace(panel, {
       ...trigger,
       top: 530,
@@ -215,7 +184,6 @@ describe('placeFloatingPanel: collision strategy', () => {
         collisionPadding: {bottom: 16},
       });
       expect(panelEl.style.top).toBe('330px');
-      // start alignment survives the flip
       expect(panelEl.style.left).toBe('100px');
     } finally {
       restore();
@@ -232,7 +200,6 @@ describe('placeFloatingPanel: collision strategy', () => {
       placeFloatingPanel(panelEl, triggerEl, 'bottom-span', {
         collisionPadding: {right: 100},
       });
-      // 1024 − 100 − 150 = 774.
       expect(panelEl.style.left).toBe('774px');
     } finally {
       restore();
@@ -247,7 +214,6 @@ describe('placeFloatingPanel: collision strategy', () => {
     });
     try {
       placeFloatingPanel(panelEl, triggerEl, 'bottom', {flip: false});
-      // No flip; primary clamp keeps the panel in view: 768 − 200 = 568.
       expect(panelEl.style.top).toBe('568px');
       expect(panelEl.style.left).toBe('100px');
     } finally {
@@ -271,9 +237,6 @@ describe('placeFloatingPanel: collision strategy', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Animated exit — fallback path (jsdom default, no popover API)
-// ---------------------------------------------------------------------------
 
 describe('useFloating animated exit (fallback path)', () => {
   it('keeps the panel un-hidden through the exit and hides it once settled', async () => {
@@ -285,8 +248,6 @@ describe('useFloating animated exit (fallback path)', () => {
     expect(screen.getByTestId('exited').textContent).toBe('false');
 
     fireEvent.click(screen.getByText('Trigger'));
-    // Exit in flight: no hidden class yet (jsdom settles the double rAF
-    // only ~32ms later), so the fade-out has a visible panel to run on.
     expect(panel).not.toHaveClass(floatingHidden);
     await waitFor(() => expect(panel).toHaveClass(floatingHidden));
     expect(screen.getByTestId('exited').textContent).toBe('true');
@@ -306,8 +267,8 @@ describe('useFloating animated exit (fallback path)', () => {
     render(<FloatingHarness />);
     const trigger = screen.getByText('Trigger');
     fireEvent.click(trigger);
-    fireEvent.click(trigger); // close → exit pending
-    fireEvent.click(trigger); // reopen before the exit settles
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 64));
     });
@@ -326,9 +287,6 @@ describe('useFloating animated exit (fallback path)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Animated exit — native path (mocked popover API)
-// ---------------------------------------------------------------------------
 
 describe('useFloating animated exit (native path)', () => {
   beforeEach(() => {
@@ -338,8 +296,6 @@ describe('useFloating animated exit (native path)', () => {
   afterEach(() => {
     removeNativePopover();
     vi.restoreAllMocks();
-    // restoreAllMocks only touches vi.spyOn spies; the vi.fn popover
-    // mocks keep their call history across tests unless cleared.
     vi.clearAllMocks();
   });
 
@@ -358,9 +314,9 @@ describe('useFloating animated exit (native path)', () => {
   it('cancels the pending hidePopover when reopened mid-exit', async () => {
     render(<FloatingHarness />);
     const trigger = screen.getByText('Trigger');
-    fireEvent.click(trigger); // show #1
-    fireEvent.click(trigger); // close → deferred hide pending
-    fireEvent.click(trigger); // reopen before the exit settles
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 64));
     });
@@ -383,12 +339,6 @@ describe('useFloating animated exit (native path)', () => {
   });
 
   it('does not resurrect the open state when a queued show-echo lands after a rapid close', async () => {
-    // Real browsers QUEUE popover toggle events (delivered before the
-    // next paint), so a rapid close can commit before the showPopover
-    // echo arrives. Simulate that by deferring the echo one macrotask.
-    // Regression: the echo used to run the browser-side-open sync-back
-    // (setOpen(true)) and resurrect the closed state — reproduced by
-    // Enter→Space under parallel e2e load.
     HTMLElement.prototype.showPopover = function (this: HTMLElement) {
       this.setAttribute('data-popover-open', '');
       setTimeout(() => {
@@ -399,8 +349,8 @@ describe('useFloating animated exit (native path)', () => {
     };
     render(<FloatingHarness />);
     const trigger = screen.getByText('Trigger');
-    fireEvent.click(trigger); // open — echo queued, not yet delivered
-    fireEvent.click(trigger); // close before the echo lands
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 64));
     });
@@ -410,9 +360,6 @@ describe('useFloating animated exit (native path)', () => {
   });
 
   it('does not kill a rapid reopen when the queued hide-echo lands late', async () => {
-    // Mirror race: our own hidePopover() echo can land after a reopen
-    // committed. It must reconcile by re-showing, not sync the closed
-    // state back into React.
     HTMLElement.prototype.hidePopover = function (this: HTMLElement) {
       if (!this.hasAttribute('data-popover-open')) return;
       this.removeAttribute('data-popover-open');
@@ -424,9 +371,9 @@ describe('useFloating animated exit (native path)', () => {
     };
     render(<FloatingHarness />);
     const trigger = screen.getByText('Trigger');
-    fireEvent.click(trigger); // show (sync echo)
-    fireEvent.click(trigger); // close → exit settles → hide, echo queued
-    fireEvent.click(trigger); // reopen before the echo lands
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 64));
     });
@@ -436,9 +383,6 @@ describe('useFloating animated exit (native path)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Tier 2: placement waits for actual visibility (first-open timing fix)
-// ---------------------------------------------------------------------------
 
 describe('tier-2 positioning: visibility-gated placement', () => {
   const PANEL = {top: 0, left: 0, bottom: 200, right: 150, width: 150, height: 200};
@@ -446,7 +390,6 @@ describe('tier-2 positioning: visibility-gated placement', () => {
 
   beforeEach(() => {
     installNativePopover();
-    // Tier 2: popover API present, anchor positioning not.
     vi.spyOn(CSS, 'supports').mockReturnValue(false);
   });
 
@@ -457,11 +400,6 @@ describe('tier-2 positioning: visibility-gated placement', () => {
   });
 
   it('places from the measured panel rect on first open, not the open commit', () => {
-    // Regression: place() used to run on the `open` commit, before
-    // showPopover() — a display:none panel measures a zero rect, and
-    // center/end alignments compute from garbage (real Firefox/Safari;
-    // jsdom's permissive mocks used to hide it). The panel rect here is
-    // only measurable once the popover mock marks it shown.
     const rectSpy = mockRects(
       () =>
         document.querySelector('[popover]')?.hasAttribute('data-popover-open')
@@ -473,8 +411,6 @@ describe('tier-2 positioning: visibility-gated placement', () => {
       render(<FloatingHarness placement="top" />);
       fireEvent.click(screen.getByText('Trigger'));
       const panel = screen.getByTestId('panel');
-      // centerX = 462 + 80/2 − 150/2 = 427; a zero-width measurement
-      // would place the centered panel at 502.
       expect(panel.style.left).toBe('427px');
       expect(panel.style.top).toBe('100px');
     } finally {
@@ -520,16 +456,7 @@ describe('tier-2 positioning: visibility-gated placement', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Tier 1 (anchored): cross-axis nudge via translate
-// ---------------------------------------------------------------------------
 
-/**
- * Cross-axis nudge, component-wise: jsdom 31 canonicalizes
- * `translate: -50px 0px` to `-50px` (zero component dropped) while jsdom 30
- * kept both. Assert the x offset and treat a missing y as the implicit 0px,
- * so the expectation encodes the nudge rather than the serializer.
- */
 const translateOf = (el: HTMLElement): [string, string] => {
   const [x = '', y = '0px'] = el.style.translate.split(/\s+/);
   return [x, y];
@@ -537,13 +464,11 @@ const translateOf = (el: HTMLElement): [string, string] => {
 
 describe('tier-1 anchored nudge', () => {
   const TRIGGER = {top: 300, left: 462, bottom: 330, right: 542, width: 80, height: 30};
-  // Overflows the right viewport edge by 50px.
   const OVERFLOW = {top: 300, left: 924, bottom: 500, right: 1074, width: 150, height: 200};
   const FITS = {top: 300, left: 100, bottom: 500, right: 250, width: 150, height: 200};
 
   beforeEach(() => {
     installNativePopover();
-    // jsdom's CSS.supports is permissive → anchor branch is active.
   });
 
   afterEach(() => {
@@ -570,7 +495,6 @@ describe('tier-1 anchored nudge', () => {
         <FloatingHarness placement="bottom-span" collision={{collisionPadding: 24}} />
       );
       fireEvent.click(screen.getByText('Trigger'));
-      // 1024 − 24 − 150 − 924 = −74.
       expect(translateOf(screen.getByTestId('panel'))).toEqual(['-74px', '0px']);
     } finally {
       rectSpy.mockRestore();
@@ -624,7 +548,6 @@ describe('tier-1 anchored nudge', () => {
       fireEvent.click(screen.getByText('Trigger'));
       expect(translateOf(screen.getByTestId('panel'))).toEqual(['-50px', '0px']);
       fireEvent.click(screen.getByText('Trigger'));
-      // Animated close: the nudge is cleared once hidePopover settled.
       await waitFor(() => expect(hidePopoverMock).toHaveBeenCalledTimes(1));
       await waitFor(() =>
         expect(screen.getByTestId('panel').style.translate).toBe('')

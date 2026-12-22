@@ -7,7 +7,6 @@ import { fieldRow } from '../styles';
 
 import { DemoPage, DemoSection } from './shared';
 
-// ─── InputGroup ────────────────────────────────────────────────
 export default function InputGroupDemo() {
   return (
     <DemoPage

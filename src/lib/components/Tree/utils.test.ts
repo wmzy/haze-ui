@@ -16,9 +16,6 @@ const tree = [
   { key: 'b', title: 'B' },
 ];
 
-// The pure walkers (flattenTreeData / findNodeByKey / getChildKeys /
-// getParentKey / getNodePath / getAllLeafKeys / mergeLoadedChildren)
-// moved to utils/tree-utils.ts — their tests moved with them.
 
 describe('flattenVisibleTree', () => {
   it('lists expanded-visible rows depth-first with levels and parents', () => {
@@ -39,10 +36,10 @@ describe('flattenVisibleTree', () => {
     const rows = flattenVisibleTree(tree, ['a'], false);
     expect(rows.map((r) => r.key)).toEqual(['a', 'a-1', 'a-2', 'b']);
     expect(rows.map((r) => r.isLast)).toEqual([
-      [false], // a — not the last root
-      [false, false], // a-1 — not the last child of a
-      [false, true], // a-2 — last child of a
-      [true], // b — last root
+      [false],
+      [false, false],
+      [false, true],
+      [true],
     ]);
   });
 

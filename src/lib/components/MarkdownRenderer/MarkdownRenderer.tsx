@@ -10,10 +10,6 @@ type MarkdownRendererProps = {
   className?: string;
 };
 
-/* Container base only — the typographic document rules (headings,
-   paragraphs, lists, code, quotes, links, rules) come from the shared
-   utils/prose-skin `proseContent` class composed below; the table and
-   img arms are markdown-only surfaces and stay here. */
 const wrapper = css`
   font-family: var(--haze-font-sans);
   font-size: var(--haze-text-sm);
@@ -47,35 +43,18 @@ const wrapper = css`
 type BlockCache = { source: readonly string[]; parsed: string[] };
 
 export default function MarkdownRenderer({ content, className }: MarkdownRendererProps) {
-  // Partition at blank-line boundaries (outside code fences, at even
-  // backtick parity — see markdown-blocks.ts). While content streams in,
-  // only the active tail block changes; every earlier block is stable.
   const blocks = useMemo(() => splitBlocks(content), [content]);
 
-  // Sliding per-block memo: value-compare each block against the previous
-  // content's block list (`===` compares string values), so stable prefix
-  // blocks reuse their parse and only changed blocks run the pipeline.
-  // parseMarkdown is pure, so caching across renders is safe even for
-  // discarded concurrent renders.
   const cacheRef = useRef<BlockCache>({ source: [], parsed: [] });
   const html = useMemo(() => {
     const prev = cacheRef.current;
     const parsed = blocks.map((block, i) =>
-      // source/parsed are same-length; a matching source slot always has
-      // its parsed counterpart.
       prev.source[i] === block ? prev.parsed[i]! : parseMarkdown(block),
     );
     cacheRef.current = { source: blocks, parsed };
-    // Single newline between blocks — exactly what parseMarkdown's final
-    // `\n{2,}` collapse produces for the blank-line separators.
     return parsed.join('\n');
   }, [blocks]);
 
-  // The HTML below is generated entirely by parseMarkdown (markdown-
-  // blocks.ts): the pipeline escapes the whole source at entry and
-  // whitelists link/image URL schemes, so untrusted markdown renders as
-  // inert text. Unlike CodeBlock's pluggable highlighter, no consumer
-  // hook can inject raw HTML into this string.
   return (
     <div
       data-slot='markdown'

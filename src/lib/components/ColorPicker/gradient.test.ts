@@ -53,11 +53,8 @@ describe('parseGradient', () => {
   });
 
   it('distributes omitted positions the CSS way', () => {
-    // No positions at all: even spread.
     expect(parseGradient('linear-gradient(90deg, #000, #111, #222)')!.stops.map((s) => s.position)).toEqual([0, 50, 100]);
-    // Ends default to 0%/100%, known anchors hold.
     expect(parseGradient('linear-gradient(#ff0000, #0000ff 60%, #00ff00)')!.stops.map((s) => s.position)).toEqual([0, 60, 100]);
-    // Interior gaps interpolate between anchors.
     expect(
       parseGradient('linear-gradient(#000 20%, #111, #222, #333 80%)')!
         .stops.map((s) => s.position)
@@ -83,7 +80,6 @@ describe('parseGradient', () => {
       {color: '#000000', position: 0},
       {color: '#ffffff', position: 100},
     ]);
-    // Distinct colors at one position are the CSS hard-stop technique.
     const hard = parseGradient('linear-gradient(90deg, #000000 50%, #ffffff 50%)')!;
     expect(hard.stops).toEqual([
       {color: '#000000', position: 50},
@@ -98,7 +94,7 @@ describe('parseGradient', () => {
     expect(parseGradient('conic-gradient(#000, #fff)')).toBeNull();
     expect(parseGradient('repeating-linear-gradient(#000, #fff)')).toBeNull();
     expect(parseGradient('linear-gradient(#000000)')).toBeNull();
-    expect(parseGradient('linear-gradient(to right, red, blue)')).toBeNull(); // named colors unsupported
+    expect(parseGradient('linear-gradient(to right, red, blue)')).toBeNull();
     expect(parseGradient('linear-gradient(')).toBeNull();
     expect(parseGradient('linear-gradient()')).toBeNull();
     expect(parseGradient('')).toBeNull();

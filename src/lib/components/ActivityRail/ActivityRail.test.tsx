@@ -5,7 +5,6 @@ import { ActivityRail, ActivityRailItem } from './index';
 
 const icon = (testId: string) => <svg data-testid={testId} viewBox="0 0 16 16" />;
 
-/** handlers are module-level so each test can assert call isolation. */
 const handlers = {
   explorer: vi.fn(),
   search: vi.fn(),
@@ -131,7 +130,6 @@ describe('ActivityRail', () => {
     expect(end).toBeInTheDocument();
     expect(end).toContainElement(item('Account'));
     expect(item('Explorer').closest('[data-slot="activity-rail-end"]')).toBeNull();
-    // The group is the track's last block child, after every start item.
     expect(nav.lastElementChild).toBe(end);
   });
 

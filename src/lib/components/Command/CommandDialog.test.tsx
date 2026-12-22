@@ -1,16 +1,12 @@
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-// vitest 扩展匹配器（toHaveBeenCalledOnce）需要显式导入——jest-axe 的
-// @types/jest 会污染全局 expect 类型（仓库既有结论）
 import {expect} from 'vitest';
 
 import CommandDialog from './CommandDialog';
 import { CommandGroup, CommandItem, CommandList } from './Command';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement
-  // (same mock shape as Dialog.test.tsx).
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -33,7 +29,6 @@ describe('CommandDialog', () => {
       </CommandDialog>
     );
 
-    // jsdom on Linux resolves `mod` to ctrl.
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(onOpenChange).toHaveBeenCalledWith(true);
     const dialog = screen.getByRole('dialog');
@@ -65,7 +60,6 @@ describe('CommandDialog', () => {
       </CommandDialog>
     );
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    // No listener attached: the palette stays in its initial open state.
     expect(screen.getByRole('dialog')).toHaveAttribute('open');
   });
 

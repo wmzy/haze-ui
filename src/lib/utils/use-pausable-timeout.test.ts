@@ -23,7 +23,7 @@ describe('usePausableTimeout', () => {
     );
     vi.advanceTimersByTime(1000);
     result.current.pause();
-    vi.advanceTimersByTime(10_000); // paused: budget frozen
+    vi.advanceTimersByTime(10_000);
     expect(onFire).not.toHaveBeenCalled();
     result.current.resume();
     vi.advanceTimersByTime(1999);
@@ -42,7 +42,7 @@ describe('usePausableTimeout', () => {
     vi.advanceTimersByTime(1000);
     result.current.pause();
     vi.advanceTimersByTime(5000);
-    result.current.pause(); // already paused: no-op
+    result.current.pause();
     result.current.resume();
     vi.advanceTimersByTime(1999);
     expect(onFire).not.toHaveBeenCalled();
@@ -57,7 +57,7 @@ describe('usePausableTimeout', () => {
     const { result } = renderHook(() =>
       usePausableTimeout({ delay: 3000, onFire })
     );
-    result.current.resume(); // already armed
+    result.current.resume();
     result.current.resume();
     vi.advanceTimersByTime(3000);
     expect(onFire).toHaveBeenCalledOnce();
@@ -84,15 +84,15 @@ describe('usePausableTimeout', () => {
       usePausableTimeout({ delay: 1000, onFire, recurring: true })
     );
     vi.advanceTimersByTime(400);
-    result.current.pause(); // banks 400, 600 left
+    result.current.pause();
     vi.advanceTimersByTime(5000);
     expect(onFire).not.toHaveBeenCalled();
     result.current.resume();
     vi.advanceTimersByTime(599);
     expect(onFire).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1); // fires with the 600ms remainder…
+    vi.advanceTimersByTime(1);
     expect(onFire).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(1000); // …then re-arms the full budget
+    vi.advanceTimersByTime(1000);
     expect(onFire).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
@@ -104,7 +104,7 @@ describe('usePausableTimeout', () => {
       usePausableTimeout({ delay: 1000, onFire, minRemaining: 1 })
     );
     vi.advanceTimersByTime(999);
-    result.current.pause(); // remaining would be 1 → kept at the floor
+    result.current.pause();
     result.current.resume();
     vi.advanceTimersByTime(1);
     expect(onFire).toHaveBeenCalledOnce();
@@ -188,7 +188,7 @@ describe('usePausableTimeout', () => {
       { initialProps: { onFire: first } }
     );
     vi.advanceTimersByTime(2000);
-    rerender({ onFire: second }); // mid-countdown identity swap: no re-arm
+    rerender({ onFire: second });
     vi.advanceTimersByTime(999);
     expect(first).not.toHaveBeenCalled();
     expect(second).not.toHaveBeenCalled();

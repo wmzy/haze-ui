@@ -1,12 +1,5 @@
 import type { TreeNodeData } from '../components/Tree/types';
 
-/**
- * Pure tree-data walkers shared across the tree-family components (Tree,
- * TreeSelect, Cascader's panel): they reason only about the
- * `TreeNodeData` shape — no React, no state, no rendering concerns. The
- * visibility/search-aware helpers (`flattenVisibleTree`,
- * `filterTreeByQuery`, …) stay in `components/Tree/utils.ts`.
- */
 
 export function flattenTreeData(data: TreeNodeData[]): TreeNodeData[] {
   const result: TreeNodeData[] = [];
@@ -34,8 +27,6 @@ export function findNodeByKey(
   return null;
 }
 
-/** Every parent (non-leaf) key of the tree, depth-first — the
- * default-expanded key set TreeSelect's `treeDefaultExpandAll` wants. */
 export function parentKeysOf(data: TreeNodeData[]): string[] {
   const keys: string[] = [];
   const walk = (nodes: TreeNodeData[]) => {
@@ -50,8 +41,6 @@ export function parentKeysOf(data: TreeNodeData[]): string[] {
   return keys;
 }
 
-/** All keys strictly below `node` (its whole subtree, the node itself
- * excluded) in depth-first order. */
 export function descendantKeysOf(node: TreeNodeData): string[] {
   const keys: string[] = [];
   const walk = (nodes: TreeNodeData[]) => {
@@ -72,18 +61,6 @@ export function getChildKeys(
   return parent ? descendantKeysOf(parent) : [];
 }
 
-/**
- * Cascade-check resolution: given the raw checked keys, derive the
- * checked/half-checked split — a parent is checked only when every
- * descendant is checked, half-checked when some are (and dropped from
- * checked), unchecked when none are. One post-order walk carrying each
- * subtree's totals; the previous shape called `getChildKeys` per
- * parent, which re-walks the whole tree from the root (O(n²) on wide
- * trees). `halfChecked` insertion order mirrors that post-order walk
- * (deepest parents first) and `keys` order is preserved minus the
- * removed parents. `checkStrictly` stays with the caller — no
- * cascade there, the raw keys are the answer.
- */
 export function computeCheckedState(
   data: TreeNodeData[],
   keys: string[]
@@ -135,12 +112,6 @@ export function getParentKey(
   return null;
 }
 
-/**
- * Ancestor chain of `key`: root first, the node itself last — `[]` when
- * the key is unknown. One DFS pass (`getParentKey` re-walked per level
- * would be O(depth · n)); the caller drops the last entry for the strict
- * ancestors.
- */
 export function getNodePath(
   data: TreeNodeData[],
   key: string
@@ -170,13 +141,6 @@ export function getAllLeafKeys(data: TreeNodeData[]): string[] {
   return keys;
 }
 
-/**
- * Overlays lazy-loaded children onto the controlled data: a childless
- * node with a cache entry adopts the loaded array; an empty load marks
- * the node as a leaf (the server said "no children"). Returns `data`
- * untouched (same reference) when nothing is cached, so memoized
- * downstream work stays stable.
- */
 export function mergeLoadedChildren(
   data: TreeNodeData[],
   loaded: Record<string, TreeNodeData[]>

@@ -21,14 +21,12 @@ import type { StepStatus, ToolCallStatus } from 'haze-ui';
 
 import { MockAgent, createAgent } from './mockAgent';
 
-/** One committed chat bubble. */
 type Bubble = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
 };
 
-/** ToolCallCard view-model accumulated from TOOL_CALL_* events. */
 type ToolView = {
   toolCallId: string;
   name: string;
@@ -37,10 +35,8 @@ type ToolView = {
   output?: string;
 };
 
-/** StepTimelineItem view-model accumulated from STEP_* events. */
 type StepView = { name: string; status: StepStatus };
 
-/** Payload carried by the mock agent's CUSTOM `approval-required` event. */
 type Approval = { toolCallId: string; title: string; description: string };
 
 function prettyJson(raw: string): string {
@@ -69,8 +65,6 @@ export default function App() {
       prev.map((s) => (s.status === 'active' ? { ...s, status: 'error' } : s)),
     );
 
-  // AG-UI events → React state. This subscriber is the whole integration:
-  // every haze component below is a pure function of these state slices.
   useEffect(() => {
     const subscriber: AgentSubscriber = {
       onRunStartedEvent: () => {

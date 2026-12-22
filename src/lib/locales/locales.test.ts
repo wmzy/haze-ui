@@ -4,8 +4,6 @@ import * as localeProvider from '../components/LocaleProvider';
 
 import * as localePacks from './index';
 
-// Computed access on a namespace import cannot be statically validated
-// (import-x/namespace) — mirror it into a plain record first.
 const packsRecord = localePacks as unknown as Record<string, unknown>;
 const providerRecord =
   localeProvider as unknown as Record<string, unknown>;

@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── PullToRefresh ──────────────────────────────────────────────
 export default function PullToRefreshDemo() {
   const [items, setItems] = useState(() =>
     Array.from({ length: 14 }, (_, i) => `Item ${i + 1}`),
@@ -19,7 +18,6 @@ export default function PullToRefreshDemo() {
 
   const handleRefresh = async () => {
     const started = performance.now();
-    // fake network round-trip
     await new Promise((resolve) => setTimeout(resolve, 900));
     setLastDuration(Math.round(performance.now() - started));
     setPulls((n) => n + 1);

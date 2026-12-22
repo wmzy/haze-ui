@@ -2,11 +2,6 @@ import { countNumberFormatConstructions } from './testing/count-number-formats';
 
 import { cachedFormatter, cachedNumberFormat } from './intl-cache';
 
-/*
- * The caches are module-scoped and intentionally not resettable, so
- * every case works on keys no other case has used — identity and
- * construction-count assertions need untouched keys to mean something.
- */
 
 describe('cachedFormatter', () => {
   it('constructs one instance per key and keeps each cache private to its factory', () => {
@@ -58,8 +53,6 @@ describe('cachedNumberFormat', () => {
   });
 
   it('does not let a null digit option answer for NaN', () => {
-    // JS-only input: Intl reads null as 0, while NaN is a RangeError —
-    // and both would serialize to null if values were plain JSON.
     cachedNumberFormat(
       'en-ZA',
       { minimumFractionDigits: null } as unknown as Intl.NumberFormatOptions
@@ -82,8 +75,6 @@ describe('cachedNumberFormat', () => {
     expect(zeroDigits.format(1234.567)).toBe('1,235');
     expect(oneDigit.format(1234.567)).toBe('1,234.6');
     expect(ungrouped.format(1234.567)).toBe('1234.567');
-    // CLDR casing differs across ICU versions (en-GB: "1.2k" vs "1.2K"),
-    // so pin the compact formatter by comparing against a fresh instance.
     expect(compact.format(1234.567)).toBe(
       new Intl.NumberFormat('en-GB', { notation: 'compact' }).format(1234.567)
     );
@@ -118,10 +109,7 @@ describe('cachedNumberFormat', () => {
   });
 
   it('keeps the runtime default locale apart from an empty string', () => {
-    // Populates the undefined-locale entry first.
     expect(() => cachedNumberFormat()).not.toThrow();
-    // '' is an invalid tag: it must throw on its own key, not be served
-    // from the default entry.
     expect(() => cachedNumberFormat('')).toThrow(RangeError);
   });
 });

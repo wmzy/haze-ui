@@ -24,16 +24,6 @@ type ImageProps = {
   fallback?: ReactNode;
   aspectRatio?: string;
   objectFit?: CSSProperties['objectFit'];
-  /**
-   * Enable the fullscreen click-to-preview overlay (default `false` —
-   * rendering and behavior are unchanged). `true` turns on every control;
-   * an object opts out per control: `zoom: false` drops the zoom
-   * buttons, wheel zoom and drag pan, `rotate: false` the rotate button.
-   *
-   * Inside an `ImagePreviewGroup` this prop only opts the image in or
-   * out of the shared gallery: clicking delegates to the group's single
-   * overlay, and the group's own `preview` config governs its controls.
-   */
   preview?: boolean | ImagePreviewConfig;
 } & Omit<ComponentPropsWithoutRef<'img'>, 'src' | 'alt'>;
 
@@ -78,27 +68,14 @@ export default function Image({
   onError,
   ...rest
 }: ImageProps) {
-  // Tracks the exact src whose load failed (utils/use-failed-src, shared
-  // with Avatar): a changed src renders as an image again instead of
-  // staying fallen back.
   const [error, markFailed] = useFailedSrc(src);
   const { enabled: previewEnabled, zoom: zoomEnabled, rotate: rotateEnabled } =
     resolveImagePreviewConfig(preview);
   const [, setPreviewOpen, previewOpenCtrl] = useControl(undefined, false);
 
-  // Gallery delegation (ImagePreviewGroup): inside a group the child
-  // never renders an overlay of its own — it registers its src/alt and
-  // hands its click to the group's shared one. A group running
-  // `preview={false}` leaves its children fully inert instead of
-  // letting them fall back to standalone overlays. The mount-effect
-  // registration keeps entry order = document order (sibling effects
-  // flush top-down); the id-keyed cleanup survives StrictMode's double
-  // mount/unmount cycle.
   const gallery = useImageGallery();
   const inGallery = gallery !== null;
   const galleryDelegates = gallery?.enabled === true;
-  // Clickable only when a preview can actually open: standalone with
-  // preview enabled, or inside an enabled group.
   const previewActive = previewEnabled && (!inGallery || galleryDelegates);
   const galleryIdRef = useRef<number | null>(null);
 
@@ -112,21 +89,14 @@ export default function Image({
     };
   }, [gallery, previewEnabled, src, alt]);
 
-  // Compose: the fallback logic owns this handler, but a consumer's
-  // onError (forwarded via the native props arm) still fires.
   const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
     onError?.(event);
     markFailed();
   };
 
-  // Same composition as onError: the preview logic owns the click, a
-  // consumer's forwarded onClick still fires first.
   const handleClick = (event: ReactMouseEvent<HTMLImageElement>) => {
     onClick?.(event);
     if (!previewActive) return;
-    // The preview's focus scope returns focus to this image on close;
-    // focus it now (imgs are not focusable by default, hence tabIndex -1
-    // below) so that hand-back has a real target.
     event.currentTarget.focus();
     if (galleryDelegates) {
       const id = galleryIdRef.current;

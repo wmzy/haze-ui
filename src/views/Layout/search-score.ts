@@ -1,23 +1,3 @@
-/*
- * Scoring for the sidebar COMPONENTS search (hand-rolled, no dependencies).
- *
- * Case-insensitive, four tiers:
- *   4  prefix        query is a prefix of the name ("but" → button)
- *   3  word initial  query is a subsequence of word-initial letters
- *                    ("drp" → daterangepicker = date|range|picker)
- *   2  substring     query appears contiguously ("pick" → datepicker)
- *   1  subsequence   query chars appear in order ("btn" → button)
- *
- * Component names are concatenated compound words ("daterangepicker"), so
- * word boundaries come from a greedy longest-match lexicon of the UI terms
- * used across the list. A name the lexicon cannot split at its first
- * character stays a single word, which keeps initials conservative.
- *
- * Aliases ("modal" for dialog, see ./component-groups.ts ALIASES) compete
- * at the same tiers as the name itself: the best tier across name + aliases
- * wins. A tie prefers the name, and only name hits carry highlight indices —
- * alias positions do not map onto the displayed name.
- */
 
 const RANK_PREFIX = 4;
 const RANK_INITIALS = 3;
@@ -95,7 +75,6 @@ function spanIndices(start: number, length: number): number[] {
 
 type CandidateMatch = { rank: number; indices: number[] };
 
-/** Scores one candidate string (a name or an alias) against the query. */
 function scoreCandidate(candidate: string, q: string): CandidateMatch | null {
   const c = candidate.toLowerCase();
 
@@ -141,7 +120,7 @@ export function scoreComponent(
     const aliasMatch = scoreCandidate(alias, q);
     if (aliasMatch && aliasMatch.rank > rank) {
       rank = aliasMatch.rank;
-      indices = []; // hit lives on the alias, not the displayed name
+      indices = [];
     }
   }
 
@@ -163,7 +142,6 @@ export function filterComponents(
     const match = scoreComponent(name, q, aliases?.[name] ?? []);
     if (match) matches.push(match);
   }
-  // Stable sort: original array order breaks ties within a tier.
   matches.sort((a, b) => b.rank - a.rank);
   return matches;
 }

@@ -1,16 +1,3 @@
-/*
- * createBrandTheme contract: the runtime brand-theme builder runs the exact
- * pipeline the build-time presets go through. Three anchors:
- *
- *  1. Preset parity — given a preset family's full seed set (light 9/10,
- *     dark 8/9), the runtime output is byte-identical to the build-time
- *     brandDeclarations() block, and re-seeding 'blue' reproduces the
- *     default theme block itself (what colors.ts interpolates).
- *  2. Dark derivation — omitting `dark` lifts the light seed by the fitted
- *     OKLCH lightness offset with chroma/hue preserved.
- *  3. CLI parity — cli/theme.mjs embeds a dependency-free port of the same
- *     math; for identical seeds its output must be byte-identical too.
- */
 
 import type {Mode} from './palette';
 
@@ -19,7 +6,6 @@ import {createBrandThemeCss, renderStylesheet} from '../../../cli/theme.mjs';
 import {parseOklch} from './oklch';
 import {BRAND_FAMILIES, BRAND_SEEDS, PRIMITIVES, SEMANTIC_COLOR_TOKENS, brandDeclarations, createBrandTheme, themeDeclarations} from './palette';
 
-/** The `--haze-{family}-{step}: oklch(…);` primitive value out of a declaration block. */
 function primitiveIn(declarations: string, family: string, step: number) {
   const match = new RegExp(`^--haze-${family}-${step}: (oklch\\([^;]+\\));$`, 'm').exec(declarations);
   if (match === null) {
@@ -28,7 +14,6 @@ function primitiveIn(declarations: string, family: string, step: number) {
   return parseOklch(match[1]!);
 }
 
-/** All seed anchors of one preset family in createBrandTheme's input shape. */
 const presetOptions = (family: (typeof BRAND_FAMILIES)[number]) => ({
   name: family,
   light: BRAND_SEEDS[family].light[9]!,
@@ -61,16 +46,13 @@ describe('createBrandTheme — declaration shape', () => {
 
   it.each(['light', 'dark'] as const)('carries the key tokens in the %s block', (mode: Mode) => {
     const declarations = theme[mode];
-    // the brand's own primitive scale, with primary/info routed to it
     expect(declarations).toMatch(/^--haze-acme-1: oklch\(/m);
     expect(declarations).toContain('--haze-acme-9: ');
     expect(declarations).toContain(`--haze-color-primary: var(--haze-acme-9);`);
     expect(declarations).toContain(`--haze-color-info: var(--haze-acme-${mode === 'light' ? 10 : 8});`);
-    // semantic groups + relative-color interaction states
     expect(declarations).toContain('--haze-color-primary-hover: oklch(from var(--haze-color-primary) calc(l');
     expect(declarations).toContain('--haze-color-primary-subtle: oklch(from var(--haze-color-primary)');
     expect(declarations).toContain('--haze-color-focus-ring: oklch(from var(--haze-color-primary) l c h / 0.4);');
-    // fixed neutrals/status families stay on the default scales
     expect(declarations).toContain(`--haze-color-success: var(--haze-green-${mode === 'light' ? 9 : 8});`);
     expect(declarations).toContain('--haze-color-text: var(--haze-gray-12);');
   });
@@ -80,7 +62,7 @@ describe('createBrandTheme — declaration shape', () => {
     const lastPrimitive = lines.findIndex((line) => line.startsWith('--haze-red-12:'));
     const firstSemantic = lines.findIndex((line) => line.startsWith('--haze-color-primary:'));
     expect(lastPrimitive).toBeGreaterThan(0);
-    expect(lines.filter((line) => line === '')).toEqual([lines[firstSemantic - 1]]); // exactly one separator
+    expect(lines.filter((line) => line === '')).toEqual([lines[firstSemantic - 1]]);
     for (const line of lines.filter((line) => line !== '')) {
       expect(line).toMatch(/^--haze-[a-z0-9-]+: .+;$/);
     }
@@ -96,7 +78,7 @@ describe('createBrandTheme — declaration shape', () => {
 });
 
 describe('createBrandTheme — dark derivation', () => {
-  const seed = '#c2410c'; // orange-600: a chromatic, in-gamut anchor
+  const seed = '#c2410c';
   const derived = createBrandTheme({name: 'brand', light: seed});
   const explicit = createBrandTheme({name: 'brand', light: seed, dark: '#fb923c'});
 
@@ -105,7 +87,7 @@ describe('createBrandTheme — dark derivation', () => {
     const darkPrimary = primitiveIn(derived.dark, 'brand', 9);
     expect(darkPrimary.l - lightPrimary.l).toBeCloseTo(0.2, 3);
     expect(darkPrimary.h).toBeCloseTo(lightPrimary.h, 4);
-    expect(darkPrimary.c).toBeLessThanOrEqual(lightPrimary.c + 1e-9); // gamut clamp only reduces
+    expect(darkPrimary.c).toBeLessThanOrEqual(lightPrimary.c + 1e-9);
   });
 
   it('places the derived info anchor one step below its mode primary', () => {
@@ -123,7 +105,6 @@ describe('createBrandTheme — dark derivation', () => {
   });
 
   it('stays in-family: derived dark tracks the preset relationship', () => {
-    // every preset's dark-vs-light primary gap is a positive lightness lift
     for (const family of BRAND_FAMILIES) {
       const gap =
         primitiveIn(brandDeclarations(family, 'dark'), family, 9).l -

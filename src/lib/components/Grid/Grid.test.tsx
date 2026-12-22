@@ -35,7 +35,6 @@ describe('Grid', () => {
     const off = offContainer.firstChild as HTMLElement;
     expect(off.className).toBe(plain.className);
 
-    // responsive adds exactly one class — the container-type context
     const { container: onContainer } = render(<Grid responsive>x</Grid>);
     const on = onContainer.firstChild as HTMLElement;
     expect(on.classList.length).toBe(plainClasses.length + 1);
@@ -107,7 +106,6 @@ describe('GridItem', () => {
     expect(el.classList).toContain(mdSpans[12]);
     expect(el.classList).not.toContain(smSpans[12]);
     expect(el.classList).not.toContain(lgSpans[12]);
-    // fallback below every breakpoint is the span prop (default 1)
     expect(el.classList).toContain(spanClasses[1]);
   });
 
@@ -117,7 +115,6 @@ describe('GridItem', () => {
     );
     const el = container.firstChild as HTMLElement;
     expect(el.style.gridColumnStart).toBe('2');
-    // the span now comes from classes, not from an inline shorthand
     expect(el.style.gridColumn).toBe('');
   });
 

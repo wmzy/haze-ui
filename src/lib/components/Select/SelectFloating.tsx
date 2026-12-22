@@ -52,125 +52,29 @@ import Spinner from '../Spinner/Spinner';
 
 import { filterSelectEntries, flattenSelectEntries, selectOptionText } from './select-options';
 
-/** Metrics override for the `virtualized` option list of the floating
- * Select paths (multiple, or single with `searchable`). */
 type SelectVirtualizedConfig = {
-  /**
-   * Row height in px of one option row. Defaults to 29 — the measured
-   * natural box of an option row: space-1 padding top+bottom (4+4) plus
-   * the taller of the text-sm line box (21px at leading-normal) and the
-   * 1.125rem visual checkbox (18px). Virtualization math needs it as a
-   * JS number; rows are stretched to fill it (`pickerVirtualRow`,
-   * utils/picker-trigger), so the two cannot drift apart.
-   */
   itemHeight?: number;
-  /** Extra rows kept mounted above/below the visible window. Defaults
-   * to VirtualList's 5. */
   overscan?: number;
 };
 
 type SelectFloatingProps<T extends string | number = string> = {
-  /**
-   * Current selection — `T[]` in multiple mode, `T` in single mode. A
-   * stray value of the other shape is normalized (empty selection /
-   * empty value) rather than crashing.
-   */
   value: T | T[];
-  /**
-   * Notifies the next value: `T[]` in multiple mode, `T` in single
-   * mode — the single-mode option pick also closes the panel.
-   */
   onChange: (value: T | T[]) => void;
-  /** Extracted <Option>/<option>/<OptionGroup> children of the owning
-   * Select, grouping structure preserved. */
   entries: SelectEntryData<T>[];
-  /** Multiple selection mode: chips in the trigger, toggling options,
-   * panel stays open across picks. Single mode closes on pick. */
   multiple: boolean;
-  /**
-   * Tags mode (see SelectProps.tags in ./Select): implies multiple
-   * selection — the search input moves into the trigger, which renders
-   * the selected chips and the inline input as one field. Typing
-   * filters the panel's options; Enter commits the highlighted option
-   * or, when nothing matches, creates a new tag from the trimmed query
-   * (deduped against existing option values and the current
-   * selection). Backspace on an empty query removes the last chip.
-   */
   tags?: boolean;
-  /** Falls back to the `select.placeholder` locale string. */
   placeholder?: string;
   size?: 'sm' | 'md' | 'lg';
-  /** Slot classes, following data-slot names (see SelectProps.classNames
-   * in ./Select; the Select wrapper merges its ConfigProvider section
-   * under this prop already). */
   classNames?: SelectClassNames;
-  /**
-   * Render a search input at the top of the panel that filters the
-   * options (case-insensitive substring over the label text). Typing
-   * filters and auto-highlights the first match; ↑/↓ move the
-   * highlight, Enter picks it, Escape closes. The input is focused
-   * when the panel opens.
-   */
   searchable?: boolean;
-  /**
-   * Show a pointer-only × clear affordance at the trigger's inline end
-   * while a value is selected (revealed on hover/focus-within).
-   * Clicking it empties the value (`[]` / `''`) without toggling the
-   * panel and keeps focus on the trigger. Keyboard parity: Backspace on
-   * the single-mode trigger clears the value; multiple mode keeps
-   * Backspace removing the last chip.
-   */
   clearable?: boolean;
-  /**
-   * Async option state: the options area shows a Spinner with
-   * `aria-busy="true"` on the panel instead of the list, and search
-   * filtering is skipped (an empty result while loading would be a
-   * lie). Keyboard navigation is inert until loading finishes.
-   */
   loading?: boolean;
-  /**
-   * Remote search: while set, local query filtering is suspended — the
-   * panel renders exactly the options received through `entries`, and
-   * every query transition of the panel's search input is reported
-   * here instead: each keystroke, clearing the field, and the reset
-   * back to `''` when the panel closes (so the consumer can restore
-   * the full list before the next open). The consumer owns the
-   * options end to end; pair with `loading` for the pending state.
-   * Debouncing is the consumer's concern.
-   */
   onSearch?: (query: string) => void;
-  /**
-   * Multiple mode only: render at most this many chips; the rest
-   * collapse into a `+N` badge whose `title` tooltip lists the
-   * overflow labels. Selection semantics are unchanged — the badge is
-   * presentational.
-   */
   maxTagCount?: number;
-  /**
-   * Multiple/tags mode only: once the selection reaches this count,
-   * options that are not currently selected are disabled — dimmed,
-   * `aria-disabled`, clicks and Enter rejected — until something is
-   * deselected. Selected options stay removable; the tags create row
-   * is suppressed at the cap. Single mode ignores it.
-   */
   maxCount?: number;
-  /**
-   * Render the options list through VirtualList so thousand-option
-   * listboxes mount only the visible window (plus overscan) instead of
-   * the full DOM list. `false`/omitted (default) keeps the plain DOM
-   * path byte-for-byte; an object additionally customizes row metrics.
-   */
   virtualized?: boolean | SelectVirtualizedConfig;
   className?: string;
-  /** Forwarded to the trigger — the `<button>` element, or the inline
-   * `<input>` in tags mode. */
   ref?: Ref<HTMLButtonElement | HTMLInputElement>;
-  /**
-   * Native passthrough re-hosted on the button trigger. The owning
-   * SelectCore forwards its select-typed rest here — only the
-   * element-generic event handler types differ between the two
-   * attribute sets, so the widening happens at that boundary.
-   */
 } & Omit<
   ComponentPropsWithoutRef<'button'>,
   'value' | 'onChange' | 'size' | 'type' | 'children'
@@ -182,13 +86,6 @@ const wrapper = css`
   width: 100%;
 `;
 
-/** Trigger deltas over the shared picker base
- * (utils/picker-trigger): the chip-wrapping flex row and the dual
- * focus arm — `:focus` for the button, `:focus-within` for the tags
- * box whose inline input owns focus (on the button trigger the two
- * pseudo-classes coincide — it has no focusable descendants). The
- * font-size/padding metrics ride the shared `fieldSizes` variants
- * (utils/field-skin). */
 const trigger = css`
   flex-wrap: wrap;
   gap: var(--haze-space-1);
@@ -198,12 +95,6 @@ const trigger = css`
     border-color: var(--haze-color-border-hover);
   }
 
-  /* The fallback is declared here as well as in the shared picker
-     trigger: the tags box has no other focus indicator (its inline
-     input is outline: none), and on the button trigger the shared
-     arm's fallback sits at equal specificity — which one wins depends
-     on injection order, and dev injection and the dist split-css order
-     disagree. */
   &:focus,
   &:focus-within {
     outline: none;
@@ -217,37 +108,20 @@ ${focusRingForcedColors}
     cursor: not-allowed;
   }
 
-  /* Tags-mode box: the div has no native disabled attribute — the
-     forwarded disabled state renders as aria-disabled and gates
-     pointer interaction (the inline input itself carries the real
-     disabled attribute, keeping it out of the tab order). */
   &[aria-disabled='true'] {
     opacity: 0.5;
     pointer-events: none;
   }
 `;
 
-/** Placeholder text — the clipping contract rides the shared truncate
- * class (utils/truncate), composed at the call site. */
 const placeholderText = css`
   color: var(--haze-color-text-muted);
 `;
 
-/** The single-mode trigger's selected label — same clipping contract
- * as the placeholder (shared truncate, utils/truncate, composed at the
- * call site), plus min-width so it can shrink inside the flex trigger
- * and ellipsize instead of stretching it. */
 const triggerLabel = css`
   min-width: 0;
 `;
 
-/**
- * The tags-mode trigger's inline search input (Mantine TagsInput /
- * AntD mode="tags" shape): chromeless, growing into whatever inline
- * space the chips leave — with a small floor so it stays typeable
- * after the chips wrap. Focus feedback is the box's focus-within ring;
- * the input itself must not draw a second outline.
- */
 const inlineInput = css`
   flex: 1 1 auto;
   min-width: 4ch;
@@ -270,9 +144,6 @@ const inlineInput = css`
   }
 `;
 
-/** Caret deltas over the shared caret base (utils/picker-trigger): a
- * centered box pushed to the trigger's inline end, inert to pointers
- * (the open toggle belongs to the trigger, not the glyph). */
 const caret = css`
   align-items: center;
   justify-content: center;
@@ -280,15 +151,6 @@ const caret = css`
   pointer-events: none;
 `;
 
-/**
- * Searchable panel chrome on top of the shared tier-aware width
- * cascade (`pickerPanelWidth`): the panel itself stays a plain
- * container (a `display` declaration here would override the UA
- * sheet's `[popover]:not(:popover-open) { display: none }` and paint
- * the closed popover into the document flow) — the search input
- * (`pickerSearchInput`, utils/picker-trigger) and the inner listbox
- * stack as plain block flow inside the padding.
- */
 const panelSearch = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);
@@ -297,40 +159,19 @@ const panelSearch = css`
   padding: var(--haze-space-2);
 `;
 
-/** Scroll box of the searchable list — the plain listbox's `max-height`
- * cap re-applied to the inner element that now owns scrolling. */
 const listboxInner = css`
   max-height: 200px;
   overflow-y: auto;
 `;
 
-/** Plain-path group heading row: the shared group-heading typography
- * (`pickerGroupLabel`, utils/picker-trigger) plus the option-row inset. */
 const groupLabelRow = css`
   padding: var(--haze-space-1) var(--haze-space-3);
 `;
 
-/** Scrollport height of the virtualized list — the plain listbox's
- * `max-height` cap, so both modes cap out equally tall; shorter lists
- * size to their rows through `Math.min` at the call site. */
 const LISTBOX_MAX_HEIGHT = 200;
 
-/** Fixed row height for the virtualized path: the natural option-row
- * box — space-1 padding top+bottom (4+4) plus max(text-sm line box at
- * leading-normal 21, checkbox 1.125rem = 18) = 29. Rows are stretched
- * to fill it (`pickerVirtualRow`, utils/picker-trigger), so the two
- * cannot drift apart. */
 const OPTION_ROW_HEIGHT = 29;
 
-/**
- * Purely visual checkbox in front of each option, mirroring
- * CheckboxCore's look token for token. It cannot be a real input: a
- * focusable control inside the interactive option row is an axe
- * `no-focusable-content` violation (negative tabindex and aria-hidden
- * do not exempt it), so selection semantics live on the option row
- * alone — the trigger owns focus, Enter/Space toggle the highlighted
- * option.
- */
 const checkboxVisual = css`
   display: inline-block;
   flex-shrink: 0;
@@ -349,17 +190,11 @@ const checkboxVisual = css`
     border-color: var(--haze-color-border-hover);
   }
 
-  /* The drawn checkmark: gating (content/position/display) + anchor
-   * only. The geometry (5x9 border notch + rotate 45deg) is the shared
-   * checkMarkGlyph (utils/check-glyph.ts), composed at the element. */
   &::after {
     content: '';
     position: absolute;
     display: none;
     top: 2px;
-    /* physical: the checkmark is drawn from physical borders +
-       rotate(45) and stays unmirrored under RTL by industry convention
-       (same primitive as CheckboxCore). */
     left: 5px;
   }
 `;
@@ -394,45 +229,21 @@ export default function SelectFloating<T extends string | number = string>({
   ...rest
 }: SelectFloatingProps<T>) {
   const strings = useStrings('select');
-  // The create row's copy reuses the Combobox section's localized
-  // `create` string — Select has no own key for it and layering a new
-  // one would ripple through every built-in locale pack for the same
-  // sentence.
   const comboboxStrings = useStrings('combobox');
-  // Tags implies multiple semantics (chips, array value, toggling) on
-  // top of its own trigger shape — every `multiple` consumer below
-  // reads this resolved flag instead.
   const isMulti = multiple || tags;
-  // Tags moves the search input into the trigger, so the panel-top
-  // search input renders only for searchable-without-tags.
   const showPanelSearch = searchable && !tags;
   const selected: T[] = isMulti && Array.isArray(value) ? value : [];
-  // Single mode's raw value; '' is the empty sentinel for every T (the
-  // uncontrolled default in ./Select) — 0 stays a real selection.
   const selectedValue: T = !isMulti && !Array.isArray(value) ? value : ('' as T);
-  // maxCount cap: unselected options are locked once the selection
-  // reaches it (selected entries stay removable) — the shared lock
-  // computation (utils/picker-selection, Combobox parity).
   const maxCountReached = pickerMaxCountReached(
     isMulti,
     maxCount,
     selected.length
   );
-  // Panel visibility stays internal to the trigger — the pointer-safe
-  // open path lives in floating's onTriggerPointerDown/onTriggerClick.
   const [open, setOpen] = useControl(undefined, false);
-  // The search query is internal panel UI state (never a prop), reset
-  // on close — the shared hook owns the reset.
   const [query, setQuery] = usePanelQuery(open);
   const id = useId();
-  // The floating trigger host: the button in every mode but tags, the
-  // chip-box div there. HTMLElement-typed because of that split.
   const triggerRef = useRef<HTMLElement>(null);
-  // The consumer's ref rides the same trigger button the floating
-  // behavior anchors on.
   const setTriggerRef = useMergedRefs(triggerRef, ref);
-  // Tags mode: the box hosts the floating anchor while the consumer's
-  // ref merges onto the focusable inline input instead.
   const setTagsBoxRef = useCallbackRef(triggerRef);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -443,8 +254,6 @@ export default function SelectFloating<T extends string | number = string>({
   const activeOptionRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<VirtualListHandle>(null);
 
-  // `virtualized` resolution: object config enables and customizes,
-  // `true` enables with defaults, anything else keeps the plain DOM.
   const virtual = virtualized !== undefined && virtualized !== false;
   const virtualConfig = typeof virtualized === 'object' ? virtualized : undefined;
   const rowHeight = virtualConfig?.itemHeight ?? OPTION_ROW_HEIGHT;
@@ -459,11 +268,6 @@ export default function SelectFloating<T extends string | number = string>({
   });
 
   const allOptions = flattenSelectEntries(entries);
-  // While loading the options area shows a Spinner — no filtering runs
-  // (an empty pass would claim "no matches" about options we simply
-  // have not received yet) and keyboard navigation is inert. Remote
-  // mode (onSearch set) never filters locally either: the visible set
-  // is exactly the consumer's current entries, refetched per query.
   const visibleEntries = loading
     ? []
     : onSearch
@@ -471,13 +275,6 @@ export default function SelectFloating<T extends string | number = string>({
       : filterSelectEntries(entries, query);
   const visibleOptions = flattenSelectEntries(visibleEntries);
 
-  // Tags creation row (Combobox's creatable contract): the shared
-  // offer formula (utils/picker-selection) plus Select's own dedupe —
-  // a tag's label may differ from its value, so the query can miss
-  // every label filter yet already exist as a selected tag or an
-  // option value; committing it would be a no-op, so it is not offered
-  // at all. It leads the navigable list, so keyboard and aria-set
-  // semantics treat it as a regular option.
   const trimmedQuery = query.trim();
   const createValue = trimmedQuery as T;
   const showCreateItem =
@@ -496,29 +293,18 @@ export default function SelectFloating<T extends string | number = string>({
         label: formatString(comboboxStrings.create, { query: trimmedQuery }),
       }
     : undefined;
-  // The entry set the panel renders and the keyboard walks: the
-  // consumer's filtered entries, with the create row prepended when
-  // offered. Non-tags paths are byte-identical (no row is layered).
   const panelEntries: SelectEntryData<T>[] =
     showCreateItem && createOption
       ? [{ kind: 'option', option: createOption }, ...visibleEntries]
       : visibleEntries;
   const navigableOptions = flattenSelectEntries(panelEntries);
 
-  // The clamped flat-index highlight shared with Combobox
-  // (utils/use-listbox-navigation); every consumed navigation key also
-  // opens the panel from the closed state (a no-op while open), and a
-  // changed query re-highlights the first match during render (MUI
-  // Autocomplete behavior: Enter right after typing picks it without
-  // an arrow press first).
   const { activeIndex, handleNavigationKey } = useListboxNavigation(
     navigableOptions.length,
     () => setOpen(true),
     { query, reset: 'first-match' }
   );
 
-  // Flat index at which each entry's options begin — the bridge between
-  // the grouped render structure and the flat keyboard/aria order.
   const entryOffsets = panelEntries.reduce<{ offsets: number[]; flat: number }>(
     (acc, entry) => ({
       offsets: [...acc.offsets, acc.flat],
@@ -527,9 +313,6 @@ export default function SelectFloating<T extends string | number = string>({
     { offsets: [], flat: 0 }
   ).offsets;
 
-  // Row DOM ids and the trigger's gated aria-activedescendant,
-  // shared with Combobox (utils/picker-trigger's pickerOptionAria —
-  // the id scheme and the open/existing-row gates live there).
   const { optionId, activeDescendant } = pickerOptionAria(
     id,
     open,
@@ -537,9 +320,6 @@ export default function SelectFloating<T extends string | number = string>({
     activeIndex
   );
 
-  // The searchable panel hosts the listbox one level down (the search
-  // input must not sit inside a listbox), so the trigger's
-  // aria-controls targets the inner element there.
   const listboxId = `${id}-listbox`;
 
   useHighlightScroll({
@@ -550,11 +330,6 @@ export default function SelectFloating<T extends string | number = string>({
     rowRef: activeOptionRef,
   });
 
-  // Focus lands in the panel's search input whenever the searchable
-  // popup is actually shown (gated on `shown` — focus on a still-hidden
-  // popover is silently dropped by real engines), so typing filters
-  // straight away. Tags keeps focus in its always-mounted trigger
-  // input instead.
   useFocusWhenShown(
     showPanelSearch && open && floating.shown,
     () => searchRef.current
@@ -563,9 +338,6 @@ export default function SelectFloating<T extends string | number = string>({
   useSearchReport(onSearch, query);
 
   const toggleOption = (optionValue: T) => {
-    // Toggle + maxCount rejection (utils/picker-selection): a select
-    // rejected at the cap returns the same array, hence the identity
-    // gate.
     const next = togglePickerValue(selected, optionValue, maxCountReached);
     if (next !== selected) onChange(next);
   };
@@ -581,10 +353,6 @@ export default function SelectFloating<T extends string | number = string>({
     onChange(isMulti ? [] : ('' as T));
   };
 
-  /** Tags creation: append the trimmed query as a new tag and clear the
-   * input so the next keystroke starts fresh. Dedupe is guaranteed by
-   * the offer condition (showCreateItem), the includes check is belt
-   * and braces for programmatic callers. */
   const commitCreate = () => {
     if (!selected.includes(createValue)) {
       onChange([...selected, createValue]);
@@ -592,20 +360,11 @@ export default function SelectFloating<T extends string | number = string>({
     setQuery('');
   };
 
-  /** Focus return target after a close-from-panel path: the trigger
-   * button everywhere, the inline input in tags mode (focus already
-   * lives there and should survive the close). */
   const returnFocus = () => {
     if (tags) searchRef.current?.focus();
     else triggerRef.current?.focus();
   };
 
-  /** Pick one option: multiple toggles and keeps the panel open, single
-   * commits the value, closes the panel and returns focus to the
-   * trigger. The tags create row routes to commitCreate instead of the
-   * toggle semantics (re-creating an existing tag must not deselect
-   * it). Option-level disabled rows are inert — the keyboard path
-   * lands here instead of the click's rowDisabled gate. */
   const choose = (optionValue: T) => {
     if (showCreateItem && optionValue === createValue) {
       commitCreate();
@@ -614,7 +373,6 @@ export default function SelectFloating<T extends string | number = string>({
     if (allOptions.find((o) => o.value === optionValue)?.disabled) return;
     if (isMulti) {
       toggleOption(optionValue);
-      // Tags keeps typing: the query that produced the pick is spent.
       if (tags) setQuery('');
       return;
     }
@@ -623,19 +381,10 @@ export default function SelectFloating<T extends string | number = string>({
     returnFocus();
   };
 
-  /** The close path of the keydown sites' shared Enter/Escape arms
-   * (utils/picker-selection's pickerCommitKey). */
   const closePanel = () => setOpen(false);
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    // The shared Arrow/Home/End skeleton (clamped highlight + open from
-    // the closed state) consumes the navigation keys; the site keys
-    // below compose after it.
     if (handleNavigationKey(e)) return;
-    // No typeahead on the trigger: options are also reachable by
-    // scrolling the open panel, and searchable mode types into the
-    // panel's search input — the single-mode native select keeps its
-    // own typeahead.
     if (
       pickerCommitKey(e, {
         items: navigableOptions,
@@ -648,11 +397,6 @@ export default function SelectFloating<T extends string | number = string>({
     )
       return;
     if (e.key === 'Backspace') {
-      // Keyboard parity for the pointer-only affordances: multiple
-      // drops the most recently selected chip (utils/
-      // picker-selection's dropLastPickerValue), single (clearable)
-      // empties the value — see PickerChips/PickerClearButton
-      // (utils/picker-chips).
       if (isMulti && selected.length > 0) {
         e.preventDefault();
         onChange(dropLastPickerValue(selected));
@@ -663,14 +407,6 @@ export default function SelectFloating<T extends string | number = string>({
     }
   };
 
-  // The tags trigger's inline input owns focus permanently (panel open
-  // or closed), so it drives the full navigation itself: the shared
-  // skeleton's arrows/Home/End also open the panel from the closed
-  // state, Enter commits the highlighted row (option or create row —
-  // both are plain rows in `navigableOptions`), Escape closes while
-  // keeping focus in the field, and Backspace on an empty query removes
-  // the last chip (Combobox parity — the pointer-only chip × has no
-  // keyboard twin).
   const handleTagsKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (handleNavigationKey(e)) return;
     if (
@@ -689,11 +425,6 @@ export default function SelectFloating<T extends string | number = string>({
     }
   };
 
-  // The panel search input owns focus while the searchable popup is
-  // open, so it drives the same navigation: the shared skeleton's
-  // arrows/Home/End move the highlight (caret motion suppressed),
-  // Enter picks, Escape closes and returns focus to the trigger. Plain
-  // typing filters through onChange.
   const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (handleNavigationKey(e)) return;
     pickerCommitKey(e, {
@@ -706,20 +437,10 @@ export default function SelectFloating<T extends string | number = string>({
     });
   };
 
-  // One option row, shared by the plain list and the virtualized
-  // renderItem so both paths stay in lockstep (aria ids, set semantics,
-  // active styling, choosing). `i` is the flat index across groups —
-  // the same coordinate aria-activedescendant and the keyboard use.
   const renderOption = (option: SelectOptionData<T>, i: number) => {
     const isSelected = isMulti
       ? selected.includes(option.value)
       : option.value === selectedValue;
-    // The create row is neither toggleable-disabled (it is suppressed
-    // at the cap instead) nor checkbox-carrying — it is a commit
-    // affordance, not a set member. Option-level disabled (from
-    // `<Option disabled>` or the `options` prop) joins the maxCount
-    // lock under the same inert-row contract (utils/
-    // picker-selection's pickerRowDisabled).
     const isCreateRow = showCreateItem && i === 0;
     const rowDisabled = pickerRowDisabled(
       option.disabled,
@@ -769,8 +490,6 @@ export default function SelectFloating<T extends string | number = string>({
     <PickerClearButton
       title={strings.clear}
       className={classNames?.clearButton}
-      // Focus return rides the closure: back to the inline input in
-      // tags mode, the trigger button everywhere else.
       onClear={() => {
         clearValue();
         returnFocus();
@@ -778,9 +497,6 @@ export default function SelectFloating<T extends string | number = string>({
     />
   ) : undefined;
 
-  // The chip set of a multiple/tags trigger, shared by both shapes —
-  // the shared row (utils/picker-chips) with the overflow badge of
-  // `maxTagCount` included.
   const chips = (
     <PickerChips
       values={selected}
@@ -794,9 +510,6 @@ export default function SelectFloating<T extends string | number = string>({
   );
 
   const triggerBody = isMulti ? (
-    // Tags always renders the input (it carries the placeholder when
-    // the selection is empty), so the chip-less state is just the
-    // empty fragment there.
     tags || selected.length > 0 ? (
       chips
     ) : (
@@ -810,12 +523,6 @@ export default function SelectFloating<T extends string | number = string>({
     <span data-slot='value' x-class={[truncate, triggerLabel]}>{labelFor(selectedValue)}</span>
   );
 
-  // The options area of the panel. An empty visible list (loading, or a
-  // query without matches) renders a state block instead of the
-  // listbox: an option-less element wearing role="listbox" is an axe
-  // aria-required-children violation, and while loading the Spinner's
-  // role="status" announces the state on its own. The create row counts
-  // as a visible option (tags mode).
   const hasVisibleOptions = !loading && navigableOptions.length > 0;
 
   const optionsList = virtual ? (
@@ -866,11 +573,6 @@ export default function SelectFloating<T extends string | number = string>({
     <PickerPanelEmpty label={strings.noMatch} />
   );
 
-  // Tags mode: the forwardable `disabled` rides the input (a div has
-  // no native disabled), the box mirrors it as aria-disabled for the
-  // visual + pointer gate (see the trigger css). The accessible name
-  // routes to the input too — the box div carries no role, so an
-  // aria-label spread there would name nothing.
   const {
     disabled: disabledProp,
     'aria-label': ariaLabel,
@@ -879,11 +581,6 @@ export default function SelectFloating<T extends string | number = string>({
   } = rest;
   const disabled = Boolean(disabledProp);
 
-  // The tags inline input — the focusable field of the chip-box
-  // trigger (an input nested in a button would be invalid HTML, hence
-  // the div box). Focus opens the panel, typing filters and re-opens,
-  // and the input's own click keeps the panel open instead of letting
-  // the box's handler run for it.
   const tagsInput = (
     <input
       ref={setTagsInputRef}
@@ -905,10 +602,6 @@ export default function SelectFloating<T extends string | number = string>({
         setOpen(true);
       }}
       onFocus={() => setOpen(true)}
-      // Clicking the field itself always means "open" (even when focus
-      // already sits here — e.g. after an Escape close — no focus event
-      // would fire), and the stop keeps the box's toggle from closing
-      // the panel from inside the field.
       onClick={(e) => {
         e.stopPropagation();
         setOpen(true);
@@ -922,11 +615,6 @@ export default function SelectFloating<T extends string | number = string>({
     <div x-class={wrapper}>
       {tags ? (
         <div
-          // Spread first — the floating handlers below must win over a
-          // spread (same rationale as the button trigger). The select →
-          // button-typed rest needs the same element widening cast as
-          // SelectCore's mode boundary — only the handler generics
-          // differ between the two attribute sets.
           {...(restWithoutDisabled as Omit<
             ComponentPropsWithoutRef<'div'>,
             'ref' | 'children' | 'contentEditable' | 'dangerouslySetInnerHTML'
@@ -938,12 +626,6 @@ export default function SelectFloating<T extends string | number = string>({
           data-clearable={clearable || undefined}
           onPointerDown={floating.onTriggerPointerDown}
           onClick={() => {
-            // Tags boxes never toggle closed from inside: the field is
-            // for typing, so any box click (input, chips gutter, caret)
-            // means open — closing belongs to Escape and outside
-            // pointers (Mantine TagsInput contract). The refocus also
-            // survives the blur a gutter mousedown causes in real
-            // engines; its focus event re-opens in the same direction.
             setOpen(true);
             searchRef.current?.focus();
           }}
@@ -956,10 +638,6 @@ export default function SelectFloating<T extends string | number = string>({
         </div>
       ) : (
         <PickerTrigger
-          // Spread first — the wiring inside PickerTrigger must win
-          // over a spread, or a stray onClick could disable the open
-          // toggle entirely (same rationale as SelectCore's onChange
-          // ordering).
           {...rest}
           ref={setTriggerRef}
           behavior={floating}
@@ -992,9 +670,6 @@ export default function SelectFloating<T extends string | number = string>({
             type='text'
             aria-label={strings.searchLabel}
             placeholder={strings.searchPlaceholder}
-            // aria-controls/aria-autocomplete reference the listbox
-            // element, which only renders while options are visible —
-            // dangling ids (loading, no-match) are axe violations.
             {...(hasVisibleOptions && {
               'aria-controls': listboxId,
               'aria-autocomplete': 'list' as const,

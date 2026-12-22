@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Textarea ──────────────────────────────────────────────────
 export default function TextareaDemo() {
   return (
     <DemoPage

@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── DateRangePicker ────────────────────────────────────────────
 export default function DateRangePickerDemo() {
   const [, , startCtrl] = useControl(undefined, '2026-01-15');
   const [start] = useControl(startCtrl);

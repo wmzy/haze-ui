@@ -1,29 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generate public/sitemap.xml + public/robots.txt for the docs site
- * (GitHub Pages deployment — see the `deploy` script).
- *
- * URLs are enumerated from the app's own route sources, never a
- * hand-maintained list:
- *   - static paths come from src/views/index.tsx (the HistoryRouter route
- *     table — every `path:` literal in that file is a route);
- *   - the dynamic '/components/:name' route expands to one URL per
- *     registered demo key in src/views/ComponentDetail/index.tsx — only
- *     registered demos render, every other name 404s, so the registry is
- *     the authoritative page set.
- *
- * The site origin is package.json's "homepage" — the same URL the demo
- * build's vite `base: '/haze-ui/'` serves under, and the one robots.txt
- * must reference absolutely.
- *
- * The output is deterministic (route declaration + demo registry order, no
- * timestamps) and writes are idempotent (untouched when unchanged).
- *
- * CLI:  node scripts/generate-sitemap.mjs
- * API:  import { writeSitemap } from './scripts/generate-sitemap.mjs'
- *       (vite.config.mts runs it in the props-docgen plugin's
- *       configResolved, next to writeSearchIndex)
- */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -38,10 +13,8 @@ import {
 } from './cli-utils.mjs';
 import { parseSource } from './ts-source.mjs';
 
-/** The dynamic component route in src/views/index.tsx. */
 const COMPONENT_ROUTE = '/components/:name';
 
-/** Every `path: '...'` literal in src/views/index.tsx, declaration order. */
 function readStaticRoutes(rootDir) {
   const sourceFile = parseSource(
     path.join(rootDir, 'src/views/index.tsx')
@@ -62,7 +35,6 @@ function readStaticRoutes(rootDir) {
   return [...new Set(routes)];
 }
 
-/** Keys of the `const demos = { ... }` registry (the rendered component pages). */
 function readComponentRoutes(rootDir) {
   const sourceFile = parseSource(
     path.join(rootDir, 'src/views/ComponentDetail/index.tsx')
@@ -94,12 +66,6 @@ const escapeXml = (text) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-/**
- * All sitemap routes (site-relative, '/components/button' style), static
- * declaration order with the dynamic component route expanded in place.
- * `rootDir` defaults to the repo root — pass it explicitly when this
- * module is inlined into a bundler context (vite.config.mts).
- */
 export function generateSitemapRoutes(rootDir = defaultRoot()) {
   const staticRoutes = readStaticRoutes(rootDir);
   if (!staticRoutes.includes(COMPONENT_ROUTE)) {
@@ -120,11 +86,6 @@ export function generateSitemapRoutes(rootDir = defaultRoot()) {
   );
 }
 
-/**
- * Write public/sitemap.xml + public/robots.txt. Idempotent: files whose
- * content is unchanged are not touched (keeps watcher/build timestamps
- * stable).
- */
 export function writeSitemap(rootDir = defaultRoot()) {
   const pkg = readJson(rootDir, 'package.json');
   if (typeof pkg.homepage !== 'string' || !/^https?:\/\//.test(pkg.homepage)) {

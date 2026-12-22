@@ -37,29 +37,15 @@ import {
 } from './data-table-shared';
 import { dataTableFeatures } from './features';
 
-/*
- * Body-section rendering of the DataTable split: data rows (with the
- * selection cell, inline editors, tree expanders and expansion panels),
- * the loading skeleton, the empty state and the filter row — extracted
- * verbatim from `DataTable` as plain render functions over one view
- * object, so the reconciled element sequence is unchanged.
- */
 
-/** Everything the body renders read — assembled by `DataTable` each
- *  commit. */
 export type DataTableRowsView<TData extends RowData> = {
   table: ReactTable<typeof dataTableFeatures, TData>;
   selectable: boolean;
   leafHeaders: Header<typeof dataTableFeatures, TData>[];
-  /** Selection-cell class: `checkCell` without a colgroup, the `nowrap`
-   *  twin wherever one owns the width. */
   checkCellStyle: string;
   selectionFixedSpec: FixedCellSpec | undefined;
   fixedById: Map<string, FixedCellSpec>;
-  /** `classNames.row` slot class. */
   rowClassName: string | undefined;
-  /** Pre-guarded row click handler (clicks in interactive cell content
-   *  already filtered out). */
   handleRowClick:
     | ((row: TData, event: MouseEvent<HTMLTableRowElement>) => void)
     | undefined;
@@ -80,11 +66,8 @@ export type DataTableRowsView<TData extends RowData> = {
   renderExpandedRow:
     | ((row: Row<typeof dataTableFeatures, TData>) => ReactNode)
     | undefined;
-  /** useId instance seed for the expansion-panel row ids. */
   instanceId: string;
-  /** Total rendered column count (leaf columns + selection). */
   columnCount: number;
-  /** Custom empty-state node; defaults to the `Empty` component. */
   empty: ReactNode;
   filterPlaceholder: string;
 };
@@ -131,8 +114,6 @@ const expander = css`
     background: var(--haze-color-bg-subtle);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed below
-     at the expand button's x-class. */
 `;
 
 const expanderIcon = css`
@@ -143,31 +124,20 @@ const expanderIcon = css`
   }
 `;
 
-/* Expansion panel cell: spans every rendered column on its own row. */
 const panelCell = css`
   padding: var(--haze-space-3);
   background: var(--haze-color-bg-subtle);
 `;
 
-/* Tree indentation: an inline-block spacer in the first content cell,
- * one `--haze-space-4` per depth level (inline style carries the depth
- * multiple). aria-hidden — purely presentational shifting. */
 const treeIndent = css`
   display: inline-block;
   vertical-align: middle;
 `;
 
-/* Editable cell, at rest: hints at the affordance. The focus ring itself
- * lives on the shared navigable-cell class below — every tbody cell is a
- * roving-tabindex stop, editable or not. */
 const editableCell = css`
   cursor: text;
 `;
 
-/* Navigable cell focus ring: inset so it stays inside the cell borders
- * under sticky headers and fixed columns. Every tbody data/selection cell
- * carries it (the resize handles and interactive cell content keep their
- * own rings). */
 const navCell = css`
   &:focus-visible {
     outline: none;
@@ -175,10 +145,6 @@ const navCell = css`
   }
 `;
 
-/** One data row: the selection cell, the leaf cells (editors, tree
- *  indent, expanders) and the expansion panel row when open. Keyed
- *  fragment (not a bare fragment) — row identity across reorders
- *  (sorting, filtering) must reconcile by row id, not by position. */
 export function renderDataTableRow<TData extends RowData>(
   row: Row<typeof dataTableFeatures, TData>,
   view: DataTableRowsView<TData>
@@ -203,14 +169,10 @@ export function renderDataTableRow<TData extends RowData>(
     columnCount,
   } = view;
 
-  // Expansion panel row id, referenced by the expander's `aria-controls`.
-  // Row ids are consumer-defined, so stray whitespace is neutralized.
   const panelId = (rowId: string) =>
     `${instanceId}-${rowId.replace(/\s+/g, '-')}-panel`;
 
   return (
-    // Keyed fragment (not a bare fragment) — row identity across reorders
-    // (sorting, filtering) must reconcile by row id, not by position.
     <Fragment key={row.id}>
       <tr
         key={row.id}
@@ -262,9 +224,6 @@ export function renderDataTableRow<TData extends RowData>(
         )}
         {row.getVisibleCells().map((cell, cellIndex) => {
           const fixedSpec = fixedById.get(cell.column.id);
-          // Editing is resolved per leaf column: the table-level switch
-          // gates it, `meta.editor` picks the kind (`'text'` default,
-          // `false` opts out).
           const editor: DataTableColumnMeta['editor'] = editable
             ? (cell.column.columnDef.meta?.editor ?? 'text')
             : false;
@@ -398,7 +357,6 @@ export function renderDataTableRow<TData extends RowData>(
   );
 }
 
-/** One skeleton row: a `Skeleton` per rendered cell, selection included. */
 export function renderSkeletonRow<TData extends RowData>(
   view: DataTableRowsView<TData>,
   rowIndex: number
@@ -447,7 +405,6 @@ export function renderSkeletonRow<TData extends RowData>(
   );
 }
 
-/** The empty state: one full-width cell across every rendered column. */
 export function renderEmptyRow<TData extends RowData>(
   view: DataTableRowsView<TData>
 ): ReactNode {
@@ -465,12 +422,6 @@ export function renderEmptyRow<TData extends RowData>(
   );
 }
 
-/** The filter row: rendered as the first body section directly below the
- *  header, one input per filterable leaf column (an empty cell keeps the
- *  columns aligned elsewhere). A dedicated tbody keeps the inputs out of
- *  the header's `columnheader` semantics; under `stickyHeader` it scrolls
- *  away with the body, and in virtualized mode it stays pinned with the
- *  header table above the scrolling rows. */
 export function renderFilterBody<TData extends RowData>(
   view: DataTableRowsView<TData>
 ): ReactNode {

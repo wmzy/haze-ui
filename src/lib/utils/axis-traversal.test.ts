@@ -11,7 +11,6 @@ describe('axisMove', () => {
   it('mirrors the horizontal arrows under RTL and keeps Home/End invariant', () => {
     expect(axisMove('ArrowRight', 'horizontal', 'ltr')).toEqual({ step: 1 });
     expect(axisMove('ArrowLeft', 'horizontal', 'ltr')).toEqual({ step: -1 });
-    // In a dir="rtl" row ArrowLeft is the visually-forward arrow
     expect(axisMove('ArrowLeft', 'horizontal', 'rtl')).toEqual({ step: 1 });
     expect(axisMove('ArrowRight', 'horizontal', 'rtl')).toEqual({ step: -1 });
     expect(axisMove('Home', 'horizontal', 'rtl')).toEqual({ edge: 'first' });
@@ -67,7 +66,6 @@ describe('findWrapIndex', () => {
   });
 
   it('normalizes negative and overflowing start values', () => {
-    // Menu's virtualized rows use -1 for "focus not on a row"
     expect(findWrapIndex(3, -1, (index) => index === 2)).toBe(2);
     expect(findWrapIndex(3, -4, (index) => index === 2)).toBe(2);
     expect(findWrapIndex(3, 3, (index) => index === 0)).toBe(0);
@@ -94,7 +92,6 @@ describe('axisMoveTarget', () => {
   });
 
   it('steps from `entry` while focus sits on no item; edge jumps ignore it', () => {
-    // Segmented: the arrows step relative to the selected stop
     expect(axisMoveTarget({ step: 1 }, { current: -1, length: 4, entry: 1 })).toBe(2);
     expect(axisMoveTarget({ step: -1 }, { current: -1, length: 4, entry: 1 })).toBe(0);
     expect(axisMoveTarget({ edge: 'first' }, { current: -1, length: 4, entry: 1 })).toBe(0);
@@ -105,7 +102,6 @@ describe('axisMoveTarget', () => {
     const enabled = (index: number) => index !== 1;
     expect(axisMoveTarget({ step: 1 }, { current: 0, length: 3, isFocusable: enabled })).toBe(2);
     expect(axisMoveTarget({ step: -1 }, { current: 2, length: 3, isFocusable: enabled })).toBe(0);
-    // Only index 1 is enabled: every walk wraps around to it
     const onlyMiddle = (index: number) => index === 1;
     expect(axisMoveTarget({ step: 1 }, { current: 1, length: 3, isFocusable: onlyMiddle })).toBe(1);
     expect(axisMoveTarget({ step: 1 }, { current: -1, length: 3, isFocusable: onlyMiddle })).toBe(1);
@@ -113,7 +109,7 @@ describe('axisMoveTarget', () => {
   });
 
   it('jumps to the first/last focusable item from wherever focus sits', () => {
-    const enabled = (index: number) => index % 2 === 0; // 0, 2, 4
+    const enabled = (index: number) => index % 2 === 0;
     expect(
       axisMoveTarget({ edge: 'first' }, { current: 3, length: 5, isFocusable: enabled })
     ).toBe(0);

@@ -4,7 +4,6 @@ import { row } from '../styles';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── VisuallyHidden ───────────────────────────────────────────
 export default function VisuallyHiddenDemo() {
   return (
     <DemoPage

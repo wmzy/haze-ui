@@ -3,8 +3,6 @@ import { createRef } from 'react';
 
 import Heatmap from './Heatmap';
 
-// One aligned week: Sun 2026-01-04 .. Sat 2026-01-10 (Jan 1 2026 is a
-// Thursday) — the grid is exactly 7 cells, no alignment padding.
 const WEEK = { startDate: '2026-01-04', endDate: '2026-01-10' };
 
 const cell = (
@@ -30,11 +28,11 @@ describe('Heatmap', () => {
       <Heatmap
         {...WEEK}
         data={[
-          { date: '2026-01-05', value: 4 }, // max → 4
-          { date: '2026-01-06', value: 2 }, // ceil(0.5·4) → 2
-          { date: '2026-01-07', value: 1 }, // ceil(0.25·4) → 1
-          { date: '2026-01-08', value: 3 }, // → 3
-          { date: '2026-01-09', value: 0 }, // no activity → 0
+          { date: '2026-01-05', value: 4 },
+          { date: '2026-01-06', value: 2 },
+          { date: '2026-01-07', value: 1 },
+          { date: '2026-01-08', value: 3 },
+          { date: '2026-01-09', value: 0 },
         ]}
       />
     );
@@ -82,9 +80,9 @@ describe('Heatmap', () => {
         {...WEEK}
         levels={2}
         data={[
-          { date: '2026-01-05', value: 4 }, // max → 2
-          { date: '2026-01-06', value: 2 }, // ceil(0.5·2) → 1
-          { date: '2026-01-07', value: 3 }, // ceil(0.75·2) → 2
+          { date: '2026-01-05', value: 4 },
+          { date: '2026-01-06', value: 2 },
+          { date: '2026-01-07', value: 3 },
         ]}
       />
     );
@@ -198,8 +196,6 @@ describe('Heatmap', () => {
 
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const options = { rules: { region: { enabled: false } } };
     const { unmount } = render(
       <Heatmap

@@ -10,7 +10,6 @@ import { useToastContext } from './ToastContext';
 import useToast from './useToast';
 import { toast } from './toast-channel';
 
-/** Renders the live toast list length inside the container. */
 function ToastCount() {
   const { toasts } = useToastContext();
   return <div data-testid="toast-count">{toasts.length}</div>;
@@ -39,8 +38,6 @@ describe('Toast', () => {
           Message
         </Toast>
       );
-      // Only danger interrupts (role="alert"); the rest queue politely
-      // (role="status").
       const expected = variant === 'danger' ? 'alert' : 'status';
       const unexpected = expected === 'alert' ? 'status' : 'alert';
       expect(screen.getByRole(expected)).toHaveTextContent('Message');
@@ -99,9 +96,6 @@ describe('Toast', () => {
   });
 
   it('keeps the default DOM untouched — exactly content + close, no icon', () => {
-    // The e2e toast-open baseline pins this structure: without an action
-    // or title, and on a non-loading variant, the root holds exactly the
-    // content wrapper and the dismiss button, nothing else.
     render(<Toast onClose={vi.fn()} duration={0}>Message</Toast>);
     const root = screen.getByRole('status');
     expect(root.childElementCount).toBe(2);
@@ -124,7 +118,6 @@ describe('Toast', () => {
     const action = screen.getByRole('button', { name: 'Undo' });
     const close = screen.getByRole('button', { name: 'Close' });
     expect(root.childElementCount).toBe(3);
-    // DOM order contract: content → action → close.
     expect(root.children[1]).toBe(action);
     expect(root.children[2]).toBe(close);
     expect(root.children[0]).toHaveTextContent('Message');
@@ -136,8 +129,6 @@ describe('Toast', () => {
         Working…
       </Toast>
     );
-    // aria-hidden art: the toast root is the live region — the glyph must
-    // not announce anything of its own.
     const glyph = screen.getByRole('status').querySelector('svg');
     expect(glyph).toBeInTheDocument();
     expect(glyph).toHaveAttribute('aria-hidden', 'true');
@@ -151,13 +142,10 @@ describe('Toast', () => {
       </Toast>
     );
     const root = screen.getByRole('status');
-    // The body wrapper now carries exactly the title and description.
     const body = root.children[0] as HTMLElement;
     expect(body.childElementCount).toBe(2);
     expect(body.children[0]).toHaveTextContent('Network unstable');
     expect(body.children[1]).toHaveTextContent('Falling back to the cached copy.');
-    // Without a title the body renders the content directly (plain text:
-    // the body wrapper IS the text element, no extra description div).
     render(<Toast onClose={vi.fn()} duration={0}>Bare</Toast>);
     const bareRoot = screen
       .getByText('Bare')
@@ -197,9 +185,6 @@ describe('Toast', () => {
     render(<Toast onClose={onClose} duration={3000}>Message</Toast>);
 
     vi.advanceTimersByTime(1000);
-    // RTL's asyncWrapper parks userEvent on a fake setTimeout(0) that only a
-    // concurrent clock advance can flush (it tries jest.advanceTimersByTime,
-    // which is a no-op under vitest).
     const hoverPromise = user.hover(screen.getByText('Message'));
     await vi.advanceTimersByTimeAsync(0);
     await hoverPromise;
@@ -207,7 +192,6 @@ describe('Toast', () => {
     vi.advanceTimersByTime(10_000);
     expect(onClose).not.toHaveBeenCalled();
 
-    // 1000ms elapsed while running, so only 2000ms of budget are left.
     const unhoverPromise = user.unhover(screen.getByText('Message'));
     await vi.advanceTimersByTimeAsync(0);
     await unhoverPromise;
@@ -252,17 +236,17 @@ describe('Toast', () => {
     const hoverPromise = user.hover(screen.getByText('Message'));
     await vi.advanceTimersByTimeAsync(0);
     await hoverPromise;
-    fireEvent.focus(closeBtn); // second pause source, must not re-arm the timer
+    fireEvent.focus(closeBtn);
     vi.advanceTimersByTime(10_000);
     expect(onClose).not.toHaveBeenCalled();
 
-    const unhoverPromise = user.unhover(screen.getByText('Message')); // still focused
+    const unhoverPromise = user.unhover(screen.getByText('Message'));
     await vi.advanceTimersByTimeAsync(0);
     await unhoverPromise;
     vi.advanceTimersByTime(10_000);
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.blur(closeBtn); // resume with the 2000ms left since the hover
+    fireEvent.blur(closeBtn);
     vi.advanceTimersByTime(1999);
     expect(onClose).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
@@ -281,7 +265,6 @@ describe('Toast', () => {
     rerender(
       <Toast onClose={() => { onClose(); }} duration={3000}>Message</Toast>
     );
-    // Only 1000ms of budget remain; a re-armed timer would need the full 3000ms.
     vi.advanceTimersByTime(1000);
     expect(onClose).toHaveBeenCalledOnce();
     vi.useRealTimers();
@@ -328,8 +311,6 @@ describe('ToastContainer + useToast', () => {
 
     expect(screen.getByText('Temp')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    // Removal is two-phase: the toast unmounts once the exit settles
-    // (immediately under jsdom, which reports no animation duration).
     await waitFor(() =>
       expect(screen.queryByText('Temp')).not.toBeInTheDocument()
     );
@@ -349,18 +330,15 @@ describe('ToastContainer + useToast', () => {
       result.current('Temp', { duration: 0 });
     });
 
-    // Entering: mounted with data-state="open" on the toast root.
     expect(screen.getByRole('status')).toHaveAttribute('data-state', 'open');
     expect(screen.getByTestId('toast-count')).toHaveTextContent('1');
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
-    // Exit in flight: still mounted and listed, but flipped to closed.
     expect(screen.getByRole('status')).toHaveAttribute('data-state', 'closed');
     expect(screen.getByText('Temp')).toBeInTheDocument();
     expect(screen.getByTestId('toast-count')).toHaveTextContent('1');
 
-    // Exit settled: unmounted from the DOM and removed from the list.
     await waitFor(() =>
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
     );
@@ -377,8 +355,6 @@ describe('ToastContainer + useToast', () => {
       result.current('Animated', { duration: 0 });
     });
 
-    // Simulate a browser that computed the toastOut animation (jsdom
-    // itself reports no durations, making every exit settle instantly).
     const toastEl = screen.getByRole('status');
     const real = window.getComputedStyle.bind(window);
     const styleSpy = vi
@@ -399,7 +375,6 @@ describe('ToastContainer + useToast', () => {
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-      // Past the double frame: the settle is listening, the exit is pending.
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 60));
       });
@@ -488,9 +463,6 @@ describe('ToastContainer + useToast', () => {
       });
     });
 
-    // Same DOM node survives the patch (same id → same React key): no
-    // unmount/remount, so no exit→enter sequence and the toast never
-    // re-enters — it only flipped variant (status → alert).
     const after = screen.getByRole('alert');
     expect(after).toBe(el);
     expect(after).toHaveAttribute('data-state', 'open');
@@ -516,8 +488,6 @@ describe('ToastContainer + useToast', () => {
       result.current.update(ids[0]!, { content: 'Still counting' });
     });
 
-    // 1000ms of the ORIGINAL budget remain: closing here proves the patch
-    // did not re-arm (a re-armed 3000ms countdown would still be open).
     act(() => {
       vi.advanceTimersByTime(999);
     });
@@ -547,8 +517,6 @@ describe('ToastContainer + useToast', () => {
       result.current.update(ids[0]!, { duration: 5000 });
     });
 
-    // The new budget runs in full from the update: still open at +4999
-    // (the old countdown would have closed at +1000).
     act(() => {
       vi.advanceTimersByTime(4999);
     });
@@ -598,7 +566,6 @@ describe('ToastContainer + useToast', () => {
     act(() => {
       void toast.promise(job, { loading: 'Working…', duration: 0 });
     });
-    // The pending phase rides the loading variant: spinner glyph present.
     const loadingRoot = screen.getByRole('status');
     expect(loadingRoot.querySelector('svg')).toBeInTheDocument();
 
@@ -606,7 +573,6 @@ describe('ToastContainer + useToast', () => {
       await Promise.resolve();
       resolveJob();
     });
-    // Settled: same element patched to success — the glyph is gone.
     expect(screen.getByRole('status')).toBe(loadingRoot);
     expect(screen.getByRole('status').querySelector('svg')).not.toBeInTheDocument();
     expect(loadingRoot).toHaveTextContent('Success');
@@ -629,7 +595,6 @@ describe('ToastContainer + useToast', () => {
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(onClick).toHaveBeenCalledOnce();
-    // close defaults to true: the toast leaves without touching the ×.
     await waitFor(() =>
       expect(screen.queryByText('Archived')).not.toBeInTheDocument()
     );
@@ -678,7 +643,6 @@ describe('ToastContainer + useToast', () => {
       });
     });
 
-    // Same element patched, not remounted.
     expect(screen.getByRole('status')).toBe(el);
     const action = screen.getByRole('button', { name: 'Undo' });
     await user.click(action);
@@ -702,8 +666,6 @@ describe('ToastContainer + useToast', () => {
       });
     });
 
-    // The action is a real button first in the tab order (the toast body
-    // holds no focusable content).
     await user.tab();
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -727,7 +689,6 @@ describe('ToastContainer + useToast', () => {
     const root = screen.getByRole('status');
     expect(root).toHaveTextContent('Crunching numbers…');
     expect(root.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    // duration defaults to 0 — no countdown is ever armed.
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
@@ -799,8 +760,6 @@ describe('ToastContainer + useToast', () => {
 });
 
 describe('imperative toast()', () => {
-  // toast() holds module-level state (pending queue + subscribers) that
-  // would otherwise leak across tests.
   afterEach(() => {
     act(() => {
       toast.dismiss();
@@ -880,7 +839,6 @@ describe('imperative toast()', () => {
     const failed = screen.getByText('Failed').closest('[role="alert"]');
     expect(saved).toBeInTheDocument();
     expect(failed).toBeInTheDocument();
-    // Distinct variants land on distinct classes of the toast root.
     expect(saved?.className).not.toBe(failed?.className);
   });
 
@@ -985,8 +943,6 @@ describe('imperative toast()', () => {
 });
 
 describe('toast.update()', () => {
-  // toast() holds module-level state (pending queue + subscribers) that
-  // would otherwise leak across tests.
   afterEach(() => {
     act(() => {
       toast.dismiss();
@@ -999,10 +955,8 @@ describe('toast.update()', () => {
       toast.update(id, { content: 'Queued updated', variant: 'success' });
     });
     render(<ToastContainer>{null}</ToastContainer>);
-    // The replay shows the patched item — the update landed pre-mount.
     expect(screen.queryByText('Queued original')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Queued updated');
-    // One patched toast, not a second one appended.
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
@@ -1060,7 +1014,6 @@ describe('toast.promise', () => {
         duration: 0,
       });
     });
-    // 原样透传: the caller's promise identity is preserved.
     expect(returned).toBe(save);
     const loadingEl = screen.getByRole('status');
     expect(loadingEl).toHaveTextContent('Saving…');
@@ -1069,7 +1022,6 @@ describe('toast.promise', () => {
       await Promise.resolve();
       resolveSave('invoice.pdf');
     });
-    // Same toast element — the settle patched it, never remounted it.
     expect(screen.getByRole('status')).toBe(loadingEl);
     expect(loadingEl).toHaveTextContent('Saved invoice.pdf');
     expect(screen.queryByText('Saving…')).not.toBeInTheDocument();
@@ -1148,12 +1100,10 @@ describe('toast.promise', () => {
       await Promise.resolve();
       rejectSync(failure);
     });
-    // danger variant → assertive role, error copy applied.
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Sync failed: network down'
     );
     expect(screen.queryByText('Syncing…')).not.toBeInTheDocument();
-    // The caller's catch still sees the original rejection value.
     await expect(returned).rejects.toBe(failure);
   });
 
@@ -1228,7 +1178,6 @@ describe('Toast classNames slots', () => {
         <FireToast />
       </ToastContainer>
     );
-    // The fixed stack this container renders (after the children).
     const viewport = container.lastElementChild;
     expect(viewport).toHaveClass('t-viewport');
     await user.click(screen.getByRole('button', { name: 'fire' }));

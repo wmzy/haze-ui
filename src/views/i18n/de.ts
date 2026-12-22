@@ -1,10 +1,3 @@
-/*
- * Deutsches Wörterbuch: DeepPartial-Override-Schicht über en.ts. Fehlende
- * Schlüssel fallen beim Rendern auf Englisch zurück (mergeStrings in
- * ./index.tsx), daher enthält diese Datei nur übersetzte Schlüssel — neue
- * Schlüssel müssen zuerst in en.ts existieren; die Paritätsprüfung liegt in
- * i18n.test.tsx.
- */
 
 import type { DeepPartial, SiteStrings } from './en';
 
@@ -155,7 +148,6 @@ export const de: DeepPartial<SiteStrings> = {
     Utilities: 'Hilfsprogramme',
   },
   components: {
-    // General
     Avatar:
       'Benutzer-Avatar mit Bild, Größenvarianten und Fallback-Inhalt, wenn das Bild fehlt.',
     AvatarGroup:
@@ -179,7 +171,6 @@ export const de: DeepPartial<SiteStrings> = {
     Typography:
       'Text-Primitives: Title, Text, Paragraph auf Basis der Typografie-Tokens.',
 
-    // Layout
     AspectRatio: 'Zwingt Children in ein festes Breite/Höhe-Verhältnis.',
     AppShell:
       'Applikationsrahmen mit Sticky-Header, einklappbarer Sidebar sowie Content- und Footer-Slots; unter 768px wird die Sidebar zum Overlay.',
@@ -205,7 +196,6 @@ export const de: DeepPartial<SiteStrings> = {
     Workbench:
       'IDE-artiger Applikationsrahmen (100dvh): Slots für activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar mit px-resizebaren, einklappbaren Regionen und maximierbarem unterem Panel; die Rail dockt neben die Sidebar oder in sie hinein (oben/unten, Cursor-Stil); unter 768px wechselt der Rahmen die Form — die Rail wird zum vollbreiten horizontalen Balken über dem Editor und die Sidebar zur separaten Vollbild-Ebene (standardmäßig zu, über die tabBar geöffnet).',
 
-    // Forms
     Cascader:
       'Mehrstufiger Drill-Down-Selektor, der einen Pfad aus Optionswerten bestätigt; onSearch filtert remote, loading zeigt den Ladezustand.',
     Checkbox: 'Checkbox mit steuerbarem checked-Zustand.',
@@ -267,7 +257,6 @@ export const de: DeepPartial<SiteStrings> = {
     Upload:
       'Dateiauswahl mit akkumulierendem File[]-Wert, accept/multiple, Verzeichnisauswahl und listType-Rendering.',
 
-    // Overlays
     BottomSheet: 'Mobile-artiges Sheet, das vom unteren Bildschirmrand einschiebt.',
     ConfirmDialog:
       'Fertiger Bestätigungsdialog mit Bestätigen/Abbrechen-Aktionen und einer Danger-Variante.',
@@ -283,7 +272,6 @@ export const de: DeepPartial<SiteStrings> = {
     Popover: 'Schwebendes Popover, verankert an einem Trigger-Element.',
     Tooltip: 'Hover-/Fokus-Hinweisblase.',
 
-    // Data Display
     Accordion: 'Einklappbare Abschnittsliste (AccordionItem mit title).',
     Calendar: 'Monatsraster-Datumsoberfläche mit min/max, locale und weekStartsOn.',
     Card: 'Inhaltskarte mit elevated/outlined/filled-Varianten.',
@@ -324,7 +312,6 @@ export const de: DeepPartial<SiteStrings> = {
     Watermark:
       'Gekachelte Canvas-Wasserzeichen-Schicht über Children (oder Fullscreen); themenabhängige Farbe, verschlechtert sich sauber ohne Canvas-2d-Support.',
 
-    // Navigation
     Affix:
       'Fixiert Children an einem Viewport-Rand, sobald über einen Offset hinaus gescrollt wurde.',
     Anchor:
@@ -345,7 +332,6 @@ export const de: DeepPartial<SiteStrings> = {
       'Button-Gruppe mit Toolbar-a11y (roving tabindex; ToolbarButton, ToolbarSeparator).',
     Tour: 'Geführte Tour, die Schritte hinter einer Maske im Scheinwerferlicht zeigt, current steuerbar.',
 
-    // Feedback
     Alert: 'Inline-Statusmeldungsbox.',
     AsyncSection:
       'Deklarative loading-/error-/Content-Zustände für asynchrone Daten.',
@@ -367,7 +353,6 @@ export const de: DeepPartial<SiteStrings> = {
     Toast:
       'Toast-Benachrichtigungen über useToast + ToastContainer (imperativer toast()-Helfer inklusive).',
 
-    // AI & Chat
     ApprovalCard:
       'Freigabe-Gate mit Genehmigen-/Ablehnen-Aktionen für agenten-initiierte Operationen.',
     ChatContainer:
@@ -408,7 +393,6 @@ export const de: DeepPartial<SiteStrings> = {
     Trace:
       'Zeilenweise Reasoning-Trace für Agent-Schritte — Status je Zeile (wartend/läuft/fertig/Fehler), eigene Icons, ausklappbare Details und Screenreader-Ansagen zum Status.',
 
-    // Utilities
     Collapsible: 'Unstyled Auf-/Zuklapp-Container mit steuerbarem open-Zustand.',
     Disclosure: 'Auf-/Zuklapp-Panel mit Summary-Kopf (details/summary-Semantik).',
     Fullscreen:

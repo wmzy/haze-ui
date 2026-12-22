@@ -13,7 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Tag ───────────────────────────────────────────────────────
 export default function TagDemo() {
   const [tags, setTags] = useState(['React', 'TypeScript', 'Linaria']);
 

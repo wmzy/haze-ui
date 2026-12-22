@@ -11,8 +11,6 @@ import NavigationMenuItem from './NavigationMenuItem';
 import NavigationMenuTrigger from './NavigationMenuTrigger';
 import NavigationMenuContent from './NavigationMenuContent';
 
-/** The shared three-item fixture: two disclosures (Docs, Components)
- * and one plain item without a Content (Blog). */
 function renderMenu(props: Partial<NavigationMenuProps> = {}) {
   render(
     <NavigationMenu aria-label='Main' {...props}>
@@ -39,14 +37,12 @@ function trigger(name: string): HTMLButtonElement {
   return screen.getByRole('button', {name});
 }
 
-/** The floating panel a trigger's aria-controls points at. */
 function panelOf(triggerEl: HTMLButtonElement) {
   const id = triggerEl.getAttribute('aria-controls');
   expect(id).toBeTruthy();
   return document.getElementById(id!)!;
 }
 
-/** React synthesizes onMouseEnter from mouseover, so drive the pair. */
 function hover(el: Element) {
   fireEvent.mouseOver(el);
 }
@@ -130,8 +126,6 @@ describe('NavigationMenu', () => {
       act(() => {
         vi.advanceTimersByTime(100);
       });
-      // No timer advance: moving to a sibling trigger while a panel is
-      // open must switch immediately, not after a second intent dwell.
       hover(trigger('Components'));
       expect(trigger('Docs').getAttribute('aria-expanded')).toBe('false');
       expect(trigger('Components').getAttribute('aria-expanded')).toBe('true');
@@ -261,7 +255,6 @@ describe('NavigationMenu', () => {
     expect(components).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(blog).toHaveFocus();
-    // Wraps around the strip.
     await user.keyboard('{ArrowRight}');
     expect(docs).toHaveFocus();
     await user.keyboard('{ArrowLeft}');

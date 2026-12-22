@@ -7,7 +7,6 @@ describe('useLatest', () => {
   it('seeds the ref with the initial value', () => {
     function Probe({ value }: { value: number }) {
       const latest = useLatest(value);
-      // Read during render, before any effect has run.
       return <output data-testid='latest'>{String(latest.current)}</output>;
     }
     render(<Probe value={7} />);
@@ -15,8 +14,6 @@ describe('useLatest', () => {
   });
 
   it('exposes the newest value to effects after a prop change', () => {
-    // The consumer effect is declared after useLatest, so the mirror's
-    // write lands first — exactly the long-lived-closure contract.
     const seen: number[] = [];
     function Probe({ value }: { value: number }) {
       const latest = useLatest(value);

@@ -46,8 +46,6 @@ const convList = css`
 
 export default function AIShowcase() {
   const [activeId, setActiveId] = useState(CONVERSATIONS[0]!.id);
-  // One control shared by every pane's ModelPicker: switching the model in
-  // any conversation retunes all of them (speed + style of the mock run).
   const [modelValue, , modelCtrl] = useControl(undefined, MODELS[1]!.value);
   const model = MODELS.find((m) => m.value === modelValue) ?? MODELS[1]!;
 

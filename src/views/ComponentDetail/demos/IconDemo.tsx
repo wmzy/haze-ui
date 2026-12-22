@@ -17,7 +17,6 @@ import {
   StrokeSvg,
 } from './shared';
 
-/** Vertically centres an icon and its caption inside a `Flex` row. */
 const centeredStyle: CSSProperties = { alignItems: 'center' };
 
 function FillSvg() {
@@ -28,7 +27,6 @@ function FillSvg() {
   );
 }
 
-// ─── Icon ──────────────────────────────────────────────────────
 export default function IconDemo() {
   return (
     <DemoPage

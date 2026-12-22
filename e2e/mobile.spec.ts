@@ -2,37 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForOpenAnimationToSettle } from './animation';
 
-/**
- * Mobile overlay contracts on a phone viewport (chromium-mobile project:
- * Pixel 7 emulation — 412×839, touch, isMobile). The behaviors a desktop
- * viewport cannot vouch for:
- *
- *   - BottomSheet (swipeToDismiss): the drag follows the finger
- *     (translateY tracks the pointer), releasing past the threshold
- *     dismisses through the onClose exit (counted once), releasing
- *     under it springs the sheet back to its resting position;
- *   - Drawer: the right drawer runs the native modal path, covers the
- *     full viewport height and pins to the physical right edge at 320px
- *     (within its 85vw clamp), and Escape runs the animated exit;
- *   - Dialog: `width: 100%` / `max-width: 480px` clamps to the narrow
- *     viewport — the panel spans it exactly with no horizontal overflow;
- *   - Popover: a tap opens the panel anchored below the trigger, and an
- *     outside tap light-dismisses it.
- *
- * Mouse-driven pointer drags exercise the same pointerdown/move/up
- * handlers touch input takes (the component is pointer-type agnostic);
- * taps use the emulated touchscreen.
- *
- * The harness body is tall enough that the sheet's dismiss threshold
- * stays at the 88px floor rather than height/4, keeping the drag
- * distances below deterministic.
- */
 
-/**
- * Drags the sheet down by `distance` px from inside its body, stepping
- * every 10px so the pointermove stream crosses the 8px slop that flips
- * the gesture from pending to dragging.
- */
 async function dragSheetDown(
   page: Page,
   sheet: Locator,
@@ -41,7 +11,7 @@ async function dragSheetDown(
   const box = await sheet.boundingBox();
   expect(box).not.toBeNull();
   const startX = box!.x + box!.width / 2;
-  const startY = box!.y + 80; // inside the body, below the drag handle
+  const startY = box!.y + 80;
   await page.mouse.move(startX, startY);
   await page.mouse.down();
   for (let dy = 10; dy <= distance; dy += 10) {
@@ -60,23 +30,15 @@ test.describe('BottomSheet drag dismiss', () => {
   }) => {
     const sheet = page.locator('#mobile-sheet');
     await expect(sheet).toBeVisible();
-    // data-state lands on the sheet's overlay parent (Presence tags the
-    // scrim fade), not on the panel — settle the overlay, whose subtree
-    // carries the panel's own slide.
     await waitForOpenAnimationToSettle(sheet.locator('..'));
 
     await dragSheetDown(page, sheet, 200);
-    // Mid-drag: the sheet tracks the pointer (dragging = true, no
-    // transition), clamped to the downward direction only.
     await expect
       .poll(() => sheet.evaluate((el) => el.style.transform))
       .toBe('translateY(200px)');
 
     await page.mouse.up();
-    // Past the 88px threshold the release runs the standard exit: the
-    // sheet slides out from the dragged position and unmounts.
     await expect(sheet).toBeHidden();
-    // The dismissal exited through onClose — exactly once.
     await expect(page.locator('#sheet-close-count')).toHaveText('1');
   });
 
@@ -92,8 +54,6 @@ test.describe('BottomSheet drag dismiss', () => {
       .toBe('translateY(40px)');
     await page.mouse.up();
 
-    // Under the threshold: spring back to the resting position and the
-    // sheet stays open (no onClose).
     await expect
       .poll(async () => (await sheet.boundingBox())!.y, { timeout: 2_000 })
       .toBeCloseTo(restingTop, 0);
@@ -115,17 +75,14 @@ test.describe('Drawer on phone viewport', () => {
     await expect(drawer).toBeVisible();
     await waitForOpenAnimationToSettle(drawer);
 
-    // Native modal path: only showModal reaches the top layer.
     await expect
       .poll(() => drawer.evaluate((el) => el.matches(':modal')))
       .toBe(true);
 
     const viewport = page.viewportSize()!;
     const box = (await drawer.boundingBox())!;
-    // 320px fixed width, within the min(280, 85vw) clamps.
     expect(box.width).toBeCloseTo(320, 0);
     expect(box.width).toBeLessThanOrEqual(viewport.width * 0.85 + 1);
-    // Full viewport height and flush with the physical right edge.
     expect(box.height).toBeCloseTo(viewport.height, 0);
     expect(box.x + box.width).toBeCloseTo(viewport.width, 0);
   });
@@ -158,8 +115,6 @@ test.describe('Dialog on small screens', () => {
 
     const viewport = page.viewportSize()!;
     const box = (await dialog.boundingBox())!;
-    // width: 100% with max-width 480px on a 412px viewport: the panel
-    // spans the viewport exactly and never bleeds past either edge.
     expect(box.width).toBeCloseTo(viewport.width, 0);
     expect(box.x).toBeGreaterThanOrEqual(-0.5);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
@@ -172,8 +127,6 @@ test.describe('Popover tap', () => {
   }) => {
     await page.goto('/components/mobile');
 
-    // The Popover trigger is the wrapper span[role=button] around the
-    // #popover-trigger span (aria-expanded/aria-controls live there).
     const trigger = page.getByRole('button', { name: 'Popover trigger' });
     const triggerBox = await trigger.boundingBox();
     expect(triggerBox).not.toBeNull();
@@ -189,12 +142,10 @@ test.describe('Popover tap', () => {
     const panel = page.locator(`[id="${panelId}"]`);
     await expect(panel).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // Native path on the phone engine too: top-layer popover.
     await expect
       .poll(() => panel.evaluate((el) => el.matches(':popover-open')))
       .toBe(true);
 
-    // Anchored below the trigger with horizontal overlap.
     const panelBox = (await panel.boundingBox())!;
     expect(panelBox.y).toBeGreaterThanOrEqual(
       triggerBox!.y + triggerBox!.height
@@ -202,10 +153,6 @@ test.describe('Popover tap', () => {
     expect(panelBox.x).toBeLessThan(triggerBox!.x + triggerBox!.width);
     expect(panelBox.x + panelBox.width).toBeGreaterThan(triggerBox!.x);
 
-    // Tap far outside: light dismiss. Keep the point inside the 412×839
-    // phone viewport — the Playwright 1.65 Chromium drops a touch
-    // synthesized past the visual viewport instead of delivering it, so
-    // the old fixed y=880 point no longer reached the page.
     const viewport = page.viewportSize()!;
     await page.touchscreen.tap(8, viewport.height - 8);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');

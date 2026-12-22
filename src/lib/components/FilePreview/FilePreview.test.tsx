@@ -101,9 +101,6 @@ describe('FilePreview', () => {
         onRetry={() => undefined}
       />
     );
-    // Regression: the hover wash and focus ring ride the shared skin,
-    // not local declarations — if this containment breaks the buttons
-    // lost their chrome.
     expect(screen.getByRole('button', { name: 'Retry' }).className).toContain(
       quietIconButton
     );

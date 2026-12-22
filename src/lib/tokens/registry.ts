@@ -11,7 +11,6 @@ type TokenDef = {
   dark: string;
 };
 
-/** Color entries are generated from the OKLCH palette (resolved values per mode). */
 const COLOR_TOKENS: TokenDef[] = SEMANTIC_COLOR_TOKENS.map((token) => ({
   name: token.name,
   category: 'color',
@@ -21,7 +20,6 @@ const COLOR_TOKENS: TokenDef[] = SEMANTIC_COLOR_TOKENS.map((token) => ({
   dark: formatOklch(token.resolved.dark),
 }));
 
-/** Z-index entries are generated from the stacking ladder (./z-index) — theme-invariant integers. */
 const Z_INDEX_TOKEN_DEFS: TokenDef[] = Z_INDEX_TOKENS.map((token) => ({
   name: token.name,
   category: 'z-index',
@@ -32,10 +30,8 @@ const Z_INDEX_TOKEN_DEFS: TokenDef[] = Z_INDEX_TOKENS.map((token) => ({
 }));
 
 const TOKEN_REGISTRY: TokenDef[] = [
-  // --- Color tokens ---
   ...COLOR_TOKENS,
 
-  // --- Typography tokens ---
   {name: '--haze-font-sans', category: 'typography', label: 'Font Sans', type: 'font', light: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif", dark: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"},
   {name: '--haze-font-mono', category: 'typography', label: 'Font Mono', type: 'font', light: "'SF Mono', SFMono-Regular, ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace", dark: "'SF Mono', SFMono-Regular, ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace"},
   {name: '--haze-text-xs', category: 'typography', label: 'Text XS', type: 'size', light: '12px', dark: '12px'},
@@ -53,7 +49,6 @@ const TOKEN_REGISTRY: TokenDef[] = [
   {name: '--haze-weight-semibold', category: 'typography', label: 'Weight Semibold', type: 'number', light: '600', dark: '600'},
   {name: '--haze-weight-bold', category: 'typography', label: 'Weight Bold', type: 'number', light: '700', dark: '700'},
 
-  // --- Spacing tokens ---
   {name: '--haze-space-0', category: 'spacing', label: 'Space 0', type: 'size', light: '0', dark: '0'},
   {name: '--haze-space-1', category: 'spacing', label: 'Space 1', type: 'size', light: '4px', dark: '4px'},
   {name: '--haze-space-2', category: 'spacing', label: 'Space 2', type: 'size', light: '8px', dark: '8px'},
@@ -66,7 +61,6 @@ const TOKEN_REGISTRY: TokenDef[] = [
   {name: '--haze-space-12', category: 'spacing', label: 'Space 12', type: 'size', light: '48px', dark: '48px'},
   {name: '--haze-space-16', category: 'spacing', label: 'Space 16', type: 'size', light: '64px', dark: '64px'},
 
-  // --- Radius tokens ---
   {name: '--haze-radius-none', category: 'radius', label: 'Radius None', type: 'size', light: '0', dark: '0'},
   {name: '--haze-radius-sm', category: 'radius', label: 'Radius SM', type: 'size', light: '4px', dark: '4px'},
   {name: '--haze-radius-md', category: 'radius', label: 'Radius MD', type: 'size', light: '6px', dark: '6px'},
@@ -75,13 +69,11 @@ const TOKEN_REGISTRY: TokenDef[] = [
   {name: '--haze-radius-2xl', category: 'radius', label: 'Radius 2XL', type: 'size', light: '16px', dark: '16px'},
   {name: '--haze-radius-full', category: 'radius', label: 'Radius Full', type: 'size', light: '9999px', dark: '9999px'},
 
-  // --- Shadow tokens ---
   {name: '--haze-shadow-sm', category: 'shadow', label: 'Shadow SM', type: 'shadow', light: '0 1px 2px rgba(0, 0, 0, 0.05)', dark: '0 1px 2px rgba(0, 0, 0, 0.05)'},
   {name: '--haze-shadow-md', category: 'shadow', label: 'Shadow MD', type: 'shadow', light: '0 4px 6px rgba(0, 0, 0, 0.07)', dark: '0 4px 6px rgba(0, 0, 0, 0.07)'},
   {name: '--haze-shadow-lg', category: 'shadow', label: 'Shadow LG', type: 'shadow', light: '0 10px 15px rgba(0, 0, 0, 0.1)', dark: '0 10px 15px rgba(0, 0, 0, 0.1)'},
   {name: '--haze-shadow-xl', category: 'shadow', label: 'Shadow XL', type: 'shadow', light: '0 20px 25px rgba(0, 0, 0, 0.1)', dark: '0 20px 25px rgba(0, 0, 0, 0.1)'},
 
-  // --- Z-index tokens (stacking ladder; see ./z-index) ---
   ...Z_INDEX_TOKEN_DEFS,
 ];
 

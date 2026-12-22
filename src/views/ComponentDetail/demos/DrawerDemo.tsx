@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Drawer ────────────────────────────────────────────────────
 export default function DrawerDemo() {
   const [, , openCtrl] = useControl(undefined, false);
   const [, setOpen] = useControl(openCtrl);

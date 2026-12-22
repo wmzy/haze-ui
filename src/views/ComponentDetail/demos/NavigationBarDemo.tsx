@@ -4,7 +4,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── NavigationBar ──────────────────────────────────────────────
 export default function NavigationBarDemo() {
   return (
     <DemoPage

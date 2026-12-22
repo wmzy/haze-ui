@@ -15,8 +15,6 @@ describe('BackToTop', () => {
   it('wears the shared FloatButton skin and the keyboard focus ring', () => {
     render(<BackToTop />);
     const button = screen.getByRole('button', { name: 'Back to top' });
-    // the composed face: FloatButton fab + circle + solid + anchored,
-    // plus the shared :focus-visible ring the hand-rolled skin lacked.
     for (const skin of [fab, focusRingVisible, shapes.circle, variants.solid, anchored]) {
       expect(button).toHaveClass(skin);
     }
@@ -59,9 +57,7 @@ describe('BackToTop as polymorphism', () => {
     expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', '#top');
     expect(link).toHaveAttribute('data-track', 'btt');
-    // the button-only default is gated — anchors don't carry it
     expect(link).not.toHaveAttribute('type');
-    // clicking still scrolls (the wiring wins on any element)
     fireEvent.click(link);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   });

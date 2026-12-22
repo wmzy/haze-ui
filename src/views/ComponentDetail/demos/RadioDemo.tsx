@@ -9,7 +9,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── Radio ─────────────────────────────────────────────────────
 export default function RadioDemo() {
   return (
     <DemoPage

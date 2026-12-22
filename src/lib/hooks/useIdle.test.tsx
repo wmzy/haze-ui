@@ -55,7 +55,6 @@ describe('useIdle', () => {
   it('tracks lastActive timestamp', async () => {
     render(<IdleMeter timeout={5000} />);
     const first = screen.getByTestId('last').textContent;
-    // fake timers advance Date.now too —— 间隔一点，比较才有意义。
     await act(() => Promise.resolve(vi.advanceTimersByTime(10)));
     fireEvent.mouseMove(document.body);
     const second = screen.getByTestId('last').textContent;
@@ -69,7 +68,6 @@ describe('useIdle', () => {
       return <div data-testid="x">{String(idle)}</div>;
     }
     render(<Custom />);
-    // mousemove 不在监听列表里 → 不至于复位
     fireEvent.mouseMove(document.body);
     await act(() => Promise.resolve(vi.advanceTimersByTime(250)));
     expect(screen.getByTestId('x')).toHaveTextContent('true');
@@ -86,7 +84,6 @@ describe('useIdle', () => {
     const winAdd = vi.spyOn(window, 'addEventListener');
     const docAdd = vi.spyOn(document, 'addEventListener');
     render(<Probe />);
-    // resize 只在 window 派发——挂在 document 上是死监听（修前形态）
     expect(winAdd.mock.calls.some(([t]) => t === 'resize')).toBe(true);
     expect(docAdd.mock.calls.some(([t]) => t === 'resize')).toBe(false);
     winAdd.mockRestore();
@@ -102,7 +99,6 @@ describe('useIdle', () => {
     }
     const { rerender } = render(<Probe tick={1} />);
     vi.clearAllMocks();
-    // 每次渲染都是新数组字面量但内容相等 → 不应触发解除/重挂
     rerender(<Probe tick={2} />);
     expect(addSpy).not.toHaveBeenCalled();
     expect(removeSpy).not.toHaveBeenCalled();

@@ -12,13 +12,6 @@ import Ellipsis from './Ellipsis';
 const LONG =
   'A rather long piece of copy that will not fit the line budget and therefore has to be clamped with an ellipsis.';
 
-/*
- * `ellipsis` 文案 section 经 patches-wave2/TextStatPolish.md 进三个
- * locale pack（主 agent 收口时应用）。这里用 provider override 供给同
- * 值，测试不依赖 pack 落地；patch 应用后 override 与 en 包等值，语义
- * 不变。cast 是必须的：override 类型按 keyof HazeStrings 收窄，patch
- * 落地前没有 `ellipsis` 键。
- */
 const ellipsisStrings = {
   ellipsis: { expand: 'Expand', collapse: 'Collapse' },
 } as unknown as HazeStringsOverrides;
@@ -27,8 +20,6 @@ function renderEllipsis(ui: ReactElement) {
   return render(<LocaleProvider strings={ellipsisStrings}>{ui}</LocaleProvider>);
 }
 
-// 截断检测走 scrollHeight > clientHeight；jsdom 里两者恒 0，在
-// Element.prototype 上 stub 出可配置的几何。
 function installGeometry(scrollHeight: number, clientHeight: number) {
   const scroll = vi
     .spyOn(Element.prototype, 'scrollHeight', 'get')
@@ -42,11 +33,6 @@ function installGeometry(scrollHeight: number, clientHeight: number) {
   };
 }
 
-/**
- * jsdom 31's CSS engine rewrites an inline `-webkit-line-clamp: N` to
- * `line-clamp: N -webkit-legacy` when serializing; jsdom 30 kept the
- * prefixed spelling. Match the clamp count on either name.
- */
 const lineClamp = (lines: number) => new RegExp(`line-clamp:\\s*${lines}\\b`);
 const anyLineClamp = /line-clamp/;
 
@@ -82,7 +68,6 @@ describe('Ellipsis', () => {
         {LONG}
       </Ellipsis>);
       expect(screen.getByText(LONG).getAttribute('style')).toBeNull();
-      // 不截断：既无 tooltip 也无展开按钮
       expect(document.querySelector('[role="tooltip"]')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
     } finally {

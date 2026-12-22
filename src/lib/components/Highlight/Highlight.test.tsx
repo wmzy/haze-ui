@@ -7,7 +7,6 @@ describe('Highlight', () => {
     render(<Highlight highlight='wor'>hello world</Highlight>);
     const mark = screen.getByText('wor');
     expect(mark.tagName).toBe('MARK');
-    // unmatched text stays text nodes
     expect(mark.textContent).toBe('wor');
   });
 
@@ -16,7 +15,6 @@ describe('Highlight', () => {
       <Highlight highlight='an'>An apple a day, a banana</Highlight>
     );
     const marks = container.querySelectorAll('mark');
-    // "An", "an", "an" — banana carries two hits
     expect(marks).toHaveLength(3);
     expect(marks[0]!.textContent).toBe('An');
     expect(marks[2]!.textContent).toBe('an');
@@ -42,7 +40,6 @@ describe('Highlight', () => {
     const { container } = render(
       <Highlight highlight={['cat', 'cats']}>cats</Highlight>
     );
-    // 未排序时 ['cat','cats'] 在 "cats" 处会先中 "cat" 并留下游离 "s"
     const marks = [...container.querySelectorAll('mark')].map((m) => m.textContent);
     expect(marks).toEqual(['cats']);
   });

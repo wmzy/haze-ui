@@ -20,8 +20,6 @@ describe('Mark', () => {
         <Mark color='info'>i</Mark>
       </>
     );
-    // each color maps to a distinct skin class (classes are extracted
-    // names in tests — presence, not visuals, is the contract)
     for (const text of ['w', 'n', 'p', 's', 'd', 'i']) {
       expect(screen.getByText(text).className).toContain('haze-');
     }

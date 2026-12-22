@@ -4,8 +4,6 @@ import { useRef } from 'react';
 
 import { hotkey, useHotkeys } from './useHotkeys';
 
-// jsdom 30 的 navigator.platform 是原型上的空串 getter——用自有属性遮蔽后
-// 删除还原，与 useClipboard 测试 stub navigator.clipboard 同一模式。
 function stubPlatform(value: string) {
   Object.defineProperty(navigator, 'platform', { value, configurable: true });
   return () => {
@@ -33,7 +31,6 @@ describe('useHotkeys', () => {
       renderHook(() => useHotkeys({ 'mod+k': onOther }));
       fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
       expect(onOther).toHaveBeenCalledTimes(1);
-      // mod 在非 mac 平台是 ctrl：meta+k 不命中
       fireEvent.keyDown(document.body, { key: 'k', metaKey: true });
       expect(onOther).toHaveBeenCalledTimes(1);
     } finally {
@@ -48,10 +45,8 @@ describe('useHotkeys', () => {
       renderHook(() => useHotkeys({ 'ctrl+shift+p': handler }));
       fireEvent.keyDown(document.body, { key: 'p', ctrlKey: true, shiftKey: true });
       expect(handler).toHaveBeenCalledTimes(1);
-      // 缺 shift 不命中
       fireEvent.keyDown(document.body, { key: 'p', ctrlKey: true });
       expect(handler).toHaveBeenCalledTimes(1);
-      // 多按未声明的 meta 也不命中
       fireEvent.keyDown(document.body, {
         key: 'p',
         ctrlKey: true,
@@ -69,13 +64,11 @@ describe('useHotkeys', () => {
     const prev = vi.fn();
     renderHook(() => useHotkeys({ '?': help, ArrowUp: prev }));
 
-    // '?' 由 shift+/ 产生，符号键天然携带 shift，无需声明修饰键
     fireEvent.keyDown(document.body, { key: '?', shiftKey: true });
     expect(help).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(document.body, { key: 'ArrowUp' });
     expect(prev).toHaveBeenCalledTimes(1);
-    // 命名键精确匹配：大小写不归一
     fireEvent.keyDown(document.body, { key: 'arrowup' });
     expect(prev).toHaveBeenCalledTimes(1);
   });
@@ -124,7 +117,6 @@ describe('useHotkeys', () => {
       fireEvent.keyDown(document.body, { key: 'e', ctrlKey: true });
       fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true });
       expect(literal).toHaveBeenCalledTimes(2);
-      // 未声明的别名不命中
       fireEvent.keyDown(document.body, { key: 'p', ctrlKey: true });
       expect(cycle).toHaveBeenCalledTimes(2);
       expect(literal).toHaveBeenCalledTimes(2);
@@ -180,7 +172,6 @@ describe('useHotkeys', () => {
 
       const reachedDocument = vi.fn();
       document.addEventListener('keydown', reachedDocument);
-      // 注册晚于 hook 的监听（同节点顺序执行），可观测 defaultPrevented
       const afterHook = vi.fn((event: Event) => {
         expect((event as KeyboardEvent).defaultPrevented).toBe(true);
       });
@@ -188,7 +179,6 @@ describe('useHotkeys', () => {
       try {
         fireEvent.keyDown(inner, { key: 'k', ctrlKey: true });
         expect(handler).toHaveBeenCalledTimes(1);
-        // stopPropagation：冒泡在容器处被截断，未达 document
         expect(reachedDocument).not.toHaveBeenCalled();
         expect(afterHook).toHaveBeenCalledTimes(1);
       } finally {
@@ -207,7 +197,6 @@ describe('useHotkeys', () => {
     const first = createEvent.keyDown(document.body, { key: 'g' });
     fireEvent(document.body, first);
     expect(handler).not.toHaveBeenCalled();
-    // 中途步骤不劫持事件
     expect(first.defaultPrevented).toBe(false);
 
     const final = createEvent.keyDown(document.body, { key: 'h' });
@@ -216,7 +205,6 @@ describe('useHotkeys', () => {
     expect(handler).toHaveBeenCalledWith(final);
     expect(final.defaultPrevented).toBe(true);
 
-    // 命中后进度清零：同一序列可立即重新输入
     fireEvent.keyDown(document.body, { key: 'g' });
     fireEvent.keyDown(document.body, { key: 'h' });
     expect(handler).toHaveBeenCalledTimes(2);
@@ -226,13 +214,11 @@ describe('useHotkeys', () => {
     const handler = vi.fn();
     renderHook(() => useHotkeys({ 'g h': handler }));
 
-    // 中途按错键：进度重置，随后的 h 不再补完序列
     fireEvent.keyDown(document.body, { key: 'g' });
     fireEvent.keyDown(document.body, { key: 'x' });
     fireEvent.keyDown(document.body, { key: 'h' });
     expect(handler).not.toHaveBeenCalled();
 
-    // 错键本身是首步：从头重启（g g h 仍触发）
     fireEvent.keyDown(document.body, { key: 'g' });
     fireEvent.keyDown(document.body, { key: 'g' });
     fireEvent.keyDown(document.body, { key: 'h' });
@@ -252,7 +238,6 @@ describe('useHotkeys', () => {
       fireEvent.keyDown(document.body, { key: 'h' });
       expect(handler).toHaveBeenCalledTimes(1);
 
-      // 默认 1000ms：超时后进度清空
       fireEvent.keyDown(document.body, { key: 'g' });
       act(() => {
         vi.advanceTimersByTime(1000);
@@ -298,8 +283,6 @@ describe('useHotkeys', () => {
       fireEvent.keyDown(document.body, { key: 'g' });
       expect(handler).toHaveBeenCalledTimes(1);
 
-      // 第二步未声明 ctrl：按住 ctrl 的 g 不命中也不重启 → 进度重置，
-      // 之后的裸 g 不再补完序列，须重走 mod+k
       fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
       fireEvent.keyDown(document.body, { key: 'g', ctrlKey: true });
       fireEvent.keyDown(document.body, { key: 'g' });
@@ -321,21 +304,18 @@ describe('useHotkeys', () => {
       const help = vi.fn();
       renderHook(() => useHotkeys({ 'g h': seq, 'mod+k': single, '?': help }));
 
-      // 序列推进中：单键绑定照常命中并清空序列进度
       fireEvent.keyDown(document.body, { key: 'g' });
       fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
       expect(single).toHaveBeenCalledTimes(1);
       fireEvent.keyDown(document.body, { key: 'h' });
       expect(seq).not.toHaveBeenCalled();
 
-      // 序列完整触发；单键回归不受影响
       fireEvent.keyDown(document.body, { key: 'g' });
       fireEvent.keyDown(document.body, { key: 'h' });
       expect(seq).toHaveBeenCalledTimes(1);
       fireEvent.keyDown(document.body, { key: '?', shiftKey: true });
       expect(help).toHaveBeenCalledTimes(1);
 
-      // h 不是任何序列的首步/单键绑定：无触发
       fireEvent.keyDown(document.body, { key: 'h' });
       expect(seq).toHaveBeenCalledTimes(1);
       expect(single).toHaveBeenCalledTimes(1);
@@ -353,7 +333,6 @@ describe('useHotkeys', () => {
     fireEvent.keyDown(document.body, { key: 'o' });
     expect(handler).toHaveBeenCalledTimes(1);
 
-    // 别名另一支同样走序列
     fireEvent.keyDown(document.body, { key: 'g' });
     fireEvent.keyDown(document.body, { key: 'h' });
     expect(handler).toHaveBeenCalledTimes(2);

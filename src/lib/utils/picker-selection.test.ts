@@ -35,7 +35,6 @@ describe('togglePickerValue', () => {
 
   it('rejects a select at the cap by returning the same reference', () => {
     const selected = ['a'];
-    // The identity contract the callers' no-op gates rely on.
     expect(togglePickerValue(selected, 'b', true)).toBe(selected);
   });
 
@@ -83,8 +82,6 @@ describe('pickerShowsCreateRow', () => {
   });
 
   it('suppresses on blank query, loading, matches and the cap', () => {
-    // trimmedQuery arrives pre-trimmed by contract (both callers trim
-    // the raw query once and reuse it); blank means the empty string.
     expect(pickerShowsCreateRow({ ...base, trimmedQuery: '' })).toBe(false);
     expect(pickerShowsCreateRow({ ...base, loading: true })).toBe(false);
     expect(pickerShowsCreateRow({ ...base, matchCount: 2 })).toBe(false);

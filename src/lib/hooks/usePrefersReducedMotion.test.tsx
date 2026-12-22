@@ -4,8 +4,6 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
 
-// jsdom 30 没有 matchMedia——只 stub 本 hook 关心的那一条查询，
-// 其它查询进来即抛错（顺带锁死查询字符串，防止意外漂移）。
 function installReducedMotionStub() {
   const listeners = new Set<() => void>();
   let matches = false;
@@ -13,7 +11,7 @@ function installReducedMotionStub() {
   window.matchMedia = ((query: string) => {
     if (query !== QUERY) throw new Error(`unexpected query: ${query}`);
     return {
-      matches, // matchMedia 每次被调用时读取闭包当前值，语义同真实 MQL
+      matches,
       media: query,
       onchange: null,
       addEventListener: (type: string, listener: () => void) => {

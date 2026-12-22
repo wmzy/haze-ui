@@ -12,13 +12,11 @@ type SurfaceProps = {
   commit: (value: number) => void;
 };
 
-/** Eager mode (no options): applies straight from pointerdown. */
 function EagerSurface({ extract, apply, commit }: SurfaceProps) {
   const drag = usePointerDrag<HTMLDivElement, number>(extract, apply, commit);
   return <div data-testid="surface" {...drag} />;
 }
 
-/** Slop mode: delayed takeover through the options overload. */
 function SlopSurface({
   extract,
   apply,
@@ -31,10 +29,6 @@ function SlopSurface({
 
 const surfaceOf = () => screen.getByTestId('surface');
 
-/**
- * jsdom has no pointer capture API — stub the trio pointer-capture's
- * guards probe so arming/releasing is observable.
- */
 function stubCapture(el: HTMLElement) {
   const setPointerCapture = vi.fn();
   const releasePointerCapture = vi.fn();
@@ -82,14 +76,14 @@ describe('usePointerDrag (eager)', () => {
     const capture = stubCapture(el);
 
     const event = down(el, 100);
-    expect(event.defaultPrevented).toBe(true); // eager presses own the surface
+    expect(event.defaultPrevented).toBe(true);
     expect(capture.setPointerCapture).toHaveBeenCalledWith(1);
     expect(apply).toHaveBeenCalledWith(100);
 
     move(el, 140);
     expect(apply).toHaveBeenLastCalledWith(140);
 
-    move(el, 999, 2); // another pointer's move is not this gesture
+    move(el, 999, 2);
     expect(apply).toHaveBeenCalledTimes(2);
 
     up(el, 160);
@@ -144,8 +138,6 @@ describe('usePointerDrag (eager)', () => {
     expect(commit).not.toHaveBeenCalled();
     expect(capture.releasePointerCapture).toHaveBeenCalledWith(1);
 
-    // The aborted gesture is over: later events from the same pointer
-    // no longer stream.
     move(el, 150);
     expect(apply).toHaveBeenCalledTimes(2);
   });
@@ -170,13 +162,13 @@ describe('usePointerDrag slop option', () => {
     const capture = stubCapture(el);
 
     const event = down(el, 100);
-    expect(event.defaultPrevented).toBe(false); // a plain click so far
-    move(el, 102); // within the slop
+    expect(event.defaultPrevented).toBe(false);
+    move(el, 102);
     up(el, 102);
     expect(capture.setPointerCapture).not.toHaveBeenCalled();
     expect(onGestureStart).not.toHaveBeenCalled();
     expect(apply).not.toHaveBeenCalled();
-    expect(commit).not.toHaveBeenCalled(); // never taken over
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it('takes over at the threshold, then applies and commits', () => {
@@ -195,13 +187,11 @@ describe('usePointerDrag slop option', () => {
     const capture = stubCapture(el);
 
     down(el, 100);
-    move(el, 104); // |104 - 100| >= 4: takeover
+    move(el, 104);
     expect(capture.setPointerCapture).toHaveBeenCalledWith(1);
     expect(onGestureStart).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenLastCalledWith(104);
 
-    // Takeover is sticky: dipping back inside the threshold keeps
-    // streaming (the press is a drag now, not a click).
     move(el, 102);
     expect(apply).toHaveBeenLastCalledWith(102);
 
@@ -225,7 +215,7 @@ describe('usePointerDrag slop option', () => {
     const capture = stubCapture(el);
 
     down(el, 100);
-    move(el, 110); // takeover
+    move(el, 110);
     cancel(el);
     expect(commit).not.toHaveBeenCalled();
     expect(capture.releasePointerCapture).toHaveBeenCalledWith(1);

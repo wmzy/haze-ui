@@ -4,11 +4,6 @@ import { useRef } from 'react';
 
 import { useFocusWhenShown } from './use-focus-when-shown';
 
-/**
- * A panel with one focus target. `version` re-creates the element (a new
- * key) so tests can replace the target in the same commit as a shown
- * flip; `label` re-renders without touching the DOM.
- */
 function Panel({
   shown,
   version = 0,
@@ -46,8 +41,6 @@ describe('useFocusWhenShown', () => {
   });
 
   it('reads the target at handover time, not at render time', () => {
-    // The element itself is replaced in the very commit the panel is
-    // shown: focus must land on the new node, not a stale closure's.
     const { rerender } = render(<Panel shown={false} version={1} />);
 
     rerender(<Panel shown version={2} />);
@@ -59,7 +52,6 @@ describe('useFocusWhenShown', () => {
     const { rerender } = render(<Panel shown />);
     const other = focusElsewhere();
 
-    // A new inline getTarget closure per render must re-trigger nothing.
     rerender(<Panel shown label='again' />);
 
     expect(other).toHaveFocus();

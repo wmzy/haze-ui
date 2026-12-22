@@ -8,19 +8,12 @@ import { base, solidColors, outlineColors, iconStyle, closeBtnGap } from './chip
 
 type ChipProps = {
   variant?: 'solid' | 'outline';
-  /** Semantic status color. */
   color?: StatusColor;
   icon?: ReactNode;
   onClose?: () => void;
-  /**
-   * Accessible label for the remove button. Inlined default keeps Chip
-   * hook-free (RSC-safe: no useStrings); locale-aware callers pass
-   * their own string.
-   */
   removeLabel?: string;
   className?: string;
   children: ReactNode;
-  /** Forwarded to the root span (data-slot='chip'). */
   ref?: Ref<HTMLSpanElement>;
 };
 

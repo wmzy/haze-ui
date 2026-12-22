@@ -4,16 +4,6 @@ import { Fragment, createElement } from 'react';
 
 import { css } from '@linaria/core';
 
-/*
- * Mini TSX syntax highlighter for the demo-source viewer.
- *
- * Zero dependencies: a single-pass character scanner with an explicit mode
- * stack (code / template literal / JSX tag), so strings, template
- * interpolations, comments, JSX tags/attrs, keywords and numbers each get
- * their own span while the source text stays byte-identical — Copy still
- * gets the raw string. Colors come exclusively from --haze-* tokens, so
- * the dark scope in DemoPreview re-derives them for free.
- */
 
 export type TokenKind =
   | 'plain'
@@ -38,7 +28,6 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'undefined', 'var', 'void', 'while', 'yield',
 ]);
 
-/** Modes the scanner can be in; a stack nests them (template → expr → …). */
 type Frame =
   | { mode: 'code'; depth: number; popOnClose: boolean }
   | { mode: 'template' }
@@ -53,18 +42,11 @@ function isNameChar(c: string | undefined): boolean {
   return c !== undefined && /[A-Za-z0-9_$]/.test(c);
 }
 
-/** Tag head after `<` (and after `/` for closing tags): a name or fragment. */
 function startsTag(source: string, j: number): boolean {
   if (source[j] === '/') j += 1;
   return source[j] === '>' || isNameStart(source[j]);
 }
 
-/**
- * `<` opens a JSX tag when a tag name (or fragment `>`/`/>`) follows AND the
- * character before `<` cannot end a less-than operand — that keeps
- * generics (`useControl<T>`) and comparisons (`i < items.length`,
- * detected by the lowercase name + `.` lookahead below) out.
- */
 function opensTag(source: string, i: number): boolean {
   const prev = i > 0 ? source[i - 1] : undefined;
   if (isNameChar(prev) || prev === ')' || prev === ']' || prev === '.') {
@@ -72,19 +54,14 @@ function opensTag(source: string, i: number): boolean {
   }
   if (!startsTag(source, i + 1)) return false;
   let j = i + 1;
-  if (source[j] === '/') j += 1; // closing tag: </Foo
-  if (source[j] === '>') return true; // fragment <> or </>
+  if (source[j] === '/') j += 1;
+  if (source[j] === '>') return true;
   const lowerName = !/[A-Z_$]/.test(source[j]!);
   j += 1;
   while (isNameChar(source[j])) j += 1;
   const after = source[j];
-  // `i < items.length` — lowercase identifier + member access is a
-  // comparison; uppercase (`Foo.Bar`) is a namespaced component tag.
   if (after === '.') return !lowerName;
-  // `<my-element>` custom-element name.
   if (after === '-' && isNameStart(source[j + 1])) return true;
-  // Skip inline whitespace (incl. newlines — Prettier wraps long tags)
-  // before deciding what the tag continues with.
   let k = j;
   while (source[k] === ' ' || source[k] === '\t' || source[k] === '\n' || source[k] === '\r') {
     k += 1;
@@ -100,7 +77,6 @@ function opensTag(source: string, i: number): boolean {
   );
 }
 
-/** Scan TSX source into colored tokens. Single pass, O(n). */
 export function tokenizeTsx(source: string): HighlightToken[] {
   const tokens: HighlightToken[] = [];
   const stack: Frame[] = [{ mode: 'code', depth: 0, popOnClose: false }];
@@ -149,9 +125,6 @@ export function tokenizeTsx(source: string): HighlightToken[] {
     }
 
     if (frame.mode === 'children') {
-      // JSX text between tags: plain by definition — no string or comment
-      // scanning, so apostrophes in prose (`don't`) and `//` in URLs stay
-      // text. Only `{` (expression) and `<` (next tag) are markup.
       if (ch === '{') {
         push('punct', '{');
         i += 1;
@@ -176,14 +149,12 @@ export function tokenizeTsx(source: string): HighlightToken[] {
       if (ch === '/') {
         push('punct', '/');
         i += 1;
-        frame.selfClose = true; // `/>` — the only `/` legal at tag level
+        frame.selfClose = true;
       } else if (ch === '>') {
         push('punct', '>');
         i += 1;
         stack.pop();
         if (frame.closing) {
-          // `</Foo>` ends a children region: hand control back to whatever
-          // surrounded the matching opening tag.
           const top = stack[stack.length - 1];
           if (top?.mode === 'children') stack.pop();
         } else if (!frame.selfClose) {
@@ -199,7 +170,6 @@ export function tokenizeTsx(source: string): HighlightToken[] {
         let j = i + 1;
         while (isNameChar(source[j])) j += 1;
         if (source[j] === '-' && isNameStart(source[j + 1])) {
-          // custom-element names (my-element)
           j += 1;
           while (isNameChar(source[j]) || source[j] === '-') j += 1;
         }
@@ -213,7 +183,6 @@ export function tokenizeTsx(source: string): HighlightToken[] {
       continue;
     }
 
-    // code mode
     if (ch === '/' && source[i + 1] === '/') {
       const end = source.indexOf('\n', i);
       const stop = end === -1 ? source.length : end;
@@ -270,7 +239,6 @@ export function tokenizeTsx(source: string): HighlightToken[] {
   return tokens;
 }
 
-/** Scan a quoted string starting at source[start]; returns index after it. */
 function scanString(
   source: string,
   start: number,
@@ -314,10 +282,8 @@ const tokenClass: Record<Exclude<TokenKind, 'plain'>, string> = {
   `,
 };
 
-/** Files longer than this render plain text past the cap (perf guard). */
 const MAX_HIGHLIGHTED_LINES = 400;
 
-/** Index just past the nth line boundary, or source.length. */
 function lineCapIndex(source: string, lines: number): number {
   let i = 0;
   for (let n = 0; n < lines && i < source.length; n += 1) {
@@ -328,7 +294,6 @@ function lineCapIndex(source: string, lines: number): number {
   return i;
 }
 
-/** Tokenize only when the file is within the perf cap. */
 function tokensFor(source: string): HighlightToken[] {
   const cut = lineCapIndex(source, MAX_HIGHLIGHTED_LINES);
   if (cut === source.length) return tokenizeTsx(source);
@@ -336,11 +301,6 @@ function tokensFor(source: string): HighlightToken[] {
   return [...head, { kind: 'plain', text: source.slice(cut) }];
 }
 
-/**
- * Render demo source as syntax-highlighted React nodes. Plain runs stay raw
- * text nodes (no span); colored runs become keyed spans. Text content is
- * identical to the input, so copy/selection sees the original source.
- */
 export function highlightTsx(source: string): ReactNode {
   const nodes: ReactNode[] = tokensFor(source).map((token, index) =>
     token.kind === 'plain'

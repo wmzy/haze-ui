@@ -16,8 +16,6 @@ import {
   group as groupClass,
 } from './input-group-styles';
 
-/** Stands in for any size-aware field child: records what the group
- * injected without coupling the test to InputCore's private classes. */
 function SizeProbe(props: { size?: string; 'data-testid'?: string }) {
   return <input data-testid={props['data-testid']} data-size={props.size} readOnly />;
 }
@@ -154,8 +152,6 @@ describe('InputGroupAddon', () => {
         <Input aria-label="Domain" />
       </InputGroup>,
     );
-    // getByText only finds content exposed to the accessibility tree —
-    // an aria-hidden addon would drop out of this query.
     expect(screen.getByText('https://')).toBeInTheDocument();
   });
 

@@ -58,7 +58,6 @@ function drawStroke(
   fireEvent.pointerUp(canvas, { pointerId, clientX: moves.at(-1)?.[0], clientY: moves.at(-1)?.[1] });
 }
 
-/** A canvas carries no implicit ARIA role — query the element itself. */
 function getCanvas(): HTMLCanvasElement {
   const canvas = document.querySelector('canvas');
   if (!canvas) throw new Error('canvas not rendered');
@@ -76,8 +75,6 @@ describe('Signature', () => {
   it('sizes the canvas for high-DPI via devicePixelRatio', () => {
     render(<Signature width={200} height={100} />);
     const canvas = getCanvas();
-    // jsdom reports devicePixelRatio 1 — backing store equals CSS size,
-    // CSS box is pinned inline
     expect(canvas).toHaveAttribute('width', '200');
     expect(canvas).toHaveAttribute('height', '100');
     expect(canvas.style.width).toBe('200px');
@@ -163,7 +160,6 @@ describe('Signature', () => {
     render(<Signature onChange={onChange} />);
     const canvas = getCanvas();
     fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 10, clientY: 10 });
-    // a second pointer joins mid-stroke — must not corrupt the drawing
     fireEvent.pointerMove(canvas, { pointerId: 2, clientX: 200, clientY: 200 });
     fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 60, clientY: 10 });
     fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 60, clientY: 10 });

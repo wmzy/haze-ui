@@ -15,9 +15,6 @@ const container = css`
   font-family: var(--haze-font-sans);
 `;
 
-// `satisfies` ties every size variant to a skin entry: extending the
-// union in ContainerProps without a map row (or adding a stray row)
-// fails at compile time instead of rendering an undefined class.
 const sizes = {
   sm: css`max-width: 640px;`,
   md: css`max-width: 768px;`,

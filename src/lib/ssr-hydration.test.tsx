@@ -1,15 +1,3 @@
-//
-// SSR hydration test (default jsdom environment): every fixture is first
-// rendered with react-dom/server's renderToString, then the exact same
-// element tree is hydrated with hydrateRoot into a container pre-filled
-// with that server HTML. Asserts:
-//
-//   1. console.error/warning stay silent through hydration — hydration
-//      mismatches surface there and must NOT be filtered away;
-//   2. hydrated text content matches the server-rendered text content;
-//   3. unmount leaves the container empty (clean teardown).
-//
-// SSR exemption list: EMPTY — every component below hydrates cleanly.
 import type { ReactElement } from 'react';
 
 import { act } from 'react';
@@ -18,9 +6,6 @@ import { renderToString } from 'react-dom/server';
 
 import { useForm } from 'react-f0rm';
 
-// Direct component-file imports, mirroring ssr-render.node.test.tsx (the
-// ./index barrel drags in tokens/colors.ts, whose Linaria interpolation is
-// irrelevant to hydration and slows node-env runs; see that file's note).
 import Accordion from './components/Accordion/Accordion';
 import AccordionItem from './components/Accordion/AccordionItem';
 import Banner from './components/Banner/Banner';
@@ -54,9 +39,6 @@ import Tabs from './components/Tabs/Tabs';
 import Tooltip from './components/Tooltip/Tooltip';
 import Tree from './components/Tree/Tree';
 
-// hydrateRoot schedules effects/updates that act() must gate — flip the
-// flag @testing-library/react would normally set (this file drives React
-// directly).
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 
@@ -182,8 +164,6 @@ const CASES: [name: string, element: ReactElement][] = [
     'MarkdownRenderer',
     <MarkdownRenderer content={'# Title\n\nSome **bold** text'} />,
   ],
-  // speed=1h: the stream restarts empty on the client (matching the
-  // server), and the first tick must never land mid-test.
   ['StreamingText', <StreamingText text="Hello world" speed={3_600_000} />],
   ['Banner', <Banner>Scheduled maintenance</Banner>],
   ['FormItem', <FormItemFixture />],
@@ -191,24 +171,16 @@ const CASES: [name: string, element: ReactElement][] = [
 
 describe('SSR hydration (jsdom)', () => {
   it.each(CASES)('%s hydrates without mismatch', async (_name, element) => {
-    // 1. Server render.
     const html = renderToString(element);
 
-    // 2. Reference copy of the server DOM for text comparison (detached —
-    //    never hydrated, never in the document).
     const reference = document.createElement('div');
     reference.innerHTML = html;
     const serverText = reference.textContent;
 
-    // 3. Live container pre-filled with the server markup.
     const container = document.createElement('div');
     container.innerHTML = html;
     document.body.appendChild(container);
 
-    // 4. Hydrate under error capture. React 19 surfaces hydration
-    //    mismatches through hydrateRoot's onRecoverableError callback —
-    //    NOT console.error — so both channels are recorded and asserted
-    //    empty; nothing is filtered.
     const messages: string[] = [];
     const errorSpy = vi
       .spyOn(console, 'error')
@@ -221,8 +193,6 @@ describe('SSR hydration (jsdom)', () => {
         messages.push(`warn: ${args.join(' ')}`);
       });
     const recoverable: string[] = [];
-    // React 19 signature: onRecoverableError(error, errorInfo) — the
-    // component stack lives on the second argument.
     const onRecoverableError = (
       err: unknown,
       info: { componentStack?: string } = {}
@@ -238,18 +208,12 @@ describe('SSR hydration (jsdom)', () => {
         root = hydrateRoot(container, element, { onRecoverableError });
         await Promise.resolve();
       });
-      // Flush post-hydration effects/passive updates inside act.
       await act(async () => {
         await Promise.resolve();
       });
 
       expect(messages).toEqual([]);
       expect(recoverable).toEqual([]);
-      // The equality contract is about the visible DOM: hydration must
-      // not rewrite what shipped. Hidden live regions may legitimately
-      // speak right after hydration (StreamingText cues its stream the
-      // moment effects run), so their nodes are excluded — the server
-      // side ships them empty, which is what makes both sides comparable.
       const visible = container.cloneNode(true) as HTMLElement;
       for (const region of visible.querySelectorAll(
         "[data-slot='live-region']",
@@ -268,26 +232,12 @@ describe('SSR hydration (jsdom)', () => {
       }
     }
 
-    // 5. Clean teardown: React removes its nodes, nothing left behind.
     expect(container.childNodes).toHaveLength(0);
     container.remove();
   });
 });
 
-// ---------------------------------------------------------------------------
-// Floating panels across SSR + hydration. React 19 does not patch
-// attribute mismatches after hydration: whatever attributes the server
-// shipped are what the hydrated DOM keeps until a prop change rewrites
-// them. The popover attribute is therefore a server-render contract —
-// a panel that ships without it can never call showPopover in a real
-// browser, no matter what the client render computes.
-// ---------------------------------------------------------------------------
 
-// jsdom implements neither the Popover API nor ToggleEvent; patch the
-// prototype surface (same approach as Popover.test.tsx / Dialog's
-// showModal mocks). showPopover is browser-faithful: calling it on an
-// element without the popover attribute throws, exactly like a real
-// engine's "Not supported on elements that are not popovers".
 class ToggleEventPolyfill extends Event {
   newState: string;
   constructor(type: string, init: { newState: string }) {
@@ -344,8 +294,6 @@ describe('SSR hydration — floating panels', () => {
   });
 
   it('ships the panel as popover=auto in server HTML', () => {
-    // renderToString in jsdom probes the same "no engine" path node SSR
-    // takes: the capability detection must not strip the attribute.
     const html = renderToString(
       <Popover content="Popover body">Trigger</Popover>
     );
@@ -356,10 +304,6 @@ describe('SSR hydration — floating panels', () => {
   });
 
   it('removes the attribute after hydration when the engine lacks the API', async () => {
-    // jsdom-tier client (no popover API): the attribute ships from the
-    // server but must not linger — UA stylesheets hide [popover] elements
-    // that are not :popover-open, which would defeat the fallback tier's
-    // open state on any engine that styles the attribute without the API.
     const html = renderToString(
       <Popover content="Popover body">Trigger</Popover>
     );
@@ -371,7 +315,6 @@ describe('SSR hydration — floating panels', () => {
       const trigger = container.querySelector('[role="button"]')!;
       return document.getElementById(trigger.getAttribute('aria-controls')!)!;
     };
-    // Server markup carries the progressive-enhancement attribute...
     expect(panel()).toHaveAttribute('popover', 'auto');
 
     let root: ReturnType<typeof hydrateRoot> | undefined;
@@ -386,7 +329,6 @@ describe('SSR hydration — floating panels', () => {
       await act(async () => {
         await Promise.resolve();
       });
-      // ...and the client that positively lacks the API takes it back off.
       expect(panel()).not.toHaveAttribute('popover');
     } finally {
       if (root) {
@@ -400,14 +342,10 @@ describe('SSR hydration — floating panels', () => {
   });
 
   it('hydrates into a working native-tier pair without mismatches', async () => {
-    // 1. Server render with NO engine installed — mirrors node SSR,
-    //    where capabilities cannot be probed.
     const html = renderToString(
       <Popover content="Popover body">Trigger</Popover>
     );
 
-    // 2. The browser arrives: install the popover API, then hydrate the
-    //    server markup with the same tree.
     installNativePopover();
     const container = document.createElement('div');
     container.innerHTML = html;
@@ -446,8 +384,6 @@ describe('SSR hydration — floating panels', () => {
         await Promise.resolve();
       });
 
-      // No hydration mismatch: the server markup and the hydration pass
-      // must agree attribute-for-attribute.
       expect(messages).toEqual([]);
       expect(recoverable).toEqual([]);
 
@@ -455,13 +391,8 @@ describe('SSR hydration — floating panels', () => {
       const panel = document.getElementById(
         trigger.getAttribute('aria-controls')!
       )!;
-      // The attribute survived hydration — React 19 keeps the server DOM
-      // for attributes, so only a matching server render keeps it there.
       expect(panel).toHaveAttribute('popover', 'auto');
 
-      // Interaction reaches the engine: without the shipped attribute
-      // this click throws NotSupportedError from inside the open effect
-      // (the bug this suite pins).
       await act(async () => {
         trigger.click();
         await Promise.resolve();

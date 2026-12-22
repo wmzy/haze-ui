@@ -32,8 +32,6 @@ describe('Stat', () => {
         <Stat title="Users" value="100" description="Active users" />
       </StatGroup>
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

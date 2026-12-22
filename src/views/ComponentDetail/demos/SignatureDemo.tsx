@@ -5,7 +5,6 @@ import { Signature } from '@/lib/components/Signature';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Signature ─────────────────────────────────────────────────
 const row = css`
   display: flex;
   flex-wrap: wrap;

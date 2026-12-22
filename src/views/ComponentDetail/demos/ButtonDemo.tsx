@@ -17,15 +17,12 @@ import {
   StrokeSvg,
 } from './shared';
 
-// Component-level tokens: set --haze-button-* on any ancestor to retheme
-// the buttons inside (sizes that aren't overridden keep their fallbacks).
 const tokenScope = {
   '--haze-button-height-md': '3rem',
   '--haze-button-font-size-md': 'var(--haze-text-base)',
   '--haze-button-radius': '999px',
 } as CSSProperties;
 
-// Composition demo: wear the exported skin pieces on a custom element.
 const brandedCompose = css`
   border-color: var(--haze-color-primary);
   color: var(--haze-color-primary);
@@ -36,7 +33,6 @@ const brandedCompose = css`
   }
 `;
 
-// ─── Button ────────────────────────────────────────────────────
 export default function ButtonDemo() {
   return (
     <DemoPage

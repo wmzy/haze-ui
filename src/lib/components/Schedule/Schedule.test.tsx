@@ -6,7 +6,6 @@ import { useState } from 'react';
 
 import Schedule, { computeDropTime } from './Schedule';
 
-// Week of Wednesday 2026-03-04: Sunday 2026-03-01 … Saturday 2026-03-07.
 const BASE = new Date(2026, 2, 4);
 
 const EVENTS: ScheduleEvent[] = [
@@ -94,13 +93,10 @@ describe('Schedule — week view rendering', () => {
     render(<Schedule events={EVENTS} date={BASE} locale='en-US' />);
     const standup = screen.getByRole('button', { name: /^Standup/ });
     const review = screen.getByRole('button', { name: /^Design review/ });
-    // Wednesday is column 3 of 7 → left 3/7 ≈ 42.86%; overlap split halves
-    // the column width (≈7.14%), review sits in the second half.
     expect(parseFloat(standup.style.left)).toBeCloseTo(300 / 7);
     expect(parseFloat(review.style.left)).toBeCloseTo(50);
     expect(parseFloat(standup.style.inlineSize)).toBeCloseTo(50 / 7);
     expect(parseFloat(review.style.inlineSize)).toBeCloseTo(50 / 7);
-    // Non-overlapping event keeps the full column width.
     const focus = screen.getByRole('button', { name: /^Focus block/ });
     expect(parseFloat(focus.style.inlineSize)).toBeCloseTo(100 / 7);
   });
@@ -111,7 +107,6 @@ describe('Schedule — week view rendering', () => {
     expect(allDayRow).not.toBeNull();
     const offsite = screen.getByRole('button', { name: 'Offsite' });
     expect(allDayRow?.contains(offsite)).toBe(true);
-    // Mar 4–5 → columns 4–5 of the grid (1-based).
     expect(offsite.style.gridColumn).toBe('4 / span 2');
     const gridBody = document.querySelector('[data-slot="grid-body"]');
     expect(gridBody?.contains(offsite)).toBe(false);
@@ -313,7 +308,7 @@ describe('Schedule — month view', () => {
     const cell = document.querySelector('[data-date="2026-10-21"]');
     expect(cell).not.toBeNull();
     const chips = within(cell as HTMLElement).getAllByRole('button');
-    expect(chips).toHaveLength(4); // 3 events + overflow
+    expect(chips).toHaveLength(4);
     fireEvent.click(chips[3]!);
     expect(onDayClick).toHaveBeenCalledTimes(1);
     expectDate(onDayClick.mock.calls[0]![0], [2026, 9, 21, 0, 0]);
@@ -392,8 +387,6 @@ describe('Schedule — month view', () => {
     const chip = screen.getByRole('button', { name: /^Event 1/ });
     fireEvent.click(chip);
     expect(onEventClick).toHaveBeenCalledTimes(1);
-    // Chip Enter must activate the chip itself, not bubble into the
-    // cell's own Enter handling.
     chip.focus();
     await user.keyboard('{Enter}');
     expect(onEventClick).toHaveBeenCalledTimes(2);
@@ -408,7 +401,6 @@ describe('computeDropTime', () => {
   );
 
   it('snaps the dropped start to the nearest slot boundary', () => {
-    // 10:31 rounds down to the 10:30 slot boundary at slotMinutes 30.
     const { start, end } = computeDropTime(
       { dayIndex: 3, minutes: 631 },
       {
@@ -496,7 +488,6 @@ describe('Schedule — drag rescheduling', () => {
     );
     mockGridRect(container);
     const standup = screen.getByRole('button', { name: /^Standup/ });
-    // Grab at the event's top-left (Wed column x 300–400, 10:00).
     fireEvent.pointerDown(standup, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -504,7 +495,6 @@ describe('Schedule — drag rescheduling', () => {
       clientX: 350,
       clientY: 560,
     });
-    // Drop into Tuesday's column exactly one hour lower (11:00).
     fireEvent.pointerMove(standup, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -537,7 +527,6 @@ describe('Schedule — drag rescheduling', () => {
     );
     mockGridRect(container);
     const standup = screen.getByRole('button', { name: /^Standup/ });
-    // RTL: Wednesday's column occupies the mirrored x 300–400 range.
     fireEvent.pointerDown(standup, {
       pointerId: 1,
       pointerType: 'mouse',
@@ -599,8 +588,6 @@ describe('Schedule — drag rescheduling', () => {
 });
 
 describe('Schedule — keyboard', () => {
-  /** Applies onEventChange back into the events prop, the way a real
-   * consumer would, so consecutive arrow moves chain. */
   function Reschedule({ slotMinutes }: { slotMinutes?: number }) {
     const [events, setEvents] = useState<ScheduleEvent[]>(EVENTS);
     return (
@@ -626,7 +613,6 @@ describe('Schedule — keyboard', () => {
     const standup = screen.getByRole('button', { name: /^Standup/ });
     standup.focus();
     fireEvent.keyDown(standup, { key: 'ArrowDown' });
-    // 10:00 → 10:30 (half-hour slot), announced through the new label.
     expect(
       screen.getByRole('button', { name: /^Standup/ }).style.top
     ).toBe(`${10.5 * HOUR}px`);
@@ -637,17 +623,11 @@ describe('Schedule — keyboard', () => {
   });
 
   it('moves an event by one day with horizontal arrows (RTL mirrored)', () => {
-    // useDirection falls back to the document direction when no
-    // LocaleProvider declares one.
     document.documentElement.setAttribute('dir', 'rtl');
     try {
       render(<Reschedule />);
       const standup = screen.getByRole('button', { name: /^Standup/ });
       standup.focus();
-      // RTL: ArrowRight moves back a day (Wednesday → Tuesday; mirrored
-      // grid puts Tuesday's left edge at 100 − 3·(100/7)), ArrowLeft
-      // forward again — Wednesday shares the day with the overlapping
-      // review, so the event lands in the first of two half-columns.
       fireEvent.keyDown(standup, { key: 'ArrowRight' });
       expect(parseFloat(standup.style.left)).toBeCloseTo(400 / 7);
       fireEvent.keyDown(standup, { key: 'ArrowLeft' });

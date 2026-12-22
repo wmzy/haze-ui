@@ -13,8 +13,6 @@ type NumberInputProps = {
   max?: number;
   step?: number;
   size?: 'sm' | 'md' | 'lg';
-  /** Forwarded to the inner number `<input>` (not the wrapper div) —
-   * the element form bridges and `ref.current.focus()` reach. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'value' | 'size'>;
 
@@ -31,9 +29,6 @@ export default function NumberInput({
 }: NumberInputProps) {
   const [value, setValue] = useControl(valueControl, 0);
 
-  // Three tiers per wired prop: explicit prop → ConfigProvider
-  // `NumberInput` section → NumberInputCore's built-ins ('md', step 1).
-  // A missing provider stays byte-identical.
   const config = useConfigDefaults('NumberInput');
 
   return (

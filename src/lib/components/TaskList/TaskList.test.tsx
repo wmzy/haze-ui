@@ -173,7 +173,6 @@ describe('TaskList', () => {
     );
     await user.click(screen.getByRole('button', { name: 'View' }));
     expect(onAction).toHaveBeenCalledTimes(1);
-    // Activating an action must never toggle the task.
     expect(screen.getByRole('checkbox', { name: 'Research sources' })).not.toBeChecked();
   });
 
@@ -259,7 +258,6 @@ describe('TaskList', () => {
   });
 });
 
-// Re-export sanity: the compound member ships under both spellings.
 describe('TaskList compound surface', () => {
   it('renders TaskListItem standalone inside any list parent', () => {
     render(

@@ -4,12 +4,6 @@ import { CodeBlock } from '@/lib';
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Migration guide: concept mapping from AntD and shadcn/ui onto haze-ui.
- * Prose, the component map table and the trap callouts live in
- * guide-content.tsx; this shell owns the six before/after code pairs
- * (the Compare layout) and injects them as slots.
- */
 
 const compareGrid = css`
   display: grid;
@@ -38,7 +32,6 @@ const compareLabel = css`
   letter-spacing: 0.04em;
 `;
 
-/** Side-by-side before/after code pair; stacks on narrow screens. */
 function Compare({
   before,
   after,

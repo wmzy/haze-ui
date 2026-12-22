@@ -24,7 +24,6 @@ describe('Descriptions', () => {
     expect(container.querySelector('dl')).toBeInTheDocument();
     expect(container.querySelectorAll('dt')).toHaveLength(3);
     expect(container.querySelectorAll('dd')).toHaveLength(3);
-    // each dt is paired with its dd inside a group wrapper
     const firstGroup = container.querySelector('dl > div');
     expect(firstGroup?.querySelector('dt')?.textContent).toBe('Name');
     expect(firstGroup?.querySelector('dd')?.textContent).toBe('haze-ui');
@@ -46,14 +45,12 @@ describe('Descriptions', () => {
     const dl = container.querySelector('dl')!;
     const title = screen.getByText('Package info');
     expect(title).toBeInTheDocument();
-    // title element precedes the dl inside the root
     expect(title.compareDocumentPosition(dl)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('defaults to three description columns', () => {
     const { container } = render(<Descriptions items={items} />);
     const dl = container.querySelector('dl')!;
-    // jsdom 31 canonicalizes the zero track size to 0px; accept either.
     expect(dl.style.gridTemplateColumns).toMatch(
       /^repeat\(3, auto minmax\(0(?:px)?, 1fr\)\)$/
     );
@@ -72,7 +69,6 @@ describe('Descriptions', () => {
         items={[{ key: 'full', label: 'Full row', children: 'spans two columns', span: 2 }]}
       />
     );
-    // span 2 = the dd's own value track + one more label+value pair of tracks
     expect(container.querySelector('dd')!.style.gridColumn).toBe('span 3');
   });
 

@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ThinkingIndicator ────────────────────────────────────────
 export default function ThinkingIndicatorDemo() {
   return (
     <DemoPage

@@ -26,10 +26,7 @@ function DemoSidebar() {
   );
 }
 
-// ─── AppShell ──────────────────────────────────────────────────
 export default function AppShellDemo() {
-  // Uncontrolled with an external read-back — the header button flips the
-  // control, AppShell consumes the same control (the ControlOrValue idiom).
   const [collapsed, setCollapsed, collapsedCtrl] = useControl(undefined, false);
 
   return (

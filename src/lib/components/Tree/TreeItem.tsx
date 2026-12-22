@@ -28,22 +28,12 @@ type TreeItemProps = {
   switcherIcon?: ReactNode;
   loadingIcon?: ReactNode;
   loading: boolean;
-  /**
-   * Lazy loading is armed (`loadData` provided): a childless node
-   * without `isLeaf: true` renders as expandable instead of a leaf.
-   */
   loadable?: boolean;
-  /** The last lazy load of this node rejected — show the retry note. */
   loadFailed?: boolean;
-  /** Active search query — string titles highlight their matches. */
   searchValue?: string;
   titleRender?: (node: TreeNodeData) => ReactNode;
   iconRender?: (node: TreeNodeData) => ReactNode;
   isLast: boolean[];
-  /**
-   * Roving-tabindex stop (WAI-ARIA tree pattern): `0` on the row that
-   * owns the tree's single tab stop, `-1` on every other row.
-   */
   tabIndex: 0 | -1;
   onToggle: () => void;
   onSelect: () => void;
@@ -57,9 +47,6 @@ const item = css`
   display: flex;
   align-items: center;
   min-height: var(--haze-space-8);
-  /* 2px vertical breathing is a literal on purpose: the spacing scale
-     has no 2px step, and the row's density already rides the space-8
-     floor above. */
   padding: 2px 0;
   cursor: pointer;
   user-select: none;
@@ -70,11 +57,6 @@ const item = css`
     background: var(--haze-color-bg-subtle);
   }
 
-  /* Inset on purpose, and deliberately not unified with the choice
-     base's 0 0 0 3px box ring: the row is a full-width strip stacked
-     flush against its siblings, so an outset ring would paint outside
-     the rounded row and collide with the neighbouring rows — the
-     roving-focus indicator stays inside the row's own box. */
   &:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 2px var(--haze-color-focus-ring);
@@ -127,26 +109,6 @@ const switcherExpanded = css`
   transform: rotate(90deg);
 `;
 
-/* Row checkbox slot on top of the shared choice base
- * (utils/choice-skin.ts — the 24px WCAG 2.5.8 target box, the
- * idle/hover chrome and the forced-colors baseline): local stays the
- * span-role geometry — flex centering for the state glyph, the square
- * radius, the space-2 end gap to the title instead of the label
- * inputs' space-1 margin ring — plus the armed counter-deltas below.
- *
- * The arms re-declare properties choiceBase also owns, so they ride
- * the compound `&[data-slot='checkbox']` selector to keep winning in
- * any cascade order — a plain later class resolves by stylesheet
- * order, and dev-server injection and dist split-css order shared
- * layers oppositely (Banner's closeBtnSize precedent): the primary
- * hover border (a stronger affordance than the base's border-hover)
- * and the `all` transition (the disable dim rides disabledStyle's
- * opacity, which the base's three-property list would not animate).
- *
- * choiceBase's :disabled and :focus-visible arms never match here —
- * the span owns no tab stop (the row is the roving-focus stop), so
- * the dimming comes from disabledStyle and the focus ring stays on
- * the row class above. */
 const checkbox = css`
   display: inline-flex;
   align-items: center;
@@ -170,8 +132,6 @@ const checkbox = css`
   }
 `;
 
-/* Checked and half-checked paint the same primary box — the two states
- * differ only in the child glyph (CheckIcon vs MinusIcon svg). */
 const checkboxActive = css`
   background: var(--haze-color-primary);
   border-color: var(--haze-color-primary);
@@ -193,28 +153,16 @@ const nodeIcon = css`
   }
 `;
 
-/** Node title — the clipping contract rides the shared truncate class
- * (utils/truncate), composed at the call site. */
 const title = css`
   flex: 1;
   font-size: var(--haze-text-sm);
   color: var(--haze-color-text);
 `;
 
-/* The spin loop (incl. the reduced-motion collapse) comes from
- * utils/spinner-glyph.tsx — the shared 0.8s period Spinner, Toast and
- * AsyncSection all run; this node spinner used to spin at 1s and now
- * converges on the shared cadence on purpose (one motion rhythm
- * across every loading affordance). Local keeps only the inline-flex
- * box — the glyph itself is sized by the switcher's svg rule above.
- * The glyph stays the local 16×16 SpinnerIcon below: it is a
- * currentColor two-path disc, not the shared ring+arc token stroke,
- * so it must not ride SpinnerGlyph. */
 const loadingIcon = css`
   display: inline-flex;
 `;
 
-/* Inline lazy-load failure note: retry affordance on the node row. */
 const loadFailedNote = css`
   display: inline-flex;
   align-items: center;
@@ -235,11 +183,6 @@ const loadFailedNote = css`
   }
 `;
 
-/* indentSize stays a px literal on purpose: it is the per-level indent
- * unit of the tree's layout (each depth advances one column) — a
- * structural constant rather than a spacing-rhythm value, so the
- * numerically-equal space-6 is not used (it would shrink every level
- * under compact density and re-flow the guide-line geometry). */
 const indentLine = css`
   display: inline-block;
   width: ${indentSize}px;
@@ -250,10 +193,6 @@ const indentLineWithBorder = css`
   border-inline-start: 1px solid var(--haze-color-border);
 `;
 
-/* CheckIcon/MinusIcon stay local 12×12 glyphs on purpose: the icons
- * barrel's Check is lucide's 24-unit viewBox (M20 6 9 17l-5-5), whose
- * strokeWidth 2 renders at half the weight of the local 12-unit grid
- * in the same 16px slot — not a geometric match. */
 const CheckIcon = () => (
   <svg
     viewBox='0 0 12 12'
@@ -322,9 +261,6 @@ const RetryIcon = () => (
   </svg>
 );
 
-/** Wraps every case-insensitive occurrence of `query` inside `text`
- *  with the shared Mark element (the warning-subtle highlight chassis
- *  incl. its forced-colors arm); returns `text` when nothing matches. */
 function highlightTitle(text: string, query: string): ReactNode {
   const ranges = findMatchRanges(text, query);
   if (ranges.length === 0) return text;
@@ -366,12 +302,8 @@ export default function TreeItem({
   onRetry,
 }: TreeItemProps) {
   const hasChildren = !!node.children?.length;
-  // With lazy loading armed, a childless node without an explicit
-  // isLeaf stays expandable — its children arrive from `loadData`.
   const isLeaf = node.isLeaf ?? (!hasChildren && !loadable);
   const strings = useStrings('tree');
-  // 与 Dialog 的 haze-dialog-title-${useId()} 同一套生成模式：给节点标题
-  // 一个稳定 id，供复选框 aria-labelledby 引用（ReactNode 标题也能命名）。
   const titleId = `haze-tree-title-${useId()}`;
 
   const indentLevels = Array.from({ length: level }, (_, i) => ({

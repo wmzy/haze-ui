@@ -12,10 +12,6 @@ const repoRoot = path.resolve(
   '..'
 );
 
-/**
- * Same JSX+ lowering the root config applies: library source uses the
- * `x-class` attribute, which must be transformed before React sees it.
- */
 function jsxPlusPlugin(): Plugin {
   return {
     name: 'jsx-plus',
@@ -36,18 +32,8 @@ function jsxPlusPlugin(): Plugin {
   };
 }
 
-/**
- * Dev server for Playwright smoke tests: serves e2e/app and compiles the
- * library straight from src/lib through the same pipeline the demo uses
- * (JSX+ transform, react plugin, Linaria extraction). The repo root
- * vite.config.mts is intentionally untouched.
- */
 export default defineConfig({
   root: path.resolve(repoRoot, 'e2e/app'),
-  // The Playwright webServer runs the dev server, which serves every
-  // file under root implicitly; this input list exists so `vite build`
-  // (if ever needed for debugging fixtures headlessly) emits exactly the
-  // harness pages, and doubles as the registry of fixture entries.
   build: {
     rollupOptions: {
       input: [
@@ -86,8 +72,6 @@ export default defineConfig({
     strictPort: true,
     open: false,
     fs: {
-      // The smoke app imports library source from ../../src/**, which is
-      // outside the vite root — allow the whole repo.
       allow: [repoRoot],
     },
   },

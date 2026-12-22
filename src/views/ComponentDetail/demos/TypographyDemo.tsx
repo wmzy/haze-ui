@@ -8,7 +8,6 @@ import { row } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// Constrained width so the truncation demos actually have something to clip.
 const narrow = css`
   max-width: 18rem;
   padding: var(--haze-space-3);
@@ -16,7 +15,6 @@ const narrow = css`
   border-radius: var(--haze-radius-md);
 `;
 
-// ─── Typography ─────────────────────────────────────────────────
 export default function TypographyDemo() {
   return (
     <DemoPage

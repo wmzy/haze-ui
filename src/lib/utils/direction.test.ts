@@ -1,8 +1,6 @@
 import { inlineAxisKeys } from './direction';
 
 describe('inlineAxisKeys', () => {
-  // The explicit matrix: only the horizontal axis mirrors; vertical is
-  // direction-invariant.
   const matrix: readonly [
       orientation: 'horizontal' | 'vertical',
       dir: 'ltr' | 'rtl',

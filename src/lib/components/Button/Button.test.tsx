@@ -56,9 +56,7 @@ describe('Button', () => {
       const link = screen.getByRole('link', { name: 'Docs' });
       expect(link.tagName).toBe('A');
       expect(link).toHaveAttribute('href', '/docs');
-      // the button-only default is gated — anchors don't carry it
       expect(link).not.toHaveAttribute('type');
-      // button skin still worn (base/variant/size classes present)
       expect(link.className).toContain('solid');
     });
 
@@ -118,8 +116,6 @@ describe('Button', () => {
       const indicator = screen.getByRole('button', { name: 'Save' })
         .querySelector("[data-slot='indicator']");
       expect(indicator).not.toBeNull();
-      // the default Spinner carries role=status + aria-label; hidden
-      // unconditionally so it cannot leak into the control's name
       expect(indicator).toHaveAttribute('aria-hidden', 'true');
       expect(indicator!.querySelector("[data-slot='spinner']")).not.toBeNull();
     });
@@ -146,8 +142,6 @@ describe('Button', () => {
     });
 
     it('idle DOM stays flat — no label wrapper outside the busy phase', () => {
-      // byte-identical to the pre-loading DOM, so `button > *`
-      // selectors written before the loading wave keep working
       render(<Button>Save</Button>);
       const btn = screen.getByRole('button', { name: 'Save' });
       expect(btn.querySelector("[data-slot='label']")).toBeNull();
@@ -170,16 +164,11 @@ describe('ButtonLink', () => {
   it('renders a real anchor carrying href — button skin, link semantics', () => {
     render(<ButtonLink href='/page/2'>Next page</ButtonLink>);
     const link = screen.getByRole('link', { name: 'Next page' });
-    // the pain point of `as={Button}`: href must land on an <a>, not a
-    // <button> — ⌘/middle-click and crawlers depend on it
     expect(link).toHaveAttribute('href', '/page/2');
     expect(link.tagName).toBe('A');
   });
 
   it('wears Button’s full skin — every Button class plus the anchor reset', () => {
-    // one of each variant/size combo: ButtonLink’s class set must be a
-    // superset of Button’s (same base, same variant, same size) — the
-    // “button appearance” contract lives in the shared styles module
     const combos: {
       variant: 'solid' | 'outline' | 'ghost';
       size: 'sm' | 'md' | 'lg';
@@ -238,8 +227,6 @@ describe('ButtonLink', () => {
     const user = userEvent.setup();
     const seen: string[] = [];
 
-    // the native-router Link/NavLink `as` contract in miniature: the
-    // router renders the component with href/onClick injected
     function RouterLink({to, children}: {to: string; children: React.ReactNode}) {
       return (
         <ButtonLink
@@ -323,10 +310,6 @@ describe('ButtonLink', () => {
   });
 
   describe('deprecation notice', () => {
-    // The notice is deduped in a module-scoped Set that cannot be reset, and
-    // the tests above already spent it for this module graph. A spent Set is
-    // silent even without the production guard, so each case re-imports
-    // ButtonLink over a fresh module graph to stay meaningful.
     const importFresh = async () => {
       vi.resetModules();
       const { default: FreshButtonLink } = await import('./ButtonLink');

@@ -12,16 +12,9 @@ type AvatarProps = {
   size?: 'sm' | 'md' | 'lg';
   fallback?: ReactNode;
   className?: string;
-  /** Forwarded to the root span (data-slot='avatar'). */
   ref?: Ref<HTMLSpanElement>;
 };
 
-/*
- * Avatar-only chrome over the shared frame (avatar-styles): crop the
- * img to the circle, keep the glyph unselectable and the frame from
- * squishing inside flex rows. The AvatarGroup overflow chip shares the
- * frame but wants none of these.
- */
 const avatarChrome = css`
   overflow: hidden;
   user-select: none;
@@ -42,9 +35,6 @@ export default function Avatar({
   className,
   ref,
 }: AvatarProps) {
-  // Tracks the exact src whose load failed (utils/use-failed-src, shared
-  // with Image): a changed src renders as an image again instead of
-  // staying fallen back.
   const [error, markFailed] = useFailedSrc(src);
 
   return (

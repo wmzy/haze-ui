@@ -7,7 +7,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── OTPInput ───────────────────────────────────────────────────
 export default function OTPInputDemo() {
   return (
     <DemoPage

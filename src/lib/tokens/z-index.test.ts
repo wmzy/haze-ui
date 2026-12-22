@@ -1,17 +1,3 @@
-/*
- * Z-index token contract: the stacking ladder in ./z-index is the single
- * truth for every layered surface's paint order.
- *
- * vitest runs with css:false, so the Linaria template text is not
- * observable at runtime. The emitted declarations are therefore asserted
- * through zIndexDeclarations() — the exact function the spacing css
- * template interpolates and Linaria evaluates at build time
- * (spacingDeclarations precedent) — plus source-level checks that the
- * template actually interpolates it and that no non-test source under
- * src/lib declares a literal z-index anymore (the hardcode-zero contract;
- * fs source assertions follow the tokens.test.ts / rest-forward.test.tsx
- * precedent).
- */
 
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -99,7 +85,6 @@ describe('source wiring (spacing template + hardcode-zero contract)', () => {
     );
   });
 
-  /** Non-test lib sources (comments stripped) keyed by src/lib-relative path. */
   const libSources = collectSources(libDir);
 
   it('declares no literal z-index outside the token system', () => {
@@ -126,7 +111,6 @@ describe('source wiring (spacing template + hardcode-zero contract)', () => {
   });
 });
 
-/** Walk a directory for non-test .ts/.tsx sources with comments stripped. */
 function collectSources(root: string): {rel: string; code: string}[] {
   const files: {rel: string; code: string}[] = [];
   const walk = (dir: string): void => {
@@ -149,10 +133,6 @@ function collectSources(root: string): {rel: string; code: string}[] {
   return files;
 }
 
-/**
- * Drop block comments and line comments. A `//` directly preceded by `:`
- * (a URL scheme) is not a comment and survives.
- */
 function stripComments(code: string): string {
   return code
     .replace(/\/\*[\s\S]*?\*\//g, '')

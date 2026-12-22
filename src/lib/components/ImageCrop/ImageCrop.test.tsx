@@ -20,9 +20,6 @@ function createContextStub() {
 }
 
 let ctx: ReturnType<typeof createContextStub>;
-// module-level mock (the Tour.test precedent): reconfiguring the return
-// mid-test must not touch HTMLCanvasElement.prototype.getContext itself
-// (unbound-method).
 const getContextMock = vi.fn();
 
 beforeEach(() => {
@@ -42,8 +39,6 @@ afterEach(() => {
 
 const FRAME = { left: 0, top: 0, width: 640, height: 360 } as DOMRect;
 
-/** Renders and loads a 640×360 source, pinning the frame rect the pointer
- * math normalizes against. */
 function renderLoaded(props: Partial<ImageCropProps> = {}) {
   const view = render(
     <ImageCrop src="crop.jpg" alt="Test image" {...props} />
@@ -74,7 +69,6 @@ function getCanvas(): HTMLCanvasElement {
   return canvas;
 }
 
-/** last rect reported through onChange */
 const lastRect = (onChange: ReturnType<typeof vi.fn>) => {
   const call = onChange.mock.calls.at(-1);
   if (call === undefined) throw new Error('onChange never fired');
@@ -89,7 +83,6 @@ describe('ImageCrop', () => {
     expect(canvas).toHaveAccessibleName('Test image');
     expect(canvas).toHaveAttribute('width', '640');
     expect(canvas).toHaveAttribute('height', '360');
-    // painted at natural size — the CSS layer scales it down
     expect(ctx.drawImage).toHaveBeenCalledWith(
       loadImage(),
       0,
@@ -105,7 +98,6 @@ describe('ImageCrop', () => {
       width: '80%',
       height: '80%',
     });
-    // four corner handles, pointer affordances hidden from AT
     const corners = box.querySelectorAll('[data-slot="crop-handle"]');
     expect(corners).toHaveLength(4);
     expect(corners[0]).toHaveAttribute('data-corner', 'nw');
@@ -150,7 +142,6 @@ describe('ImageCrop', () => {
     });
     expect(box).toHaveStyle({ left: '11%', top: '11%' });
 
-    // hammering past the edge saturates at 0 / 1 - size, never overflows
     for (let i = 0; i < 20; i += 1) {
       fireEvent.keyDown(box, { key: 'ArrowLeft' });
     }
@@ -159,8 +150,6 @@ describe('ImageCrop', () => {
       fireEvent.keyDown(box, { key: 'ArrowRight' });
     }
     expect(lastRect(onChange).x).toBeCloseTo(0.2, 6);
-    // unrelated keys fall through untouched (saturated repeats are
-    // already folded away by the commit guard)
     const calls = onChange.mock.calls.length;
     fireEvent.keyDown(box, { key: 'Enter' });
     fireEvent.keyDown(box, { key: ' ' });
@@ -179,12 +168,10 @@ describe('ImageCrop', () => {
       width: 0.81,
       height: 0.8,
     });
-    // growth beyond the image clamps against the position budget
     fireEvent.keyDown(box, { key: 'ArrowRight', shiftKey: true });
     fireEvent.keyDown(box, { key: 'ArrowRight', shiftKey: true });
     expect(lastRect(onChange).width).toBeCloseTo(0.83, 6);
     expect(lastRect(onChange).x).toBeCloseTo(0.1, 6);
-    // shrinking floors at MIN_CROP (5%) — one axis per arrow pair
     for (let i = 0; i < 100; i += 1) {
       fireEvent.keyDown(box, { key: 'ArrowLeft', shiftKey: true });
     }
@@ -200,8 +187,6 @@ describe('ImageCrop', () => {
     renderLoaded({ onChange, aspect: 1 });
     const box = getBox();
 
-    // a square crop of a 640×360 image: height saturates at 100%, width
-    // re-derives (640/360 · 1 = 0.5625), then recenters
     expect(box).toHaveStyle({
       left: '21.88%',
       top: '0%',
@@ -209,11 +194,9 @@ describe('ImageCrop', () => {
       height: '100%',
     });
 
-    // growing is a no-op — height has no budget left
     fireEvent.keyDown(box, { key: 'ArrowRight', shiftKey: true });
     expect(onChange).not.toHaveBeenCalled();
 
-    // shrinking keeps the pair consistent
     fireEvent.keyDown(box, { key: 'ArrowLeft', shiftKey: true });
     const shrunk = lastRect(onChange);
     expect(shrunk.width).toBeCloseTo(0.5525, 6);
@@ -246,7 +229,6 @@ describe('ImageCrop', () => {
     fireEvent.pointerDown(box, { pointerId: 1, clientX: 64, clientY: 36 });
     fireEvent.pointerMove(box, { pointerId: 1, clientX: 128, clientY: 72 });
     fireEvent.pointerUp(box, { pointerId: 1, clientX: 128, clientY: 72 });
-    // +64px/+36px on a 640×360 frame = +10%/+10%
     expect(lastRect(onChange)).toEqual({
       x: 0.2,
       y: 0.2,
@@ -254,7 +236,6 @@ describe('ImageCrop', () => {
       height: 0.8,
     });
 
-    // dragged off the right edge: x saturates at 1 - width
     fireEvent.pointerDown(box, { pointerId: 1, clientX: 128, clientY: 72 });
     fireEvent.pointerMove(box, { pointerId: 1, clientX: 5000, clientY: 72 });
     fireEvent.pointerUp(box, { pointerId: 1, clientX: 5000, clientY: 72 });
@@ -266,7 +247,6 @@ describe('ImageCrop', () => {
     renderLoaded({ onChange });
     const box = getBox();
 
-    // se: anchor (0.1, 0.1); dragging to the frame center yields 0.4×0.4
     const se = box.querySelector('[data-corner="se"]')!;
     fireEvent.pointerDown(se, { pointerId: 1, clientX: 576, clientY: 324 });
     fireEvent.pointerMove(se, { pointerId: 1, clientX: 320, clientY: 180 });
@@ -278,8 +258,6 @@ describe('ImageCrop', () => {
       height: 0.4,
     });
 
-    // nw: anchor is the bottom-right corner of the now-0.4-sized box
-    // (0.5, 0.5) — dragging up-left grows the box from there
     const nw = box.querySelector('[data-corner="nw"]')!;
     fireEvent.pointerDown(nw, { pointerId: 1, clientX: 64, clientY: 36 });
     fireEvent.pointerMove(nw, { pointerId: 1, clientX: 128, clientY: 72 });
@@ -297,7 +275,6 @@ describe('ImageCrop', () => {
     renderLoaded({ onChange, aspect: 1 });
     const box = getBox();
 
-    // start {x: 0.21875, y: 0, w: 0.5625, h: 1}; se anchor (0.21875, 0)
     const se = box.querySelector('[data-corner="se"]')!;
     fireEvent.pointerDown(se, { pointerId: 1, clientX: 500, clientY: 360 });
     fireEvent.pointerMove(se, { pointerId: 1, clientX: 384, clientY: 144 });
@@ -385,7 +362,6 @@ describe('ImageCrop', () => {
       const img = loadImage();
       const canvas = ref.current!.getCroppedCanvas()!;
       expect(canvas).toBeInstanceOf(HTMLCanvasElement);
-      // aspect=1 default on 640×360: 0.5625·640 × 1·360 = 360×360
       expect(canvas.width).toBe(360);
       expect(canvas.height).toBe(360);
       expect(ctx.drawImage).toHaveBeenCalledWith(
@@ -429,8 +405,6 @@ describe('ImageCrop', () => {
       expect(ref.current!.getCroppedCanvas()).toBeNull();
 
       loadImage();
-      // the output canvas is created fresh per call — a missing context
-      // there must surface as null, not as an empty bitmap
       getContextMock.mockReturnValue(null);
       expect(ref.current!.getCroppedCanvas()).toBeNull();
     });
@@ -456,7 +430,6 @@ describe('image-crop-geometry', () => {
       width: 0.5625,
       height: 1,
     });
-    // wide crop on a wide image: height derives without saturating
     expect(fitAspect({ x: 0, y: 0, width: 0.5, height: 0.5 }, 640 / 360, natural)).toEqual({
       x: 0,
       y: 0,
@@ -482,7 +455,6 @@ describe('image-crop-geometry', () => {
 
   it('resizeFromAnchor floors at the minimum instead of inverting', () => {
     const start = { x: 0.4, y: 0.4, width: 0.2, height: 0.2 };
-    // se drag collapsing onto the anchor: size floors, anchor position holds
     expect(resizeFromAnchor(start, 'se', { x: 0.41, y: 0.41 }, undefined, natural)).toEqual({
       x: 0.4,
       y: 0.4,

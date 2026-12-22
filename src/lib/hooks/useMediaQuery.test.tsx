@@ -3,9 +3,6 @@ import { renderToString } from 'react-dom/server';
 
 import { useMediaQuery } from './useMediaQuery';
 
-// jsdom 30 没有 matchMedia——按 useSyncExternalStore 的真实订阅路径
-// 完整 stub：matches + add/removeEventListener。setMatches 模拟环境
-// 变化，同步派发 change 回调（浏览器行为也是同步派发 listener）。
 type MqlEntry = { matches: boolean; listeners: Set<() => void> };
 
 function installMatchMedia() {
@@ -19,8 +16,6 @@ function installMatchMedia() {
     return created;
   };
 
-  // getSnapshot 每次渲染都重新调用 matchMedia，matches 在调用时读取
-  // entry 的当前值——与真实 MQL 语义一致。
   const matchMedia = (query: string): MediaQueryList => {
     const entry = entryOf(query);
     return {
@@ -50,7 +45,6 @@ function installMatchMedia() {
     },
     listenerCount: (query: string) => entryOf(query).listeners.size,
     uninstall() {
-      // jsdom 本没有 matchMedia，删除即恢复原状
       Reflect.deleteProperty(window, 'matchMedia');
     },
   };
@@ -123,8 +117,6 @@ describe('useMediaQuery', () => {
     function Probe() {
       return <span>{String(useMediaQuery(QUERY))}</span>;
     }
-    // 未安装 stub，反而装上哨兵：SSR 路径若触碰 matchMedia
-    // （getSnapshot 或 subscribe）立即抛错。
     window.matchMedia = (): MediaQueryList => {
       throw new Error('matchMedia must not be called during SSR render');
     };

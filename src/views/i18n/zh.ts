@@ -1,8 +1,3 @@
-/*
- * 简体中文词典：en.ts 的 DeepPartial 覆盖层。缺键在渲染时回退英文
- * （./index.tsx 的 mergeStrings），因此本文件只写已翻译的键——
- * 新增键必须先存在于 en.ts，奇偶校验见 i18n.test.tsx。
- */
 
 import type { DeepPartial, SiteStrings } from './en';
 
@@ -149,7 +144,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Utilities: '工具',
   },
   components: {
-    // General
     Avatar: '用户头像：支持图片、多种尺寸，以及图片缺失时的回退内容。',
     AvatarGroup:
       '头像堆叠：层叠排列，超出部分以 +N 溢出角标展示（max/total）。',
@@ -168,7 +162,6 @@ export const zh: DeepPartial<SiteStrings> = {
       'Tag 容器：自动换行、统一间距；sortable + onReorder 支持拖拽排序。',
     Typography: '文本原语：基于排版令牌的 Title、Text、Paragraph。',
 
-    // Layout
     AspectRatio: '将子内容框定为固定宽高比。',
     AppShell:
       '应用外壳：吸顶页头、可折叠侧栏、内容与页脚插槽；768px 以下侧栏转为浮层。',
@@ -191,7 +184,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Workbench:
       'IDE 式应用框架（100dvh）：activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar 插槽，区域 px 可调可折叠（ControlOrValue），底部面板可最大化；rail 可独立于侧栏或叠入其顶部/底部（Cursor 式）；768px 以下框架换形——rail 变为编辑器上方的全宽横向工具栏，sidebar 转为独立的全屏层（默认隐藏，点 tabBar 的 Sidebar 项展开）。',
 
-    // Forms
     Cascader:
       '多级级联选择器：提交选项值路径；onSearch 远程筛选，loading 展示加载态。',
     Checkbox: '复选框，选中状态可控。',
@@ -247,7 +239,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Upload:
       '文件上传：File[] 累积取值，支持 accept/multiple、目录选择与 listType 呈现。',
 
-    // Overlays
     BottomSheet: '移动端风格底部抽屉，自屏幕底缘滑入。',
     ConfirmDialog: '现成的确认对话框：确认/取消动作，带危险变体。',
     ContextMenu: '右键唤起的浮动菜单。',
@@ -261,7 +252,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Popover: '锚定于触发元素的浮动气泡。',
     Tooltip: '悬停/聚焦提示气泡。',
 
-    // Data Display
     Accordion: '可折叠区块列表（AccordionItem 携 title）。',
     Calendar: '月历网格：min/max、locale 与 weekStartsOn 可配。',
     Card: '内容卡片：elevated/outlined/filled 变体。',
@@ -297,7 +287,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Watermark:
       '平铺画布水印层（可 fullscreen）：颜色随主题，无 canvas 2d 支持时优雅降级。',
 
-    // Navigation
     Affix: '滚动越过阈值后将子内容固定到视口边缘。',
     Anchor:
       '滚动监听导航：items 列表高亮当前分区（IntersectionObserver，activeId 可控），点击带 offsetTop 滚动定位。',
@@ -315,7 +304,6 @@ export const zh: DeepPartial<SiteStrings> = {
       '工具栏按钮组：roving tabindex 无障碍（ToolbarButton、ToolbarSeparator）。',
     Tour: '引导漫游：聚光灯遮罩逐步讲解 steps，current 可控。',
 
-    // Feedback
     Alert: '内联状态消息框。',
     AsyncSection: '声明式异步状态：loading / error / 内容三态。',
     Banner: '可关闭的顶部横幅：info/success/warning/danger 变体。',
@@ -331,7 +319,6 @@ export const zh: DeepPartial<SiteStrings> = {
     VisuallyHidden: '屏幕阅读器专属内容：视觉裁掉、a11y 树保留。',
     Toast: '轻提示：useToast + ToastContainer（含命令式 toast() 辅助）。',
 
-    // AI & Chat
     ApprovalCard: '审批卡：对代理发起的操作做出批准/拒绝。',
     ChatContainer: '聊天记录滚动容器：贴底自动滚动。',
     ChatInput: '消息输入器：取值可控，onSend 回调。',
@@ -360,7 +347,6 @@ export const zh: DeepPartial<SiteStrings> = {
     Trace:
       '逐行推理步骤追踪：每行带状态（等待/运行/完成/错误）、自定义图标、可展开详情与屏幕阅读器状态播报。',
 
-    // Utilities
     Collapsible: '无样式开合容器，open 状态可控。',
     Disclosure: '摘要式折叠面板（details/summary 语义）。',
     Fullscreen:

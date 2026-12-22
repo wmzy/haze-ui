@@ -1,53 +1,4 @@
 /* eslint-disable react-refresh/only-export-components */
-/*
- * Structured, localizable content for the guide pages.
- *
- * Guide bodies live here — NOT in the i18n packs (src/views/i18n/*.ts): a
- * full guide is dozens of RichText paragraphs, tables and code blocks, and
- * duplicating that across five locale packs would balloon them for zero
- * benefit. Instead each guide carries an `en` doc (the source of truth,
- * previously hand-written JSX in the page) plus translated docs keyed by
- * locale; `getGuideDoc` resolves the active locale and falls back to `en`
- * for locales that have not been translated yet (ja/de/fr today). Only
- * nav-level guide strings (labels shown in the sidebar) live in the packs.
- *
- * Content model (per guide):
- *   GuideDoc { title, intro, sections[], ui? }
- *   - title  — the page <h1> (en must stay byte-identical to the former
- *     hand-written JSX so existing tests and snapshots do not drift);
- *   - intro  — the lead paragraph under the h1 (RichText);
- *   - sections — ordered <h2> blocks; each block is one of:
- *       p / note / list / code / caption / table / h3 / slot;
- *   - ui — short page-chrome strings (placeholders, aria-labels, table
- *     headers, `{token}` templates expanded via fill()) handed to the
- *     page\'s own interactive chrome and demo components.
- *   `code` blocks keep the原文 verbatim — code and commands are never
- *   translated. `slot` blocks render a page-owned ReactNode (live demos,
- *   data-driven tables) so interactive JSX stays in the page component
- *   while all prose stays here.
- *
- * D1 接入指南（剩余一篇 FigmaTokens）：
- *   1. 把该页 index.tsx 的正文按上述模型誊入本文件：en 值 = 现有英文原文
- *      逐段对齐（含 <code>/<strong>/<em>/<a> 内联运行 → RichSeg；代码块
- *      → code block，模板字面量转义原样照搬）；zh 值 = 翻译（API 名、
- *      类名、token、代码引用保留英文）。
- *   2. 页面里的交互演示/数据表保留在 index.tsx，在对应位置放
- *      { type: 'slot', name: '…' }，渲染时经 <GuideDocView slots={{…}}> 注入；
- *      演示需要的短文案（标题、占位符、caption 以外的状态行）走 doc.ui，
- *      富文本 caption（含内联 code）用 caption block。
- *   3. index.tsx 收敛为：
- *        const doc = useGuideDoc('<id>');
- *        return (
- *          <div className={page}>
- *            <h1>{doc.title}</h1>
- *            <GuideDocView doc={doc} slots={{…}} />
- *          </div>
- *        );
- *      并删除页面里与 guide-content 重复的 paragraph/inlineCode/note/
- *      codeMargin/tableWrap 等样式（保留演示专属样式）。
- *   4. 在 guide-content.test.tsx 的 zh 冒烟用例里补一行断言（中文标题/
- *      段落出现），en 断言原文仍在。
- */
 
 import type { ReactNode } from 'react';
 import type { RichText } from '@/views/i18n/en';
@@ -60,7 +11,6 @@ import { CodeBlock } from '@/lib';
 import { intro, section } from '@/views/ComponentDetail/styles';
 import { Rich, useSiteLocale } from '@/views/i18n';
 
-/** Guides whose bodies are migrated into this structure. */
 export type GuideId =
   | 'a11y'
   | 'a11yContracts'
@@ -74,7 +24,6 @@ export type GuideId =
   | 'serverActions'
   | 'streamingA11y';
 
-/** One block of a guide section body. */
 export type GuideBlock =
   | { type: 'p'; text: RichText }
   | { type: 'note'; text: RichText }
@@ -85,18 +34,12 @@ export type GuideBlock =
   | { type: 'h3'; text: string }
   | { type: 'slot'; name: string };
 
-/** A localized <h2> section: heading plus ordered body blocks. */
 export type GuideSection = {
   id: string;
   heading: string;
   blocks: readonly GuideBlock[];
 };
 
-/**
- * A full localized guide body. `ui` holds short chrome strings for the
- * page\'s own interactive pieces (placeholders, aria-labels, table
- * headers, `{token}` templates) — RichText content belongs in blocks.
- */
 export type GuideDoc = {
   title: string;
   intro: RichText;
@@ -104,17 +47,12 @@ export type GuideDoc = {
   ui?: Record<string, string>;
 };
 
-/** en is mandatory; any other locale may be added incrementally. */
 export type GuideLocaleDocs = { en: GuideDoc } & Partial<
   Record<Exclude<SiteLocale, 'en'>, GuideDoc>
 >;
 
-/** Page-owned interactive pieces, injected where a `slot` block sits. */
 export type GuideSlots = Record<string, ReactNode>;
 
-/* ---------------------------------------------------------------------------
- * Shared guide styles — previously duplicated per page, byte-identical.
- * ------------------------------------------------------------------------- */
 
 const gParagraph = css`
   font-family: var(--haze-font-sans);
@@ -193,17 +131,12 @@ const gTable = css`
   }
 `;
 
-/* ---------------------------------------------------------------------------
- * Data-authoring helpers (keep GUIDE_CONTENT compact and reviewable).
- * ------------------------------------------------------------------------- */
 
 const code = (text: string) => ({ code: text });
 const strong = (text: string) => ({ strong: text });
 const em = (text: string) => ({ em: text });
 const link = (text: string, href: string) => ({ link: text, href });
 
-/* A bare string is a one-segment RichText — normalize so table data can
- * stay readable ('Layer' instead of ['Layer']). */
 const asRich = (value: string | RichText): RichText =>
   typeof value === 'string' ? [value] : value;
 
@@ -235,23 +168,6 @@ const sec = (
   ...blocks: readonly GuideBlock[]
 ): GuideSection => ({ id, heading, blocks });
 
-/* ---------------------------------------------------------------------------
- * A11y guide — every number below is measured from the repo (2026-09
- * snapshot); re-run these before editing the constants:
- *   AXE_COMPONENT_FILES  grep -rl "axe(" src/lib/components --include='*.test.tsx' | wc -l
- *   (all component test  find src/lib/components -name '*.test.tsx' | wc -l
- *    files have scans)
- *   AXE_LIB_FILES        grep -rl "axe(" src/lib --include='*.test.tsx' | wc -l
- *   E2E_SPEC_FILES       ls e2e/*.spec.ts | wc -l
- *   E2E_CHROMIUM_TESTS   sum of test() per spec + the 29-iteration static
- *                        snapshots loop (16 source tests → 44 executed)
- *   ENGINE_SENSITIVE     e2e/playwright.config.ts firefox/webkit testMatch
- *   VISUAL_BASELINES     find e2e/__snapshots__ -name '*.png' | wc -l
- *   FOCUS_RING_FILES     grep -rl focus-ring src/lib/components --include='*.tsx'
- *                        | grep -v test | wc -l
- *   REDUCED_MOTION_TESTS grep -c '^\s*test(' e2e/reduced-motion.spec.ts
- * The APG pattern names follow https://www.w3.org/WAI/ARIA/apg/patterns/.
- * ------------------------------------------------------------------------- */
 
 const AXE_COMPONENT_FILES = 122;
 const AXE_LIB_FILES = 127;
@@ -556,27 +472,7 @@ const a11yZh: GuideDoc = {
   ],
 };
 
-/* ---------------------------------------------------------------------------
- * A11yContracts guide — the contract table itself is generated data rendered
- * by the page (slot-free: the page owns the filter UI); only prose and
- * chrome strings live here.
- * ------------------------------------------------------------------------- */
 
-/* ---------------------------------------------------------------------------
- * A11y conformance report (ACR) — every count below is re-measured from
- * the repo (2026-10 snapshot; the a11y guide above keeps its own 2026-09
- * snapshot constants, so the two may differ):
- *   ACR_AXE_COMPONENTS   grep -rl "axe(" src/lib/components --include='*.test.tsx' | wc -l
- *   ACR_COMPONENT_TESTS  find src/lib/components -name '*.test.tsx' | wc -l
- *   ACR_AXE_TOTAL        grep -rl "axe(" src/lib --include='*.test.tsx' | wc -l
- *   ACR_E2E_SPECS        ls e2e/*.spec.ts | wc -l
- *   ACR_BASELINES        find e2e/__snapshots__ -name '*.png' | wc -l
- *   ACR_FORCED_COLORS    grep -rl "forced-colors" src/lib --include='*.tsx' --include='*.ts' | grep -v test | wc -l
- *   ACR_FOCUS_RING       grep -rl focus-ring src/lib/components --include='*.tsx' | grep -v test | wc -l
- *   (per-spec counts)    grep -c '^\s*test(' e2e/<name>.spec.ts
- * Criterion names and levels follow https://www.w3.org/TR/WCAG22/
- * (31 Level A + 24 Level AA success criteria; no 4.1.1 in 2.2).
- * ------------------------------------------------------------------------- */
 
 const ACR_AXE_COMPONENTS = 166;
 const ACR_COMPONENT_TESTS = 167;
@@ -1771,10 +1667,6 @@ const a11yContractsZh: GuideDoc = {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * Dark mode guide. The three live demos stay in the page and are injected
- * via slots; their prose captions and island copy come from blocks/ui.
- * ------------------------------------------------------------------------- */
 
 const darkModeEn: GuideDoc = {
   title: 'Dark mode',
@@ -2516,10 +2408,6 @@ export function HazeThemeSync() {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * Density guide. The scale table and the live comparison are page-owned
- * (data-driven / stateful) and arrive via slots.
- * ------------------------------------------------------------------------- */
 
 const densityEn: GuideDoc = {
   title: 'Density (compact)',
@@ -2856,11 +2744,6 @@ const densityZh: GuideDoc = {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * Migration guide. The six before/after code pairs stay in the page
- * (page-owned Compare layout) and arrive via slots; prose, the component
- * map table and the trap callouts live here.
- * ------------------------------------------------------------------------- */
 
 const migrationEn: GuideDoc = {
   title: 'Migrating from AntD / shadcn',
@@ -3647,11 +3530,6 @@ const migrationZh: GuideDoc = {
   ],
 };
 
-/* ---------------------------------------------------------------------------
- * Motion guide. The preset playground stays in the page (stateful demo)
- * and arrives via a slot; its caption and aria-label chrome come from
- * blocks/ui.
- * ------------------------------------------------------------------------- */
 
 const motionEn: GuideDoc = {
   title: 'Motion presets',
@@ -4161,11 +4039,6 @@ function AnimatedCard() {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * StreamingA11y guide. The two live demos (StreamingText replay, markdown
- * ChatMessage) stay in the page and arrive via slots; their captions,
- * demo copy and button labels come from blocks/ui.
- * ------------------------------------------------------------------------- */
 
 const streamingA11yEn: GuideDoc = {
   title: 'Screen readers & streaming AI output',
@@ -5014,14 +4887,6 @@ function StreamedAnswer({ text, done }: { text: string; done: boolean }) {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * Server-actions guide — React 19 <form action> / useActionState /
- * useOptimistic over haze-ui's native-form bridge. Every claim is
- * verified against src/lib/utils/native-form.tsx (the hidden/clipped
- * input bridges) and the form layer's action channel (react-f0rm's
- * <Form action> + ActionErrorResult); examples/nextjs/app/actions-demo
- * runs the same wiring against a real 'use server' module.
- * ------------------------------------------------------------------------- */
 
 const serverActionsEn: GuideDoc = {
   title: 'React 19 Actions × haze-ui',
@@ -6010,11 +5875,6 @@ export function TagEditor({ initial }: { initial: string[] }) {
   },
 };
 
-/* ---------------------------------------------------------------------------
- * Composition & customization (评审 P2): the five escape hatches,
- * inventoried from src/lib — Core count, classNames adopters, headless
- * exports and token families below are measured from this repository.
- * ------------------------------------------------------------------------- */
 
 const compositionEn: GuideDoc = {
   title: 'Composition & customization',
@@ -7475,7 +7335,6 @@ expect(warn).toHaveBeenCalledWith(
   ],
 };
 
-/** All migrated guide bodies, keyed by guide id then locale. */
 export const GUIDE_CONTENT: Record<GuideId, GuideLocaleDocs> = {
   a11y: { en: a11yEn, zh: a11yZh },
   a11yContracts: { en: a11yContractsEn, zh: a11yContractsZh },
@@ -7490,19 +7349,16 @@ export const GUIDE_CONTENT: Record<GuideId, GuideLocaleDocs> = {
   streamingA11y: { en: streamingA11yEn, zh: streamingA11yZh },
 };
 
-/** Resolve a guide's doc for a locale; untranslated locales fall back to en. */
 export function getGuideDoc(id: GuideId, locale: SiteLocale): GuideDoc {
   const docs = GUIDE_CONTENT[id];
   return docs[locale] ?? docs.en;
 }
 
-/** Locale-aware guide doc for page components (works outside the provider). */
 export function useGuideDoc(id: GuideId): GuideDoc {
   const { locale } = useSiteLocale();
   return getGuideDoc(id, locale);
 }
 
-/** Render one block list; `slots` supplies page-owned interactive pieces. */
 export function GuideBlocks({
   blocks,
   slots,
@@ -7589,10 +7445,6 @@ export function GuideBlocks({
   );
 }
 
-/**
- * Render a guide body: intro paragraph plus every section. Page components
- * keep their <h1> and hand interactive pieces in via `slots`.
- */
 export function GuideDocView({
   doc,
   slots,

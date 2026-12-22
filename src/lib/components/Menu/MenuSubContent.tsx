@@ -12,15 +12,7 @@ type MenuSubContentProps = {
   children: ReactNode;
 };
 
-// Same visual skin as the Menu panel (menuPanelLg, utils/menu-skins);
-// the placement classes put it at the trigger's inline end (mirrored
-// under dir='rtl' by the floating placement layer).
 
-/**
- * The panel of a MenuSub submenu. Resident like the Menu panel itself
- * (hidden through the floating lifecycle while closed); keyboard focus
- * is contained to this level — Escape closes only this submenu.
- */
 export default function MenuSubContent({
   className,
   children,

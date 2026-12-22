@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ModelPicker ──────────────────────────────────────────────
 export default function ModelPickerDemo() {
   const [, , modelCtrl] = useControl(undefined, 'gpt-4');
   const [model] = useControl(modelCtrl);

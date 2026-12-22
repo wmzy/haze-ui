@@ -3,8 +3,6 @@ import userEvent from '@testing-library/user-event';
 
 import { useFailedSrc } from './use-failed-src';
 
-/** Drives the hook through its public surface: `failed` is echoed into a
- * status line, `markFailed` sits behind a button. */
 function Probe({ src }: { src?: string }) {
   const [failed, markFailed] = useFailedSrc(src);
   return (
@@ -29,12 +27,9 @@ describe('useFailedSrc', () => {
     await user.click(screen.getByRole('button', { name: 'mark-failed' }));
     expect(screen.getByTestId('status')).toHaveTextContent('failed');
 
-    // The failure is keyed to the exact address, never a sticky boolean:
-    // a changed src is healthy again.
     rerender(<Probe src='b.png' />);
     expect(screen.getByTestId('status')).toHaveTextContent('ok');
 
-    // Failing the new src brings the fallback back.
     await user.click(screen.getByRole('button', { name: 'mark-failed' }));
     expect(screen.getByTestId('status')).toHaveTextContent('failed');
   });

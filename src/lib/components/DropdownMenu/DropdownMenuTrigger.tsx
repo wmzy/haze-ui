@@ -35,8 +35,6 @@ export default function DropdownMenuTrigger({
     classNames,
   } = useDropdownMenuContext();
 
-  // Open the menu and land focus on its first/last item. When the menu is
-  // already open (focus stayed on the clicked trigger), focus it directly.
   const focusEdgeItem = (edge: 'first' | 'last') => {
     if (open) {
       focusListEdge(contentRef.current, edge);

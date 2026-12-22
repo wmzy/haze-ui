@@ -4,8 +4,6 @@ import { gregoryAdapter } from './gregory';
 
 describe('gregoryAdapter', () => {
   it('reads the local civil date (not the UTC instant)', () => {
-    // Local midnight of Jan 1 is Dec 31 in UTC in zones ahead of UTC —
-    // the parts must follow the local wall clock either way.
     expect(gregoryAdapter.fromGregorian(new Date(2026, 0, 1))).toEqual({
       year: 2026,
       month: 0,
@@ -14,8 +12,6 @@ describe('gregoryAdapter', () => {
   });
 
   it('round-trips every day of 2023–2027 through parts and back', () => {
-    // Year edges, month ends, the 2024 leap day and both adjacent years
-    // are all covered by the sweep.
     for (let t = Date.UTC(2023, 0, 1); t <= Date.UTC(2027, 11, 31); t += 86400000) {
       const utc = new Date(t);
       const local = new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
@@ -37,8 +33,6 @@ describe('gregoryAdapter', () => {
     expect(gregoryAdapter.toGregorian({ year: 2026, month: 12, day: 1 })).toEqual(
       gregoryAdapter.toGregorian({ year: 2027, month: 0, day: 1 })
     );
-    // Feb 30 must throw, not roll into March 2 — the classic
-    // `new Date(y, m, 30)` hazard.
     expect(() => gregoryAdapter.toGregorian({ year: 2026, month: 1, day: 30 })).toThrow(
       RangeError
     );
@@ -50,12 +44,8 @@ describe('gregoryAdapter', () => {
   it('delegates month lengths to date.ts (leap rules included)', () => {
     expect(gregoryAdapter.getDaysInMonth(2024, 1)).toBe(29);
     expect(gregoryAdapter.getDaysInMonth(2026, 1)).toBe(28);
-    // Century rules: 2000 leaps, 2100 does not.
     expect(gregoryAdapter.getDaysInMonth(2000, 1)).toBe(29);
     expect(gregoryAdapter.getDaysInMonth(2100, 1)).toBe(28);
-    // Same function object Calendar consumes — the adapter is a shim,
-    // not a reimplementation. (Identity reference only; never called
-    // detached, hence the unbound-method exemption.)
     // eslint-disable-next-line @typescript-eslint/unbound-method
     const monthLength = gregoryAdapter.getDaysInMonth;
     expect(monthLength).toBe(getDaysInMonth);
@@ -89,7 +79,6 @@ describe('gregoryAdapter', () => {
   });
 
   it('truncates the day to the target month length', () => {
-    // Jan 31 into leap/non-leap February.
     expect(gregoryAdapter.addMonths({ year: 2024, month: 0, day: 31 }, 1)).toEqual({
       year: 2024,
       month: 1,
@@ -100,13 +89,11 @@ describe('gregoryAdapter', () => {
       month: 1,
       day: 28,
     });
-    // Backwards into a 31-day month keeps the day.
     expect(gregoryAdapter.addMonths({ year: 2026, month: 0, day: 31 }, -1)).toEqual({
       year: 2025,
       month: 11,
       day: 31,
     });
-    // Mar 31 into 30-day April.
     expect(gregoryAdapter.addMonths({ year: 2026, month: 2, day: 31 }, 1)).toEqual({
       year: 2026,
       month: 3,
@@ -125,14 +112,11 @@ describe('gregoryAdapter', () => {
   });
 
   it('pins the gregory calendar so default-calendar locales stay gregory', () => {
-    // ar-SA's default calendar is islamic; the adapter must still name
-    // Gregorian months.
     expect(gregoryAdapter.monthNames('ar-SA')[0]).toBe('يناير');
   });
 
   it('labels eras via Intl', () => {
     expect(gregoryAdapter.era?.(2026)).toBe('AD');
-    // Astronomical year 0 = 1 BC, -44 = 45 BC.
     expect(gregoryAdapter.era?.(0)).toBe('BC');
     expect(gregoryAdapter.era?.(-44)).toBe('BC');
     expect(gregoryAdapter.era?.(2026, 'de')).toBe('n. Chr.');

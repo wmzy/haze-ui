@@ -23,22 +23,13 @@ import { row } from '../styles';
 import {
   AccessibilitySection,
   CssVarsSection,
+  DemoIcon,
   DemoPage,
   DemoSection,
   noop,
   noteStyle,
 } from './shared';
 
-/** A small bare svg for the icon slot demos (sized to 1em by the slot). */
-function DemoIcon() {
-  return (
-    <svg viewBox='0 0 16 16' fill='none' aria-hidden='true'>
-      <rect x='2' y='2' width='12' height='12' rx='3' stroke='currentColor' strokeWidth='1.5' />
-    </svg>
-  );
-}
-
-// ─── Selection items ───────────────────────────────────────────
 function SelectionMenu() {
   const [showGrid, , showGridCtrl] = useControl(undefined, true);
   const [snapGuides, , snapGuidesCtrl] = useControl(undefined, false);
@@ -70,7 +61,6 @@ function SelectionMenu() {
   );
 }
 
-// ─── Data-driven items ─────────────────────────────────────────
 const dataItems: MenuDataItem[] = [
   { type: 'item', label: 'Rename', kbdLabel: 'F2', icon: <DemoIcon /> },
   { type: 'item', label: 'Duplicate', kbdLabel: '⌘D' },
@@ -104,7 +94,6 @@ const dataItems: MenuDataItem[] = [
   },
 ];
 
-// ─── Menu ──────────────────────────────────────────────────────
 export default function MenuDemo() {
   return (
     <DemoPage

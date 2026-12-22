@@ -12,20 +12,12 @@ import { useTable } from '@tanstack/react-table';
 import { dataTableFeatures } from './features';
 import { applyColumnFilters } from './filters';
 
-/** Per-column feature switches resolved from the table-level props. */
 type ColumnFlags = {
   sortable: boolean;
   resizable: boolean;
   filterable: boolean;
 };
 
-/** Resolves the effective per-column feature switches: an explicit native
- * TanStack field wins, then the column `meta` override, then the table-level
- * default. Also defaults the filter function to the registered
- * `includesString` (inert while no filter value is set) and, when resizing
- * is on, feeds a declared numeric `meta.width` into the native `size` so
- * drag deltas and keyboard nudges start from the rendered width. Recurses
- * into grouped columns. */
 function resolveColumn<TData extends RowData>(
   column: DataTableColumnDef<TData>,
   flags: ColumnFlags
@@ -54,18 +46,12 @@ function resolveColumn<TData extends RowData>(
 }
 
 type DataTableEngineOptions<TData extends RowData> = {
-  /** Column definitions as given — resolved to the effective per-column
-   *  feature switches inside. */
   columns: DataTableColumnDef<TData>[];
   data: TData[];
-  /** Table-level defaults of the per-column switches (`meta` and the
-   *  native TanStack field win per column). */
   sortable: boolean;
   resizable: boolean;
   filterable: boolean;
-  /** Rows per page; `undefined` renders one page holding every row. */
   pageSize: number | undefined;
-  /** Server-driven mode: sorting and pagination leave the local engine. */
   manual: boolean;
   getRowId: ((row: TData, index: number) => string) | undefined;
   getRowCanExpand:
@@ -74,25 +60,11 @@ type DataTableEngineOptions<TData extends RowData> = {
   renderExpandedRow:
     | ((row: Row<typeof dataTableFeatures, TData>) => ReactNode)
     | undefined;
-  /** The field tree children are read from. */
   subRowsKey: string;
-  /** Declared writing direction — TanStack resolves the resize drag math
-   *  as a render-time option. */
   dir: Direction;
-  /** The bound controllable state (use-data-table-state.ts) the engine
-   *  reads and writes through. */
   state: DataTableState;
 };
 
-/**
- * ── The table engine ──────────────────────────────────────────────────
- * The TanStack table instance and everything it is fed: the column defs
- * resolved to their effective feature switches, the data pipeline (the
- * header filter menus run before the engine; `manual` mode renders `data`
- * exactly as received), the expansion flavor (custom panels vs. tree data)
- * and the adapters between the table's state (1-based page, watch-layered
- * setters) and TanStack's options.
- */
 export function useDataTableEngine<TData extends RowData>({
   columns,
   data,
@@ -125,24 +97,11 @@ export function useDataTableEngine<TData extends RowData>({
     setFilters,
   } = state;
 
-  // Without `pageSize` the table renders one page holding every row, so
-  // the paginated row model never slices anything — Infinity (not
-  // `data.length`) because expanded tree children can outnumber the roots.
   const resolvedPageSize = pageSize ?? Number.POSITIVE_INFINITY;
 
-  // Custom-panel expansion is possible only when the consumer opts in; it
-  // also switches the virtualized window to measured (dynamic) row
-  // heights, since panels are taller than the fixed row height. Tree
-  // expansion keeps the fixed window — children are ordinary rows.
   const expandable =
     getRowCanExpand !== undefined || renderExpandedRow !== undefined;
 
-  // Tree data: when no explicit expansion prop is given and some top-level
-  // row carries children under `subRowsKey`, TanStack's `getSubRows` is
-  // wired and the default `getRowCanExpand` (rows with sub-rows) takes
-  // over — expanders, indented children and the `expanded` state all flow
-  // from there. Explicit props keep the custom-panel flavor and leave
-  // nested data unread (zero-change default for existing consumers).
   const treeMode =
     getRowCanExpand === undefined &&
     renderExpandedRow === undefined &&
@@ -159,21 +118,12 @@ export function useDataTableEngine<TData extends RowData>({
     [columns, sortable, resizable, filterable]
   );
 
-  // Header filter menus run before the table engine: the filtered array
-  // replaces `data`, so the text filter row (TanStack's own column
-  // filters), sorting, pagination, the summary and the window all
-  // compose on top of it — the "menus first" pipeline order. Inert
-  // without active selections (the input array passes through as-is),
-  // and skipped in `manual` mode, where `data` renders exactly as the
-  // server sent it and the state flows out for a refetch instead.
   const menuFilteredData = useMemo(
     () => applyColumnFilters(data, columns, filters),
     [data, columns, filters]
   );
   const tableData = manual ? data : menuFilteredData;
 
-  // Commits one column's menu selection: empty selections are dropped so
-  // `{}` stays the canonical "no filters" state.
   const setColumnFilter = (columnId: string, values: unknown[]) => {
     setFilters((prev) =>
       values.length === 0
@@ -208,16 +158,8 @@ export function useDataTableEngine<TData extends RowData>({
     onExpandedChange: setExpanded,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnOrderChange: setColumnOrder,
-    // Server-driven mode: TanStack skips the local sort and the local
-    // page slice — `data` renders exactly as received while the sorting
-    // and page state keep flowing (the consumer refetches off
-    // onSortChange / onPageChange). manualPagination also turns off
-    // TanStack's data-change auto page reset, as a server table expects.
     manualSorting: manual,
     manualPagination: manual,
-    // `renderExpandedRow` alone means "every row expands"; `getRowCanExpand`
-    // refines which ones. Neither given falls through to TanStack's default
-    // — "rows with subRows" — which is what drives tree mode.
     getRowCanExpand:
       getRowCanExpand ??
       (renderExpandedRow !== undefined ? () => true : undefined),
@@ -225,12 +167,6 @@ export function useDataTableEngine<TData extends RowData>({
     enableColumnResizing: resizable,
     columnResizeMode: 'onChange',
     columnResizeDirection: dir,
-    // The registered column-sizing feature defaults every column def to
-    // `size: 150`; re-overriding it with `undefined` keeps "no width
-    // declared" distinguishable to `columnWidthCss` (an explicit object key
-    // with an undefined value survives the option merge). TanStack's own
-    // size math falls back to 150 through its `??` chain, so resizing
-    // behavior is unaffected.
     defaultColumn: { size: undefined },
     onPaginationChange: (updater) => {
       const next =

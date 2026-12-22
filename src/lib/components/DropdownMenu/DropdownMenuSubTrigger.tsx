@@ -7,12 +7,6 @@ import { useDropdownMenuContext } from './DropdownMenuContext';
 
 type DropdownMenuSubTriggerProps = MenuSubTriggerBaseProps;
 
-/**
- * The menuitem that opens a DropdownMenuSub submenu: hover opens it after
- * a short intent delay, click toggles, and the inline-end arrow
- * (ArrowRight in LTR, ArrowLeft under `dir="rtl"`) opens it with focus on
- * its first item.
- */
 export default function DropdownMenuSubTrigger({
   disabled = false,
   className,

@@ -1,14 +1,3 @@
-/**
- * Mobile harness for e2e/mobile.spec.ts (chromium-mobile project, Pixel 7
- * emulation): the viewport/touch-sensitive overlay contracts a desktop
- * viewport cannot vouch for — BottomSheet swipeToDismiss drag-dismiss
- * (tall body so the 88px floor, not height/4, is the threshold), Drawer
- * right-edge coverage, Dialog small-screen width, tap-opened Popover.
- *
- * Every opener is a plain button; the sheet gets an id through ...rest so
- * the spec can address it directly (Drawer/Dialog are native <dialog>s
- * without rest spread — the spec locates them by their content).
- */
 import { css } from '@linaria/core';
 import { useControl } from 'react-use-control';
 
@@ -19,12 +8,10 @@ import Popover from '../../../src/lib/components/Popover/Popover';
 
 import { mountPage } from './mount';
 
-/* Harness buttons get a hit area above the 24px touch minimum. */
 const opener = css`
   padding: 6px 16px;
 `;
 
-/* Bare span trigger gets the same (same rationale as collision-main). */
 const popoverTrigger = css`
   padding: 6px 12px;
 `;
@@ -68,7 +55,6 @@ function App() {
           </span>
         </Popover>
       </div>
-      {/* Close counter: pins that drag-dismiss exits through onClose. */}
       <p id='sheet-close-count'>{sheetCloses}</p>
 
       <BottomSheet

@@ -103,8 +103,6 @@ describe('FollowUpSuggestions', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     const { rerender } = render(<FollowUpSuggestions suggestions={SUGGESTIONS} />);
-    // 'region' fires for content outside a landmark — an artifact of the
-    // bare test document, not the component.
     let results = await axe(document.body, { rules: { region: { enabled: false } } });
     expect(results.violations).toEqual([]);
     rerender(<FollowUpSuggestions suggestions={SUGGESTIONS} disabled />);

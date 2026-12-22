@@ -21,25 +21,10 @@ import {
 type MoreLabelFn = (count: number) => string;
 
 type JsonViewProps = {
-  /** The value to render — any JSON shape (or plain JS value). */
   data: unknown;
-  /**
-   * Nodes at `depth >= defaultExpandedDepth` start collapsed (the root
-   * is depth 0). Default `Infinity` — everything expanded. Collapsed
-   * state is internal UI state; toggling a node never needs a parent.
-   */
   defaultExpandedDepth?: number;
-  /** Opt in to the corner copy button (pretty-printed `data`). */
   copyable?: boolean;
-  /**
-   * Accessible label for the copy button. Default from
-   * `jsonView.copy` in the locale packs.
-   */
   copyLabel?: string;
-  /**
-   * Formats the "+N more" hint on truncated collections. Default
-   * derives from `jsonView.more` in the locale packs.
-   */
   moreLabel?: MoreLabelFn;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
@@ -71,8 +56,6 @@ const punct = css`
   color: var(--haze-color-text-muted);
 `;
 
-/* Leaf colors by value kind — every branch of JSON data lands on a
- * semantic token, so theming re-tints the whole tree. */
 const leafString = css`
   color: var(--haze-color-success);
 `;
@@ -119,10 +102,6 @@ const toggle = css`
   }
 `;
 
-/* The branch chevron: this family's own base (it sits inline on the
-   text baseline inside the toggle) + the shared rotation arm. The base
-   deliberately declares no `transform` — the shared open arm owns that
-   property so no cross-module emission order can flip the winner. */
 const chevron = css`
   flex-shrink: 0;
   align-self: center;
@@ -172,19 +151,14 @@ const copyBtnCopied = css`
 `;
 
 type JsonNodeProps = {
-  /** Entry key; `null` for the root node. */
   name: string | null;
   value: unknown;
   depth: number;
-  /** Stable identity of this node in the tree (root is `$`), used to key
-   * per-node collapse overrides. */
   path: string;
   defaultExpandedDepth: number;
   moreLabel: MoreLabelFn;
-  /** User toggles: path → collapsed. Absent = follow the depth default. */
   overrides: Map<string, boolean>;
   onToggle: (path: string, defaultCollapsed: boolean) => void;
-  /** Ancestor branch values, for cycle detection. */
   ancestors: readonly unknown[];
 };
 
@@ -211,7 +185,6 @@ function JsonNode({
       </>
     );
 
-  // Leaf: `key: value` on a single line, colored by kind.
   if (!isBranch) {
     const leafKind = kind;
     return (
@@ -222,7 +195,6 @@ function JsonNode({
     );
   }
 
-  // A cycle renders as an ellipsis instead of recursing forever.
   if (ancestors.includes(value)) {
     return (
       <div data-slot="line" x-class={[line]}>
@@ -236,7 +208,6 @@ function JsonNode({
   const open = kind === 'array' ? '[' : '{';
   const close = kind === 'array' ? ']' : '}';
 
-  // Empty branches have nothing to disclose — plain `key: {}`.
   if (entries.length === 0) {
     return (
       <div data-slot="line" x-class={[line]}>
@@ -331,7 +302,6 @@ export default function JsonView({
   ...rest
 }: JsonViewProps) {
   const strings = useStrings('jsonView');
-  // Prop wins; otherwise the locale pack template renders the hint.
   const resolvedMoreLabel: MoreLabelFn =
     moreLabel ?? ((count) => formatString(strings.more, { count }));
 
@@ -347,8 +317,6 @@ export default function JsonView({
   }, []);
 
   const copyValue = () => {
-    // Circular or non-JSON values make stringify throw — degrade to
-    // String(data) so the button never explodes on exotic input.
     try {
       return JSON.stringify(data, null, 2);
     } catch {

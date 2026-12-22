@@ -11,7 +11,6 @@ import ContextMenuSeparator from './ContextMenuSeparator';
 
 describe('ContextMenu', () => {
   it('throws when trigger is used outside ContextMenu', () => {
-    // silence React's error-boundary noise about the render throw
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() =>
       render(<ContextMenuTrigger>host</ContextMenuTrigger>)
@@ -59,9 +58,6 @@ describe('ContextMenu', () => {
     );
     fireEvent.contextMenu(screen.getByText('Target'));
     await user.click(screen.getByText('Copy'));
-    // Animated exit: the panel unmounts once the fade-out settles —
-    // immediate in jsdom (no CSS durations), but across the double rAF
-    // of whenExitSettles, hence waitFor.
     await waitFor(() =>
       expect(screen.queryByText('Copy')).not.toBeInTheDocument()
     );
@@ -173,7 +169,6 @@ describe('ContextMenu', () => {
         </ContextMenuContent>
       </ContextMenu>,
     );
-    // Opening auto-focuses the first item (useFocusScope).
     expect(screen.getByText('Copy')).toHaveFocus();
     fireEvent.keyDown(screen.getByText('Copy'), { key: 'ArrowDown' });
     expect(screen.getByText('Paste')).toHaveFocus();
@@ -188,7 +183,6 @@ describe('ContextMenu', () => {
       </ContextMenu>,
     );
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    // Same animated-exit handover as the item-click close.
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     );
@@ -221,7 +215,6 @@ describe('ContextMenu', () => {
         </ContextMenuContent>
       </ContextMenu>,
     );
-    // Focused right-click target: the scope's return-focus destination.
     const target = screen.getByText('Target');
     target.focus();
     fireEvent.contextMenu(target);
@@ -244,8 +237,6 @@ describe('ContextMenu', () => {
     fireEvent.contextMenu(screen.getByText('Target'));
     expect(screen.getByRole('menu')).toHaveAttribute('data-state', 'open');
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    // 'closed' lands immediately (it drives the fade-out); the unmount
-    // is what waits for the exit to settle.
     expect(screen.getByRole('menu')).toHaveAttribute('data-state', 'closed');
     await waitFor(() =>
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
@@ -263,7 +254,6 @@ describe('ContextMenu', () => {
         </ContextMenuContent>
       </ContextMenu>,
     );
-    // `exited` starts true for a never-opened animated panel.
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 

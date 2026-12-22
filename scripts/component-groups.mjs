@@ -1,17 +1,3 @@
-/**
- * Syntactic reader for src/views/Layout/component-groups.ts — the demo
- * sidebar contract: COMPONENT_GROUPS (group → components, in the order the
- * sidebar and llms.txt show them) plus ALIASES (route → search aliases).
- *
- * The module cannot be imported: it loads '@/generated/props.json' and runs
- * its coverage guard at load time. Its data is a plain literal, so a
- * syntax-tree read is exact — and, unlike a regex over the source text, it
- * fails loudly when the literal's shape changes instead of silently dropping
- * entries. Consumers: llms.txt (generate-llms.mjs), the search index
- * (generate-search-index.mjs) and the registry categories
- * (generate-registry.mjs) — the sidebar grouping is the single source all
- * three derive from.
- */
 import path from 'node:path';
 
 import ts from 'typescript';
@@ -25,7 +11,6 @@ const shapeError = (sourceFile, node, expected) =>
     `${FILE}:${sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1}: ${expected} — shape changed?`
   );
 
-/** Initializer of the top-level `const <name> = …`, undefined when absent. */
 function declarationInitializer(sourceFile, name) {
   for (const statement of sourceFile.statements) {
     if (!ts.isVariableStatement(statement)) continue;
@@ -38,7 +23,6 @@ function declarationInitializer(sourceFile, name) {
   return undefined;
 }
 
-/** `{ name: '…', route: '…' }` literal → { name, route }. */
 function readItem(sourceFile, item) {
   if (!ts.isObjectLiteralExpression(item)) {
     throw shapeError(
@@ -65,7 +49,6 @@ function readItem(sourceFile, item) {
   return { name: name.text, route: route.text };
 }
 
-/** COMPONENT_GROUPS + ALIASES from component-groups.ts (syntactic read). */
 export function readComponentGroups(rootDir) {
   const sourceFile = parseSource(path.join(rootDir, FILE));
   const groupArray = declarationInitializer(sourceFile, 'COMPONENT_GROUPS');

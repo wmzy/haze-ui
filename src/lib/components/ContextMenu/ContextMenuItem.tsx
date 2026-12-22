@@ -2,12 +2,6 @@ import { MenuItemImpl, type MenuItemImplOwnProps } from '../../utils/menu-item-p
 
 import { useContextMenuContext } from './ContextMenuContext';
 
-/**
- * Plain activation item — `MenuItemImplOwnProps` (activation handler,
- * disabled/danger/icon/kbdLabel chrome, JSDoc on the shared type) minus
- * the family seam (`skin`/`familyClass`) this wrapper resolves from its
- * context. Activation fires `onClick` first, then closes the menu.
- */
 type ContextMenuItemProps = Omit<MenuItemImplOwnProps, 'skin' | 'familyClass'>;
 
 export default function ContextMenuItem({

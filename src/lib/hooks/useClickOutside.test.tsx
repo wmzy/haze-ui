@@ -66,8 +66,6 @@ describe('useClickOutside', () => {
   it('treats portaled DOM as outside (real DOM tree decides)', async () => {
     const user = userEvent.setup();
     const onOutside = vi.fn();
-    // portal 宿主：真实 DOM 在目标元素子树之外；把它加进 ignore 后
-    // 点击 portal 内容按约定不算外部
     const host = document.createElement('div');
     document.body.append(host);
     const hostRef = { current: host };

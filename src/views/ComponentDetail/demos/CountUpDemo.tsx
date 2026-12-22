@@ -8,7 +8,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// CountUp inherits size and color; give the standalone examples stat weight.
 const big = css`
   font-size: var(--haze-text-2xl);
   font-weight: var(--haze-weight-bold);
@@ -23,7 +22,6 @@ const row = css`
   gap: var(--haze-space-4);
 `;
 
-/** `to` is a plain prop — changing it re-animates from the shown value. */
 function RetriggerExample() {
   const [target, setTarget] = useState(500);
   return (
@@ -36,7 +34,6 @@ function RetriggerExample() {
   );
 }
 
-// ─── CountUp ───────────────────────────────────────────────────
 export default function CountUpDemo() {
   return (
     <DemoPage

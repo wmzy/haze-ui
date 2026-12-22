@@ -10,14 +10,12 @@ type PropDef = {
   description: string;
 };
 
-/** One row of src/generated/props.json (generated from library source). */
 type GeneratedRow = {
   name: string;
   type: string;
   required: boolean;
 };
 
-/** One row of src/generated/props-docs.json (hand-maintained overrides). */
 type DocRow = {
   name: string;
   type?: string;
@@ -26,20 +24,10 @@ type DocRow = {
 };
 
 type PropsTableProps = {
-  /** Inline rows — legacy usage, fully supported (FormDemo still uses it). */
   props?: PropDef[];
-  /**
-   * Type name to render from the generated props index (e.g. 'ButtonProps').
-   * Rows come from src/generated/props.json (name/type/order, straight from
-   * the library source); descriptions/defaults are layered on top from
-   * src/generated/props-docs.json, whose extra rows (className, `...rest`,
-   * …) are appended at the end.
-   */
   of?: string;
 };
 
-// TypeName → generated rows. propsTypes win over otherTypes; first
-// component wins on (unexpected) duplicate type names across directories.
 const typeIndex = (() => {
   const propsTypes = new Map<string, GeneratedRow[]>();
   const otherTypes = new Map<string, GeneratedRow[]>();
@@ -60,7 +48,6 @@ const typeIndex = (() => {
   return { propsTypes, otherTypes };
 })();
 
-// The JSON import infers a fixed-key literal type; `of` lookups are dynamic.
 const docsByType = propsDocs as Record<string, DocRow[]>;
 
 function resolveRows(of: string): PropDef[] | undefined {
@@ -82,9 +69,6 @@ function resolveRows(of: string): PropDef[] | undefined {
     };
   });
 
-  // Handwritten rows the generator cannot see (DOM-inherited className,
-  // `...rest`, children, …) keep their own type and are appended in
-  // handwritten order.
   for (const doc of docs) {
     if (!docsByName.has(doc.name)) continue;
     rows.push({

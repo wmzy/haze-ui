@@ -1,37 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generate src/generated/a11y-contracts.json for the demo docs site
- * (/guides/a11y-contracts).
- *
- * Per component directory under src/lib/components, the script reads every
- * co-located *.test.ts(x) and extracts the accessibility surface the suite
- * actually pins:
- *
- *   - roles:   first argument of getByRole/findByRole/queryByRole (+ All
- *              variants) plus `role="…"` JSX literals rendered in test
- *              fixtures;
- *   - aria:    attribute names from toHaveAttribute('aria-…', …) assertions;
- *   - keys:    keyboard contract — `key: '…'` literals (fireEvent/
- *              dispatchEvent payloads), userEvent key syntax inside
- *              user.keyboard()/user.type() strings ('{ArrowDown}', '{ }'),
- *              a bare space argument to user.keyboard(), and user.tab()
- *              calls (the canonical Tab press without a string);
- *   - testCount: registered it() cases (it / it.skip / it.only / it.each
- *              chains / fit) — a coverage-depth reference, not a contract.
- *
- * Extraction is purely syntactic (ts.createSourceFile, no type checker),
- * same as generate-search-index.mjs. Canonical key names are matched
- * case-insensitively against the list below; the space key is stored as
- * ' ' (userEvent's bare-space and '{Space}'/'{ }' spellings all map to it).
- *
- * The output is sorted and deduped (components by name, roles/aria/keys
- * ascending) so two runs on the same tree differ only in `generatedAt`.
- *
- * CLI:  node scripts/generate-a11y-contracts.mjs
- * API:  import { writeA11yContracts } from './scripts/generate-a11y-contracts.mjs'
- *       (vite.config.mts keeps the file fresh on docs builds, next to
- *       writeProps)
- */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -39,7 +6,6 @@ import ts from 'typescript';
 
 import { defaultRoot, invokedDirectly, runCli, wroteLine } from './cli-utils.mjs';
 
-/** Canonical keyboard-contract key names (case-insensitive source match). */
 const CANONICAL_KEYS = [
   'ArrowUp',
   'ArrowDown',
@@ -58,28 +24,14 @@ const CANONICAL_KEYS = [
 ];
 
 const KEY_BY_LOWER = new Map(CANONICAL_KEYS.map((key) => [key.toLowerCase(), key]));
-// userEvent spells the space key '{Space}' in a few suites.
 KEY_BY_LOWER.set('space', ' ');
 
-/** Canonical name for a matched key spelling, or undefined when not a key. */
 const canonicalKey = (name) => KEY_BY_LOWER.get(name.trim().toLowerCase());
 
-/** Receiver identifiers whose .keyboard()/.type()/.tab() carry userEvent key syntax. */
 const USER_EVENT_RECEIVERS = /^(user|userEvent)$/;
 
-/**
- * Does this call expression register one test? Covers `it(…)`, `fit(…)`,
- * `it.skip(…)`, `it.only(…)` and the outer call of `it.each(…)(…)` chains
- * (each registered parametrized case counts as one — a depth reference,
- * not an executed-case census).
- */
 function registersTest(call) {
   let callee = call.expression;
-  /** Property names that namespace rather than register — `test.describe`
-   * (suite, not test) and the lifecycle hooks share the `test.`/`it.`
-   * receiver and a string first argument, so without this guard they
-   * inflate the count. Valid chain members (each/skip/only/fixme) are
-   * allowed through. */
   const NON_REGISTERING = new Set([
     'describe',
     'beforeEach',
@@ -111,7 +63,6 @@ function registersTest(call) {
   );
 }
 
-/** Extract {roles, aria, keys, testCount} from one test file's syntax tree. */
 function scanTestFile(sourceFile) {
   const roles = new Set();
   const aria = new Set();
@@ -127,9 +78,6 @@ function scanTestFile(sourceFile) {
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
 
-      // screen.getByRole(…) / getByRole(…) / findByRole / queryByRole and
-      // their All variants — the callee is a property access on `screen`
-      // or a bare identifier depending on the import style.
       const byRoleName = ts.isPropertyAccessExpression(callee)
         ? callee.name.text
         : ts.isIdentifier(callee)
@@ -142,7 +90,6 @@ function scanTestFile(sourceFile) {
         }
       }
 
-      // expect(…).toHaveAttribute('aria-…', …) — attribute name only.
       if (
         ts.isPropertyAccessExpression(callee) &&
         callee.name.text === 'toHaveAttribute'
@@ -157,7 +104,6 @@ function scanTestFile(sourceFile) {
         }
       }
 
-      // user.tab() — the Tab press without a string argument.
       if (
         ts.isPropertyAccessExpression(callee) &&
         callee.name.text === 'tab' &&
@@ -167,20 +113,15 @@ function scanTestFile(sourceFile) {
         keys.add('Tab');
       }
 
-      // user.keyboard('…') / user.type(el, '…') — userEvent key syntax.
       if (
         ts.isPropertyAccessExpression(callee) &&
         (callee.name.text === 'keyboard' || callee.name.text === 'type')
       ) {
         for (const arg of node.arguments) {
           if (!ts.isStringLiteral(arg)) continue;
-          // {Token} syntax anywhere in the string ('{ArrowDown}', '{ }').
           for (const token of arg.text.matchAll(/\{([^{}]*)\}/g)) {
             addKey(token[1].trim() === '' ? ' ' : token[1]);
           }
-          // keyboard() takes bare keypresses: any space outside {tokens}
-          // is a space press (type() enters prose — bare chars there are
-          // not part of the keyboard contract).
           if (callee.name.text === 'keyboard') {
             const bare = arg.text.replace(/\{[^{}]*\}/g, '');
             if (bare.includes(' ')) keys.add(' ');
@@ -191,9 +132,6 @@ function scanTestFile(sourceFile) {
       if (registersTest(node)) testCount += 1;
     }
 
-    // role="…" rendered by test fixtures — intrinsic elements only: a
-    // `role` attribute on a capitalized component is its own prop
-    // (ChatMessage's user/assistant/system), not an ARIA role.
     if (ts.isJsxAttribute(node) && node.name.text === 'role') {
       const tag = node.parent?.tagName;
       if (
@@ -208,7 +146,6 @@ function scanTestFile(sourceFile) {
       }
     }
 
-    // fireEvent.keyDown(el, { key: 'ArrowDown' }) style payloads.
     if (
       ts.isPropertyAssignment(node) &&
       ts.isIdentifier(node.name) &&
@@ -230,7 +167,6 @@ function scanTestFile(sourceFile) {
   };
 }
 
-/** Component directories with their co-located test files, name-sorted. */
 function listComponentTests(rootDir) {
   const componentsDir = path.join(rootDir, 'src/lib/components');
   if (!existsSync(componentsDir)) {
@@ -255,12 +191,6 @@ function listComponentTests(rootDir) {
     .sort((a, b) => a.component.localeCompare(b.component));
 }
 
-/**
- * Build the contracts index. `rootDir` defaults to the repo root derived
- * from this file's location — pass it explicitly when this module is
- * inlined into a bundler context (vite.config.mts) where import.meta.url
- * is rewritten.
- */
 export function generateA11yContracts(rootDir = defaultRoot()) {
   const components = listComponentTests(rootDir).map(
     ({ component, files }) => {
@@ -299,12 +229,6 @@ export function generateA11yContracts(rootDir = defaultRoot()) {
   return { generatedAt: new Date().toISOString(), components };
 }
 
-/**
- * Write src/generated/a11y-contracts.json. Semi-idempotent: when the
- * extracted `components` payload is unchanged the file is not touched
- * (the previous `generatedAt` survives, keeping watcher/build timestamps
- * stable — same policy as writeProps).
- */
 export function writeA11yContracts(rootDir = defaultRoot()) {
   const data = generateA11yContracts(rootDir);
   const outDir = path.join(rootDir, 'src/generated');
@@ -320,7 +244,6 @@ export function writeA11yContracts(rootDir = defaultRoot()) {
         changed = false;
       }
     } catch {
-      /* corrupt previous output — rewrite it */
     }
   }
   if (changed) {

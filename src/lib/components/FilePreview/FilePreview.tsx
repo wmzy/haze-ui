@@ -11,12 +11,9 @@ import { quietIconButton } from '../../utils/quiet-button-skin';
 import { srOnly } from '../../utils/sr-only';
 import { truncate } from '../../utils/truncate';
 
-/** The attached file's descriptor — name plus optional metadata. */
 type FilePreviewFile = {
   name: string;
-  /** Size in bytes; formatted via KB/MB when present. */
   size?: number;
-  /** MIME type; `image/*` with a `url` renders a thumbnail. */
   type?: string;
   url?: string;
 };
@@ -25,23 +22,14 @@ type FilePreviewStatus = 'uploading' | 'uploaded' | 'error';
 
 type FilePreviewProps = {
   file: FilePreviewFile;
-  /** Lifecycle of the attachment; drives progress, status text, retry. */
   status?: FilePreviewStatus;
-  /** 0–100 upload progress, clamped; shown while `status` is `uploading`. */
   progress?: number;
-  /** Rendering the remove action; only shown when provided. */
   onRemove?: () => void;
-  /** Rendering the retry action; only shown in the `error` status. */
   onRetry?: () => void;
-  /** Remove button label. Default from `filePreview.remove`. */
   removeLabel?: string;
-  /** Retry button label. Default from `filePreview.retry`. */
   retryLabel?: string;
-  /** Status text while `status` is `uploading`. Default from `filePreview.uploading`. */
   uploadingLabel?: string;
-  /** Status text once `status` is `uploaded`. Default from `filePreview.uploaded`. */
   uploadedLabel?: string;
-  /** Status text when `status` is `error`. Default from `filePreview.error`. */
   errorLabel?: string;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
@@ -56,8 +44,6 @@ const card = css`
   border-radius: var(--haze-radius-md);
   background: var(--haze-color-bg);
   font-family: var(--haze-font-sans);
-  /* 22rem (352px) has no ladder step — a card clamp, not a spacing
-     rhythm; literal on purpose. */
   max-width: 22rem;
 `;
 
@@ -88,8 +74,6 @@ const extBadge = css`
   left: 0;
   right: 0;
   font-family: var(--haze-font-mono);
-  /* 0.5rem (8px) is below the smallest text step — a badge micro-label
-     under the extension; literal on purpose. */
   font-size: 0.5rem;
   line-height: var(--haze-leading-tight);
   text-align: center;
@@ -135,12 +119,6 @@ const actions = css`
   margin-inline-start: auto;
 `;
 
-/* Action seats: the shared quietIconButton chrome
-   (utils/quiet-button-skin) plus the compact square geometry.
-   Deliberate convergence: the skin's bg-muted hover wash and 3px
-   keyboard ring replace what was a color-only hover with no focus
-   indicator at all; the transition timing converges on the skin's
-   plain ease (was var(--haze-ease)). */
 const actionSeat = css`
   width: var(--haze-space-6);
   height: var(--haze-space-6);
@@ -148,11 +126,6 @@ const actionSeat = css`
   border-radius: var(--haze-radius-sm);
 `;
 
-/* Retry keeps its primary hover ink over the skin's muted→text shift.
-   The skin's hover arm sits at class + :hover + :not(:disabled), so
-   this companion arms specificity through the retry seat's data-slot
-   attribute instead of trusting source order (the drift discipline in
-   utils/quiet-button-skin, Banner's closeBtnSize precedent). */
 const actionBtnRetry = css`
   &[data-slot='retry-button']:hover:not(:disabled) {
     color: var(--haze-color-primary);
@@ -173,8 +146,6 @@ const percentClass = css`
   flex-shrink: 0;
 `;
 
-/** Explicit width/height: a viewBox-only inline svg contributes zero
- * content size in flex containers and collapses to 0×0. */
 const FileGlyph = () => (
   <svg
     width='16'

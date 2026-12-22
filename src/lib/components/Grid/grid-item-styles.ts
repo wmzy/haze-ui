@@ -1,23 +1,6 @@
 import { css } from '@linaria/core';
 
-/**
- * Pre-generated per-(breakpoint, span) classes for GridItem's container-query
- * responsive spans. Every class gets its own named const so the emitted
- * selectors stay unique, and all of them share this single file so Linaria
- * emits the rules in a stable cascade order:
- *
- * 1. `base*` — unconditional fallback (`grid-column: span N`) used when no
- *    breakpoint matches.
- * 2. `sm*` → `md*` → `lg*` — `@container (min-width: …)` overrides. Container
- *    queries add no specificity, so at a width where several queries match
- *    the latest-defined rule wins: lg > md > sm.
- *
- * The `@container` rules only take effect when an ancestor declares
- * `container-type: inline-size` (Grid with `responsive`). Without an eligible
- * query container the queries never match, and the item degrades to `span`.
- */
 
-// 1. Fallback placement, below every breakpoint.
 const base1 = css`
   grid-column: span 1;
 `;
@@ -55,8 +38,6 @@ const base12 = css`
   grid-column: span 12;
 `;
 
-// 2. Container-query overrides, declared sm → md → lg so later breakpoints
-//    win by source order when several queries match at once.
 const sm1 = css`
   @container (min-width: 384px) {
     grid-column: span 1;

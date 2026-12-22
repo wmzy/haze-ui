@@ -1,5 +1,3 @@
-/** Default FloatButton glyph — a plus that reads as an × once the group
- * trigger rotates it 45° (see `iconOpen` in ./float-button-styles). */
 export function PlusGlyph() {
   return (
     <svg

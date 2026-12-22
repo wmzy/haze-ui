@@ -15,14 +15,6 @@ import {
   TimelineItem,
 } from '@/lib';
 
-/*
- * Profile block: a member detail page — identity header (large Avatar,
- * status Badges, action Buttons with a controllable follow toggle) over a
- * Descriptions fact sheet, a TagGroup skill row, an AvatarGroup teammates
- * strip and a Timeline activity feed. Where the Settings block is a
- * control surface, this is a read-mostly detail page that still keeps its
- * one piece of user state (following) behind a Control.
- */
 
 function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -47,8 +39,6 @@ function ProfileSection({ title, children }: { title: string; children: ReactNod
 const TEAMMATES = ['AK', 'JD', 'RS', 'TW', 'YN', 'MZ'];
 
 export default function ProfileBlock() {
-  // Follow state is user-facing — a Control, so the host app can seed it
-  // from its social graph and observe the toggle.
   const [following, setFollowing] = useControl(undefined, false);
 
   return (

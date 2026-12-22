@@ -33,7 +33,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── DataTable ─────────────────────────────────────────────────
 type EmployeeStatus = 'active' | 'away' | 'offline';
 
 type EmployeeRow = {
@@ -79,10 +78,6 @@ const baseColumns: DataTableColumnDef<EmployeeRow>[] = [
   { accessorKey: 'joined', header: 'Joined' },
 ];
 
-// Column widths + pinned columns: meta.width (number = px, or a CSS
-// length string) flows into a shared <colgroup>; meta.fixed pins the
-// column to the scroll area's edge. Fixed columns should declare px
-// widths — the sticky offset sums the preceding fixed widths.
 const wideColumns: DataTableColumnDef<EmployeeRow>[] = [
   {
     accessorKey: 'name',
@@ -101,24 +96,14 @@ const wideColumns: DataTableColumnDef<EmployeeRow>[] = [
   { accessorKey: 'joined', header: 'Joined', meta: { width: 120, fixed: 'right' } },
 ];
 
-// Vertical bound for the wide demo's stickyHeader: `className` lands on
-// the DataTable root (a flex column), and only a height bound there makes
-// the scroll area actually scroll — a max-height wrapper div around the
-// table would leave the root content-sized and the header unstuck.
 const pinnedViewport = css`
   max-height: 260px;
 `;
 
-// The same root bound for the other sticky-header sections: 220px keeps
-// even a single paginated page (rows + header + pagination footer)
-// overflowing enough for the sticky header and footer to visibly work.
 const stickyViewport = css`
   max-height: 220px;
 `;
 
-// Enterprise combination — per-column switches on top of the table-level
-// ones: Status is pinned in the visibility menu (meta.hideable), Score
-// opts out of the filter row (meta.filterable).
 const enterpriseColumns: DataTableColumnDef<EmployeeRow>[] = [
   {
     accessorKey: 'name',
@@ -137,7 +122,6 @@ const enterpriseColumns: DataTableColumnDef<EmployeeRow>[] = [
   { accessorKey: 'joined', header: 'Joined', meta: { width: 120 } },
 ];
 
-// ─── Tree data ─────────────────────────────────────────────────
 type TaskRow = {
   id: string;
   name: string;
@@ -146,8 +130,6 @@ type TaskRow = {
   subRows?: TaskRow[];
 };
 
-// Parents carry no hours of their own, so the summary's sum over the
-// whole tree stays double-count free.
 const WORK: TaskRow[] = [
   {
     id: 'w1',
@@ -186,7 +168,6 @@ const treeColumns: DataTableColumnDef<TaskRow>[] = [
   { accessorKey: 'hours', header: 'Hours' },
 ];
 
-// ─── Editable cells ────────────────────────────────────────────
 const statusOptions: EmployeeStatus[] = ['active', 'away', 'offline'];
 
 const editableColumns: DataTableColumnDef<EmployeeRow>[] = [
@@ -196,8 +177,6 @@ const editableColumns: DataTableColumnDef<EmployeeRow>[] = [
     header: 'Status',
     cell: (info) => statusBadge(info.getValue() as EmployeeStatus),
     meta: {
-      // Custom editor: a SelectCore picking commits immediately; the
-      // built-ins stay text/number — anything richer is a function.
       editor: ({ value, onSave }) => (
         <SelectCore
           size='sm'
@@ -219,9 +198,6 @@ const editableColumns: DataTableColumnDef<EmployeeRow>[] = [
   { accessorKey: 'role', header: 'Role', meta: { editor: false } },
 ];
 
-// ─── Server mode (manual pagination & sorting) ─────────────────
-// The fake server: sort + slice of PEOPLE with a roundtrip delay, so the
-// demo exercises exactly what a real backend contract looks like.
 const SERVER_PAGE_SIZE = 4;
 
 function fetchServerPage(page: number, sorting: SortingState): EmployeeRow[] {
@@ -242,9 +218,6 @@ function fetchServerPage(page: number, sorting: SortingState): EmployeeRow[] {
 function ServerModeTable() {
   const [page, setPage] = useState(1);
   const [sorting, setSorting] = useState<SortingState>([]);
-  // The last fetched snapshot: while it lags the requested page/sorting
-  // the table shows the loading skeleton (derived, not stored — no
-  // synchronous state writes inside the effect).
   const [snapshot, setSnapshot] = useState({
     page: 1,
     sorting: [] as SortingState,
@@ -275,7 +248,6 @@ function ServerModeTable() {
   );
 }
 
-// ─── CSV export ────────────────────────────────────────────────
 type ShipmentRow = {
   id: string;
   customer: string;
@@ -283,8 +255,6 @@ type ShipmentRow = {
   note: string;
 };
 
-// Values chosen to hit every CSV edge: a CJK cell (why the BOM exists),
-// embedded quotes and commas, and an embedded line break.
 const SHIPMENTS: ShipmentRow[] = [
   { id: 'S-101', customer: '张伟', city: '上海', note: 'Fragile — keep upright' },
   { id: 'S-102', customer: 'Ada Lovelace', city: 'London', note: 'Contains "spare cogwheels", crate 3' },
@@ -297,7 +267,6 @@ const shipmentColumns: DataTableColumnDef<ShipmentRow>[] = [
   { accessorKey: 'city', header: 'City' },
   { accessorKey: 'note', header: 'Note' },
   {
-    // Presentation-only: rendered in the table, excluded from the export.
     id: 'track',
     header: 'Track',
     cell: () => <button type="button">Track</button>,
@@ -337,9 +306,6 @@ function CsvExportTable() {
   );
 }
 
-// Column filter menus: Role/Status use the default membership check on
-// the raw cell value; Score shows a custom meta.filterFn bucketing the
-// numbers (values arrive as the option `value` list, not the rows).
 const filterMenuColumns: DataTableColumnDef<EmployeeRow>[] = [
   baseColumns[0]!,
   {
@@ -381,8 +347,6 @@ const filterMenuColumns: DataTableColumnDef<EmployeeRow>[] = [
   },
 ];
 
-// Column id for the reorder demo's order bookkeeping — accessor columns
-// derive theirs from the key.
 const columnId = (column: DataTableColumnDef<EmployeeRow>) =>
   'accessorKey' in column ? String(column.accessorKey) : column.id!;
 
@@ -397,9 +361,6 @@ function ColumnReorderTable() {
   const [order, setOrder] = useState(() =>
     reorderColumns.map((column) => columnId(column))
   );
-  // Mirror the reported order into the rendered column sequence, so the
-  // note below and the table itself agree — the order lives in the
-  // table's internal state either way.
   const ordered = [...reorderColumns].sort(
     (a, b) => order.indexOf(columnId(a)) - order.indexOf(columnId(b))
   );
@@ -420,8 +381,6 @@ function ColumnReorderTable() {
   );
 }
 
-// Infinite-scroll feed: 120 employees built by cycling PEOPLE, appended
-// 15 at a time with a fake 400ms roundtrip.
 const BIG_ROWS: EmployeeRow[] = Array.from({ length: 120 }, (_, index) => ({
   ...PEOPLE[index % PEOPLE.length]!,
   id: index + 1,
@@ -464,17 +423,10 @@ export default function DataTableDemo() {
     undefined,
     {} as RowSelectionState
   );
-  // Controlled expansion (ctrl form): the buttons below drive the same
-  // Control the table binds to.
   const [, setExpanded, expandedCtrl] = useControl<ExpandedState>(undefined, {});
-  // Controlled column filters: the Clear button and the CSV export both
-  // act on the same record the filter menus commit into.
   const [filters, setFilters, filtersCtrl] =
     useControl<DataTableFiltersState>(undefined, {});
-  // Editable cells keep the data consumer-owned: edits land here through
-  // onCellEdit and flow back as new data.
   const [employees, setEmployees] = useState(PEOPLE);
-  // Density switcher for the size section below.
   const [density, setDensity] = useState<'sm' | 'md' | 'lg'>('md');
 
   const handleCellEdit = (

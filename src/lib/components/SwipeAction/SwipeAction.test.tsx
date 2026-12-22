@@ -98,9 +98,6 @@ describe('SwipeAction', () => {
     fireEvent.pointerDown(content, { pointerId: 1, clientX: 100 });
     fireEvent.pointerMove(content, { pointerId: 1, clientX: 200 });
     expect(content).toHaveStyle({ transform: 'translateX(100px)' });
-    // engine-cancelled gesture (palm rejection, scroll takeover): snap
-    // back to rest instead of leaving the offset stuck mid-drag, and
-    // never fire the swipe callback
     fireEvent.pointerCancel(content, { pointerId: 1 });
     expect(content).toHaveStyle({ transform: 'translateX(0px)' });
     expect(onSwipeRight).not.toHaveBeenCalled();

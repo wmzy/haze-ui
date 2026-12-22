@@ -82,9 +82,6 @@ describe('spliceToken', () => {
   it('replaces only the token; the text after the caret keeps its place', () => {
     const marker = findTokenAtCaret('hi @zz tail', 6, ['@']);
     expect(marker).not.toBeNull();
-    // The end is the recorded caret (right after "zz"), so the space that
-    // followed the token stays — the insertion carries its own trailing
-    // space (site convention), yielding the double space mid-text.
     const spliced = spliceToken('hi @zz tail', marker!, '@carol ');
     expect(spliced).toEqual({ text: 'hi @carol  tail', caret: 10 });
   });

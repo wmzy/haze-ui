@@ -8,28 +8,18 @@ import { useAnchorSpy } from '../../hooks/useAnchorSpy';
 import { useElementSize } from '../../hooks/useElementSize';
 
 export type AnchorItem = {
-  /** Section id — the scroll target is `document.getElementById(id)`. */
   id: string;
-  /** Link content. */
   label: ReactNode;
-  /** Nested second-level items, rendered as an indented sub-list. */
   children?: AnchorItem[];
 };
 
 type AnchorProps = {
-  /** Anchor sections, in document order. */
   items: AnchorItem[];
-  /** Highlighted section id. Accepts a control (controlled) or a plain value (uncontrolled initial). */
   activeId?: ControlOrValue<string>;
-  /** Fires when a link is clicked, after the highlight moves and before scrolling is queued. */
   onClick?: (id: string) => void;
-  /** Distance kept between the container top and the section top when scrolling (sticky header height), px. */
   offsetTop?: number;
-  /** Scroll-spy trigger line, px from the container top (fallback engines only). */
   bounds?: number;
-  /** Scroll container; defaults to `window`. */
   getContainer?: () => HTMLElement | Window;
-  /** Renders a sliding indicator line along the active item (transform transition; no transition under prefers-reduced-motion). Default `false`. */
   indicator?: boolean;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'nav'>, 'className' | 'onClick' | 'children'>;
@@ -105,7 +95,6 @@ const indicatorHidden = css`
   opacity: 0;
 `;
 
-/** Depth-first id flatten — the spy matches sections in document order across levels. */
 function flattenIds(items: readonly AnchorItem[]): string[] {
   return items.flatMap((item) => {
     const childIds = item.children?.length ? flattenIds(item.children) : [];
@@ -125,8 +114,6 @@ export default function Anchor({
   ...rest
 }: AnchorProps) {
   const ids = useMemo(() => flattenIds(items), [items]);
-  // Scroll-spy engine lives in useAnchorSpy (also exported from
-  // `haze-ui/hooks`) — the component only adds rendering and scrolling.
   const { activeId, setActiveId } = useAnchorSpy({
     ids,
     getContainer,
@@ -135,9 +122,6 @@ export default function Anchor({
     activeId: activeIdControl,
   });
 
-  // Sliding indicator: the active link's offset within the nav drives one
-  // absolutely positioned bar (translateY + height, transform transition).
-  // Re-measured when the highlight moves or the nav resizes (useElementSize).
   const navElRef = useRef<HTMLElement | null>(null);
   const [bar, setBar] = useState<{ top: number; height: number } | null>(null);
   const [sizeRef, size] = useElementSize<HTMLElement>({ enabled: indicator });

@@ -24,17 +24,6 @@ import {
   useToast,
 } from '@/lib';
 
-/*
- * CRUD block: the master–detail pattern over local state — a Tree picks
- * the team (group nodes filter to their subtree), the DataTable lists
- * that team's pipelines with the toolbar strip (New + density Segmented
- * + keyboard-nav copy) and the `size` density prop, Dialog hosts a
- * zod-validated Form for create/edit (remounted per open so
- * initialValues reload the record), ConfirmDialog guards deletes and
- * useToast reports every mutation. ToastContainer wraps the block so
- * toasts land in the demo viewport. Layout glue is inline styles over
- * --haze-* tokens only.
- */
 
 type Schedule = '15m' | 'hourly' | 'daily';
 type PipelineStatus = 'healthy' | 'degraded' | 'paused';
@@ -88,7 +77,6 @@ const TEAM_TREE: TreeNodeData[] = [
   },
 ];
 
-/** node key → leaf keys in its subtree ('eng' → its three teams). */
 function leafKeysOf(nodes: TreeNodeData[], into: string[]): string[] {
   for (const node of nodes) {
     if (node.children && node.children.length > 0) {
@@ -146,10 +134,6 @@ function scheduleBadge(schedule: Schedule) {
   return <Badge color={schedule === '15m' ? 'info' : 'default'}>{schedule}</Badge>;
 }
 
-/**
- * One dialog form, fresh per open: the parent remounts it (key=session),
- * so `initialValues` alone loads the record being edited.
- */
 function PipelineForm({
   pipeline,
   onCancel,
@@ -212,8 +196,6 @@ function PipelineForm({
             gap: 'var(--haze-space-2)',
           }}
         >
-          {/* Button's native `type` is pinned to 'button' — submit through
-              the owning form so the zod chain runs first. */}
           <Button onClick={(e) => e.currentTarget.form?.requestSubmit()}>
             Save pipeline
           </Button>
@@ -229,8 +211,6 @@ function PipelineForm({
 function CrudScreen() {
   const toast = useToast();
 
-  // Master selection, dialog/confirm open and density are user-facing —
-  // Controls all the way down.
   const [selectedKeys, setSelectedKeys, selectedCtrl] = useControl<string[]>(
     undefined,
     ['all']
@@ -238,8 +218,6 @@ function CrudScreen() {
   const [density, setDensity, densityCtrl] = useControl(undefined, 'md');
   const [, setDialogOpen, dialogOpenCtrl] = useControl(undefined, false);
   const [, setConfirmOpen, confirmOpenCtrl] = useControl(undefined, false);
-  // Uncontrolled-with-default: seeds the initial expansion, then the
-  // tree owns the toggling.
   const [, , expandedCtrl] = useControl<string[]>(undefined, ['all']);
 
   const [pipelines, setPipelines] = useState(INITIAL_PIPELINES);
@@ -275,7 +253,6 @@ function CrudScreen() {
   const closeDialog = useCallback(() => setDialogOpen(false), [setDialogOpen]);
 
   const handleSubmit = (values: PipelineFormValues) => {
-    // onValidSubmit implies the zod schema passed — schedule is a Schedule.
     if (editing) {
       setPipelines((prev) =>
         prev.map((pipeline) =>

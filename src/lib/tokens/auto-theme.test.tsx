@@ -1,15 +1,3 @@
-/*
- * autoTheme contract: the zero-JS system-following theme class. vitest
- * runs with css:false, so — spacing.test / tokens.test precedent — the
- * emitted declarations are asserted through themeDeclarations(), the
- * exact function the css template interpolates (byte-parity with what
- * colors.ts emits is anchored in brand-theme.test.ts), plus source-level
- * fs checks that the template wires BOTH mode blocks and the
- * prefers-color-scheme media query around the dark one. The rendered
- * class application is asserted against the transformed export itself:
- * if the Linaria pipeline rejected the template, importing ./colors
- * would throw at runtime ("css tag in runtime is not supported").
- */
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -28,7 +16,6 @@ const colorsSource = readFileSync(
 const lightBlock = themeDeclarations('light', PRIMITIVES, SEMANTIC_COLOR_TOKENS);
 const darkBlock = themeDeclarations('dark', PRIMITIVES, SEMANTIC_COLOR_TOKENS);
 
-/** `--haze-*` custom-property names declared by one block, in order. */
 const declaredNames = (block: string): string[] =>
   block
     .split('\n')
@@ -74,8 +61,6 @@ describe('autoTheme — both var sets are complete (counts match light + dark)',
   it('the two sets carry identical names but a real dark resolution', () => {
     expect(declaredNames(darkBlock)).toEqual(declaredNames(lightBlock));
     expect(darkBlock).not.toBe(lightBlock);
-    // Neutral aliases keep their step (bg = gray-1 in both modes) — dark
-    // mode inverts the scale itself: dark gray-1 is near-black, not white.
     expect(lightBlock).toContain('--haze-color-bg: var(--haze-gray-1);');
     expect(darkBlock).toContain('--haze-color-bg: var(--haze-gray-1);');
     expect(PRIMITIVES.light.gray[0]).not.toBe(PRIMITIVES.dark.gray[0]);

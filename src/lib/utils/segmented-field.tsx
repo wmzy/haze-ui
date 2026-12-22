@@ -6,52 +6,25 @@ import { Fragment, useRef, useState } from 'react';
 import { focusRingForcedColors } from './focus-ring-delta';
 import { mergeRefs } from './refs';
 
-/**
- * Shared segmented-input engine behind DateField and TimeField: a
- * role="group" of role="spinbutton" spans (year/month/day,
- * hour/minute/second, AM/PM) with roving tabindex, per-segment digit
- * buffering, arrow stepping and auto-advance — the keyboard-first field
- * shape React Aria's DateField/TimeField popularized.
- *
- * The engine owns only transient input state (focus position and the
- * pending per-segment edits). Committed values are derived: the consumer
- * parses its `value` prop into `values`, and every completed interaction
- * offers the merged segment values back through `serialize` — when it
- * returns a string the engine commits (`onChange`) and wipes the pending
- * edits; when it returns null (incomplete, or an impossible combination
- * like February 30th) nothing commits and the typed state stays visible.
- */
 
-/** A numeric spinbutton segment (year/month/day, hour/minute/second). */
 type NumericSegmentSpec = {
   kind: 'numeric';
-  /** Segment identity, mirrored as `data-segment` on the rendered span. */
   key: string;
-  /** Accessible segment name (aria-label). */
   label: string;
   min: number;
   max: number;
-  /** Typed-digit capacity; focus auto-advances once it is gathered. */
   digits: number;
-  /** Zero-pad width for committed values ('2026', '03'). */
   pad: number;
-  /** Rendered while the segment is empty. */
   placeholder: string;
-  /** Arrow stepping wraps at the bounds instead of clamping. */
   wrap?: boolean;
-  /** Value an empty segment takes on the first ArrowUp/ArrowDown
-   * (default `min`; the year segment passes the current year). */
   fallback?: number;
-  /** aria-valuetext override (localized month names). */
   ariaValueText?: (value: number) => string;
 };
 
-/** A two-option toggle segment (AM/PM): 'a'/'p' type in, arrows switch. */
 type PeriodSegmentSpec = {
   kind: 'period';
   key: string;
   label: string;
-  /** The two option labels, value-addressed: [AM, PM]. */
   options: [string, string];
   placeholder: string;
 };
@@ -60,21 +33,13 @@ type SegmentSpec = NumericSegmentSpec | PeriodSegmentSpec;
 
 type SegmentedFieldProps = {
   segments: SegmentSpec[];
-  /** Separator between adjacent segments; entry i follows segment i. */
   separators: string[];
-  /** Committed per-segment values parsed from `value` (null = empty). */
   values: (number | null)[];
-  /** Current serialized value; commits equal to it are swallowed. */
   value: string;
-  /** Serializes merged segment values; null = incomplete/invalid, so no
-   * commit happens and the container flags `data-invalid` when every
-   * segment is filled yet the combination still fails. */
   serialize: (values: (number | null)[]) => string | null;
   onChange: (value: string) => void;
   disabled?: boolean;
   className?: string;
-  /** Forwarded to the current tab-stop segment (the roving-focus entry,
-   * the element form bridges and `ref.current.focus()` reach). */
   ref?: Ref<HTMLSpanElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange'>;
 
@@ -97,14 +62,6 @@ const field = css`
     border-color var(--haze-duration-fast),
     box-shadow var(--haze-duration-fast);
 
-  /* Focus lands on the inner spinbutton spans, so the field ring rides
-   * :focus-within — field-skin's fieldFocusRing is a :focus leaf arm
-   * and never fires on this group container. Under forced colors the
-   * UA drops that ring, and the focused segment is outline: none (its
-   * arm below), so the UA outline cannot stand in either: the group
-   * wears the Highlight outline instead, exactly as it wears the ring
-   * (field-skin's focusWithinRing, the same wrapper shape — the block
-   * follows the arm's outline: none because it restates it). */
   &:focus-within {
     outline: none;
     border-color: var(--haze-color-primary);
@@ -143,7 +100,6 @@ const separator = css`
   user-select: none;
 `;
 
-/** Committed-or-pending value of one segment (null = empty). */
 const displayValue = (spec: SegmentSpec, value: number): string =>
   spec.kind === 'period'
     ? spec.options[value as 0 | 1]
@@ -162,9 +118,6 @@ export default function SegmentedField({
   ...rest
 }: SegmentedFieldProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  /* Pending per-segment edits: null = none (committed display wins),
-   * '' = cleared by Backspace, digits = mid-entry buffer. An override
-   * shadows `values` until the next successful commit wipes them all. */
   const [overrides, setOverrides] = useState<(string | null)[]>(() =>
     segments.map(() => null)
   );
@@ -193,8 +146,6 @@ export default function SegmentedField({
   const invalid =
     merged.every((v) => v !== null) && serialize(merged) === null;
 
-  /* Offer a full set of segment values to the consumer; on a
-   * serializable result commit and drop every pending edit. */
   const commitWith = (pending: (number | null)[]) => {
     const iso = serialize(pending);
     if (iso === null) return;
@@ -212,12 +163,9 @@ export default function SegmentedField({
     const current = overrides[i] ?? null;
     const base = current !== null && current !== '' ? current : '';
     let text = base.length >= spec.digits ? digit : base + digit;
-    // "15" typed into a 1–12 month restarts at the new digit.
     if (Number(text) > spec.max) text = digit;
     const nextOverrides = overrideAt(overrides, i, text);
     setOverrides(nextOverrides);
-    // Segment is complete once its digits are gathered, or immediately
-    // when no valid continuation exists ('5' in a 1–12 month).
     const complete =
       text.length >= spec.digits || Number(text) * 10 > spec.max;
     if (!complete) return;
@@ -233,8 +181,6 @@ export default function SegmentedField({
     if (spec.kind === 'period') {
       next = current === null ? (dir === 1 ? 0 : 1) : current === 1 ? 0 : 1;
     } else if (current === null) {
-      // First arrow on an empty segment lands on the fallback (the
-      // year's current year, otherwise the minimum) without stepping.
       next = spec.fallback ?? spec.min;
     } else {
       const base = current;
@@ -268,8 +214,6 @@ export default function SegmentedField({
       return;
     }
     if (e.key === 'Tab') {
-      // Tab walks the segments; at the field's edges it exits, flushing
-      // any pending entry on the way out.
       if (e.shiftKey && i > 0) {
         e.preventDefault();
         move(i - 1);
@@ -313,9 +257,6 @@ export default function SegmentedField({
     }
   };
 
-  // Leaving the field flushes a pending single-digit entry ('1' in the
-  // month commits as January once focus moves on); moves between
-  // segments keep everything as-is.
   const handleBlur = (e: FocusEvent<HTMLSpanElement>) => {
     const to = e.relatedTarget;
     if (to instanceof Node && containerRef.current?.contains(to)) return;

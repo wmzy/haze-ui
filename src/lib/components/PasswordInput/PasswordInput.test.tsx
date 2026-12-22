@@ -26,7 +26,6 @@ describe('PasswordInput', () => {
       <PasswordInput aria-label="API key" data-testid="pw" name="secret" inputMode="text" />
     );
     const input = container.querySelector('input')!;
-    // an explicit aria-label overrides the default localized label
     expect(input.getAttribute('aria-label')).toBe('API key');
     expect(input).toHaveAttribute('data-testid', 'pw');
     expect(input).toHaveAttribute('name', 'secret');
@@ -39,8 +38,6 @@ describe('PasswordInput', () => {
     const { container } = render(<PasswordInput onChange={onChange} />);
     const input = container.querySelector('input')!;
     await user.type(input, 'a');
-    // Input-family contract: the public onChange is the native handler —
-    // the payload is the DOM event, the value rides e.target.value.
     expect(onChange).toHaveBeenCalledTimes(1);
     const event = onChange.mock.calls[0]![0];
     expect(event.target).toBe(input);
@@ -60,8 +57,6 @@ describe('PasswordInput', () => {
     const { container } = render(<PasswordInput value="secret" />);
     expect(container.querySelector('input')).toHaveAttribute('type', 'password');
     const button = screen.getByRole('button');
-    // The glyph is a lucide svg (aria-hidden — the button's aria-label
-    // carries the semantics), swapped from the old emoji pair.
     expect(button.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
     await user.click(button);
     expect(container.querySelector('input')).toHaveAttribute('type', 'text');
@@ -77,8 +72,6 @@ describe('PasswordInput', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<PasswordInput value="secret" />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -116,8 +109,6 @@ describe('PasswordInputCore', () => {
   it('passes the native change event through onNativeChange after onChange', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    // capture e.target.value at dispatch time — the controlled value=""
-    // resets the DOM before post-await assertions could read it live
     const onNativeChange = vi.fn(
       (event: ChangeEvent<HTMLInputElement>) => event.target.value,
     );
@@ -130,7 +121,6 @@ describe('PasswordInputCore', () => {
     expect(onNativeChange).toHaveBeenCalledTimes(1);
     expect(onNativeChange).toHaveReturnedWith('a');
     expect(onNativeChange.mock.calls[0]![0].target).toBe(input);
-    // the value channel fires first, then the native passthrough
     expect(onChange.mock.invocationCallOrder[0]!).toBeLessThan(
       onNativeChange.mock.invocationCallOrder[0]!,
     );

@@ -24,7 +24,6 @@ describe('Calendar', () => {
     render(<Calendar value='2025-01-15' />);
     const label = getMonthLabel(2025, 0);
     expect(screen.getByRole('grid', { name: label })).toBeInTheDocument();
-    // The header carries two drill titles: the long month and the year.
     expect(
       screen.getByRole('button', { name: getMonthTitleName(0) })
     ).toBeInTheDocument();
@@ -66,7 +65,6 @@ describe('Calendar', () => {
     );
     await user.click(screen.getByRole('button', { name: '20' }));
     expect(onSelect).toHaveBeenCalledWith('2025-01-20');
-    // Uncontrolled mode: the selected day moves without external wiring.
     const selected = Array.from(
       container.querySelectorAll('[role="gridcell"]')
     ).find((cell) => cell.querySelector('button')?.textContent === '20');
@@ -148,7 +146,6 @@ describe('Calendar', () => {
       'Sa',
       'Su',
     ]);
-    // 2025-01-01 is a Wednesday → two outside days (Mon 30, Tue 31) lead.
     const firstWeek = screen.getAllByRole('row')[1]!.querySelectorAll('button');
     expect(firstWeek[0]).toHaveTextContent('30');
     expect(firstWeek[1]).toHaveTextContent('31');
@@ -162,14 +159,12 @@ describe('Calendar', () => {
         name: getLocalizedMonthLabel(2025, 0, 'zh-CN'),
       })
     ).toBeInTheDocument();
-    // zh-CN renders the year before the month; both are drill titles.
     const yearBtn = screen.getByRole('button', { name: '2025' });
     const monthBtn = screen.getByRole('button', {
       name: getLocalizedMonthTitleName(0, 'zh-CN'),
     });
     expect(yearBtn).toBeInTheDocument();
     expect(monthBtn).toBeInTheDocument();
-    // The DOM order follows the locale's own part order.
     expect(
       yearBtn.compareDocumentPosition(monthBtn) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -201,12 +196,10 @@ describe('Calendar', () => {
     await user.keyboard('{ArrowDown}');
     expect(day('2026-01-23')).toHaveFocus();
     await user.keyboard('{Home}');
-    // Row of Jan 23 (Friday) starts on Sunday Jan 18.
     expect(day('2026-01-18')).toHaveFocus();
     await user.keyboard('{End}');
     expect(day('2026-01-24')).toHaveFocus();
     await user.keyboard('{PageDown}');
-    // February view, same day of the month as the focused day (the 24th).
     expect(day('2026-02-24')).toHaveFocus();
     await user.keyboard('{PageUp}');
     expect(day('2026-01-24')).toHaveFocus();
@@ -247,12 +240,9 @@ describe('Calendar', () => {
       const selector = screen.getByRole('grid', { name: 'Select month' });
       expect(selector).toBeInTheDocument();
       expect(title).toHaveAttribute('aria-expanded', 'true');
-      // Opening focuses the currently viewed month.
       expect(
         selector.querySelector('[data-haze-month="0"]')
       ).toHaveFocus();
-      // Year toolbar + 12 months in a 3-column grid. The toolbar year
-      // and the header's own year title share the text "2025".
       expect(screen.getAllByText('2025')).toHaveLength(2);
       expect(
         selector.querySelectorAll('[role="gridcell"]')
@@ -344,7 +334,6 @@ describe('Calendar', () => {
       );
       const month = (m: number) =>
         document.querySelector(`[data-haze-month="${m}"]`)!;
-      // January (viewed month) is focused on open.
       await user.keyboard('{ArrowRight}');
       expect(month(1)).toHaveFocus();
       await user.keyboard('{ArrowDown}');
@@ -355,11 +344,9 @@ describe('Calendar', () => {
       expect(month(2)).toHaveFocus();
       await user.keyboard('{Home}');
       expect(month(0)).toHaveFocus();
-      // Year hop keeps the focused month.
       await user.keyboard('{PageDown}');
       expect(screen.getByText('2026')).toBeInTheDocument();
       expect(month(0)).toHaveFocus();
-      // Enter picks January 2026.
       await user.keyboard('{Enter}');
       expect(
         screen.getByRole('grid', { name: getMonthLabel(2026, 0) })
@@ -395,8 +382,6 @@ describe('Calendar', () => {
       ]);
       const grid = screen.getByRole('grid');
       const rows = grid.querySelectorAll('[role="row"]');
-      // January 2026 Sunday-first: rows start Dec 28 (ISO week 52 of
-      // 2025), then weeks 1–4.
       const weekLabels = Array.from(rows)
         .slice(1)
         .map(
@@ -404,7 +389,6 @@ describe('Calendar', () => {
             row.querySelector('[role="gridcell"]')!.textContent
         );
       expect(weekLabels).toEqual(['52', '1', '2', '3', '4']);
-      // 8-column grid track.
       expect(grid).toHaveStyle({ gridTemplateColumns: 'repeat(8, 1fr)' });
     });
 
@@ -413,7 +397,6 @@ describe('Calendar', () => {
       const rows = screen
         .getByRole('grid')
         .querySelectorAll('[role="row"]');
-      // Monday-first January 2026: rows are exactly ISO weeks 1–5.
       const weekLabels = Array.from(rows)
         .slice(1)
         .map((row) => row.querySelector('[role="gridcell"]')!.textContent);
@@ -442,7 +425,6 @@ describe('Calendar', () => {
       });
       expect(january).toBeInTheDocument();
       expect(february).toBeInTheDocument();
-      // prev/next move both grids together.
       await user.click(screen.getByRole('button', { name: 'Next month' }));
       expect(
         screen.getByRole('grid', { name: getMonthLabel(2026, 1) })
@@ -502,8 +484,6 @@ describe('Calendar', () => {
         );
       day('2026-02-15')!.focus();
       await user.keyboard('{PageDown}');
-      // Panes shift to March + April; the focused day becomes pane 1's
-      // March 15.
       expect(
         screen.getByRole('grid', { name: getMonthLabel(2026, 2) })
       ).toBeInTheDocument();
@@ -544,7 +524,6 @@ describe('Calendar', () => {
         const grid = screen.getByRole('grid', { name: 'Select month' });
         expect(grid.querySelectorAll('[role="gridcell"]')).toHaveLength(12);
         expect(screen.getByText('2026')).toBeInTheDocument();
-        // No day grid in the month mode.
         expect(screen.queryByText('Su')).not.toBeInTheDocument();
       });
 
@@ -610,11 +589,9 @@ describe('Calendar', () => {
         expect(month(8)).toHaveFocus();
         await user.keyboard('{Home}');
         expect(month(6)).toHaveFocus();
-        // Year hop keeps the focused month.
         await user.keyboard('{PageDown}');
         expect(screen.getByText('2027')).toBeInTheDocument();
         expect(month(6)).toHaveFocus();
-        // Enter picks July 2027.
         await user.keyboard('{Enter}');
         expect(onSelect).toHaveBeenCalledWith('2027-07');
       });
@@ -649,14 +626,10 @@ describe('Calendar', () => {
             onSelect={onSelect}
           />
         );
-        // January–February lie entirely before min; November–December
-        // entirely after max.
         for (const month of [0, 1, 10, 11]) {
           expect(screen.getByRole('button', { name: shortMonth(month) })).toBeDisabled();
         }
-        // March still has pickable days (the 15th onward) → enabled.
         expect(screen.getByRole('button', { name: shortMonth(2) })).toBeEnabled();
-        // A disabled month is inert to clicks.
         await user.click(screen.getByRole('button', { name: shortMonth(0) }));
         expect(onSelect).not.toHaveBeenCalled();
       });
@@ -669,7 +642,6 @@ describe('Calendar', () => {
             disabledDate={(date) => date.getMonth() === 6}
           />
         );
-        // July's representative day (July 1) is rejected.
         expect(screen.getByRole('button', { name: shortMonth(6) })).toBeDisabled();
         expect(screen.getByRole('button', { name: shortMonth(5) })).toBeEnabled();
       });
@@ -689,7 +661,6 @@ describe('Calendar', () => {
           );
         month(5)!.focus();
         await user.keyboard('{ArrowRight}');
-        // July is disabled — focus lands on August.
         expect(month(7)).toHaveFocus();
       });
     });
@@ -734,7 +705,6 @@ describe('Calendar', () => {
         quarter(2)!.focus();
         await user.keyboard('{ArrowRight}');
         expect(quarter(3)).toHaveFocus();
-        // One row: vertical moves stay in place (no cell below/above).
         await user.keyboard('{ArrowDown}');
         expect(quarter(3)).toHaveFocus();
         await user.keyboard('{End}');
@@ -762,7 +732,6 @@ describe('Calendar', () => {
             disabledDate={(date) => date.getMonth() < 3}
           />
         );
-        // Q1's representative day (Jan 1) is rejected.
         expect(screen.getByRole('button', { name: 'Q1' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Q2' })).toBeEnabled();
       });
@@ -800,11 +769,9 @@ describe('Calendar', () => {
         await user.keyboard('{ArrowRight}');
         expect(year(2027)).toHaveFocus();
         await user.keyboard('{ArrowDown}');
-        // One row down on the 3-column grid: 2027 → 2030.
         expect(year(2030)).toHaveFocus();
         await user.keyboard('{PageDown}');
         expect(screen.getByText('2030 – 2041')).toBeInTheDocument();
-        // Same cell slot (index 10) on the next page → the year 2040.
         expect(year(2040)).toHaveFocus();
       });
 
@@ -812,7 +779,6 @@ describe('Calendar', () => {
         const { unmount } = render(
           <Calendar picker='year' value='2026' min='2023-06-01' max='2029-01-01' />
         );
-        // 2023 has days at/after min → enabled; 2022 and 2030 are out.
         expect(screen.getByRole('button', { name: '2023' })).toBeEnabled();
         expect(screen.getByRole('button', { name: '2022' })).toBeDisabled();
         expect(screen.getByRole('button', { name: '2030' })).toBeDisabled();
@@ -863,16 +829,12 @@ describe('Calendar', () => {
       );
       const day = (date: string) =>
         container.querySelector<HTMLButtonElement>(`[data-haze-day="${date}"]`);
-      // Sundays of the January 2026 view.
       for (const date of ['2026-01-04', '2026-01-11', '2026-01-18', '2026-01-25']) {
         expect(day(date)).toBeDisabled();
       }
       expect(day('2026-01-15')).toBeEnabled();
-      // A disabled day is inert to clicks.
       await user.click(day('2026-01-11')!);
       expect(onSelect).not.toHaveBeenCalled();
-      // Roving skips over it: one right from Saturday the 10th would be
-      // the disabled Sunday the 11th → focus lands on Monday the 12th.
       day('2026-01-10')!.focus();
       await user.keyboard('{ArrowRight}');
       expect(day('2026-01-12')).toHaveFocus();
@@ -888,8 +850,6 @@ describe('Calendar year quick jump', () => {
     await user.click(
       screen.getByRole('button', { name: getMonthTitleName(0) })
     );
-    // The quick-select toolbar's year button: the header's own year
-    // title matches the same name, so take the last (toolbar) match.
     await user.click(screen.getAllByRole('button', { name: '2025' }).at(-1)!);
     return screen.getByRole('grid', { name: 'Select year' });
   }
@@ -902,7 +862,6 @@ describe('Calendar year quick jump', () => {
     expect(
       yearGrid.querySelectorAll('[role="gridcell"]')
     ).toHaveLength(12);
-    // The viewed year is highlighted and receives focus on open.
     const viewed = yearGrid.querySelector('[data-haze-year="2025"]')!;
     expect(viewed).toHaveFocus();
     expect(viewed.closest('[role="gridcell"]')).toHaveAttribute(
@@ -910,7 +869,6 @@ describe('Calendar year quick jump', () => {
       'true'
     );
     await user.click(screen.getByRole('button', { name: '2028' }));
-    // Back on the month view, anchored to the picked year.
     expect(
       screen.getByRole('grid', { name: 'Select month' })
     ).toBeInTheDocument();
@@ -926,15 +884,12 @@ describe('Calendar year quick jump', () => {
     render(<Calendar value='2025-01-15' />);
     await openYearGrid(user);
     await user.keyboard('{Escape}');
-    // The grid node is reconciled in place, so query by role instead of
-    // holding the old element handle.
     expect(
       screen.queryByRole('grid', { name: 'Select year' })
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('grid', { name: 'Select month' })
     ).toBeInTheDocument();
-    // Focus returns to the viewed month, not out of the quick select.
     expect(
       screen.getByRole('grid', { name: 'Select month' }).querySelector(
         '[data-haze-month="0"]'
@@ -946,12 +901,9 @@ describe('Calendar year quick jump', () => {
     const user = userEvent.setup();
     render(<Calendar value='2025-01-15' />);
     const yearGrid = await openYearGrid(user);
-    // A toolbar click resets focus to the decade's first cell (the
-    // month grid's toolbar behaves the same).
     await user.click(screen.getByRole('button', { name: 'Next decade' }));
     expect(screen.getByText('2030 – 2041')).toBeInTheDocument();
     expect(yearGrid.querySelector('[data-haze-year="2030"]')).toHaveFocus();
-    // PageUp/Down hop decades keeping the focused cell index.
     await user.keyboard('{ArrowRight}{ArrowRight}');
     expect(yearGrid.querySelector('[data-haze-year="2032"]')).toHaveFocus();
     await user.keyboard('{PageDown}');
@@ -992,8 +944,6 @@ describe('Calendar week mode', () => {
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2026, 0) })
     ).toBeInTheDocument();
-    // ISO weeks are Monday-first by definition — even without an
-    // explicit weekStartsOn (and against a Sunday-first default).
     expect(getWeekdayHeaders()).toEqual([
       'Wk',
       'Mo',
@@ -1028,7 +978,6 @@ describe('Calendar week mode', () => {
       container
         .querySelector(`[data-haze-day="${date}"]`)!
         .closest('[role="gridcell"]')!;
-    // 2026-W03 is Jan 12–18 (Monday–Sunday).
     for (const date of [
       '2026-01-12',
       '2026-01-15',
@@ -1038,7 +987,6 @@ describe('Calendar week mode', () => {
     }
     expect(cell('2026-01-11')).toHaveAttribute('aria-selected', 'false');
     expect(cell('2026-01-19')).toHaveAttribute('aria-selected', 'false');
-    // The week-number cell of the selected week picks up the highlight.
     const week3Row = cell('2026-01-15').closest('[role="row"]')!;
     const weekLabel = week3Row.querySelector('[role="gridcell"]')!;
     expect(weekLabel).toHaveTextContent('3');
@@ -1047,7 +995,6 @@ describe('Calendar week mode', () => {
 
   it('anchors the view on the week Monday across the ISO year boundary', () => {
     const { container } = render(<Calendar picker='week' value='2026-W01' />);
-    // 2026-W01 starts Monday 2025-12-29 → the December 2025 grid.
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2025, 11) })
     ).toBeInTheDocument();
@@ -1055,7 +1002,6 @@ describe('Calendar week mode', () => {
       container
         .querySelector(`[data-haze-day="${date}"]`)!
         .closest('[role="gridcell"]')!;
-    // The whole ISO week is highlighted, outside-month days included.
     expect(cell('2025-12-29')).toHaveAttribute('aria-selected', 'true');
     expect(cell('2026-01-04')).toHaveAttribute('aria-selected', 'true');
   });
@@ -1071,9 +1017,7 @@ describe('Calendar week mode', () => {
         '[data-haze-day="2026-01-20"]'
       )!
     );
-    // Jan 20 2026 is the Tuesday of W04.
     expect(onSelect).toHaveBeenCalledWith('2026-W04');
-    // Uncontrolled: the selection moves to the whole W04 row (Jan 19–25).
     expect(
       container
         .querySelector('[data-haze-day="2026-01-25"]')!
@@ -1092,11 +1036,9 @@ describe('Calendar week mode', () => {
         onSelect={onSelect}
       />
     );
-    // Sundays stay per-day disabled (Jan 25 is W04's Sunday).
     expect(
       container.querySelector('[data-haze-day="2026-01-25"]')
     ).toBeDisabled();
-    // The week still commits through any enabled day of the row.
     await user.click(
       container.querySelector<HTMLButtonElement>(
         '[data-haze-day="2026-01-21"]'
@@ -1143,7 +1085,6 @@ describe('Calendar header year drill', () => {
     expect(yearGrid).toBeInTheDocument();
     expect(screen.getByText('2020 – 2031')).toBeInTheDocument();
     expect(yearTitle).toHaveAttribute('aria-expanded', 'true');
-    // Opening focuses the viewed year's cell.
     expect(yearGrid.querySelector('[data-haze-year="2025"]')).toHaveFocus();
   });
 
@@ -1155,14 +1096,12 @@ describe('Calendar header year drill', () => {
     );
     await user.click(screen.getByRole('button', { name: '2025' }));
     await user.click(screen.getByRole('button', { name: '2028' }));
-    // Back on the day grid, same month, new year; day 1 focused.
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2028, 0) })
     ).toBeInTheDocument();
     expect(
       container.querySelector('[data-haze-day="2028-01-01"]')
     ).toHaveFocus();
-    // Navigation only — drilling never commits a value.
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -1211,14 +1150,11 @@ describe('Calendar month/quarter mode year drill', () => {
     const yearTitle = screen.getByRole('button', { name: '2026' });
     expect(yearTitle).toHaveAttribute('aria-expanded', 'false');
     await user.click(yearTitle);
-    // While drilled, the header title becomes the decade range and the
-    // year grid takes over below (focus lands on the viewed year).
     const yearGrid = screen.getByRole('grid', { name: 'Select year' });
     expect(yearGrid).toBeInTheDocument();
     expect(screen.getByText('2020 – 2031')).toBeInTheDocument();
     expect(yearGrid.querySelector('[data-haze-year="2026"]')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '2028' }));
-    // Back on the month grid of 2028, focused on the value's month.
     expect(
       screen.getByRole('grid', { name: 'Select month' })
     ).toBeInTheDocument();
@@ -1227,7 +1163,6 @@ describe('Calendar month/quarter mode year drill', () => {
         '[data-haze-month="2"]'
       )
     ).toHaveFocus();
-    // No value committed by the drill itself.
     expect(onSelect).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: shortMonth(5) }));
     expect(onSelect).toHaveBeenCalledWith('2028-06');
@@ -1292,8 +1227,6 @@ describe('Calendar cellRender', () => {
     );
     const day = (date: string) =>
       container.querySelector<HTMLButtonElement>(`[data-haze-day="${date}"]`);
-    // Every cell reads "15•"-style: the day comes from the cell's date,
-    // never from its rendered text.
     day('2026-01-15')!.focus();
     await user.keyboard('{PageDown}');
     expect(day('2026-02-15')).toHaveFocus();
@@ -1308,14 +1241,11 @@ describe('Calendar cellRender', () => {
     );
     const day = (date: string) =>
       container.querySelector<HTMLButtonElement>(`[data-haze-day="${date}"]`);
-    // "1599" must not read as day 1599 (clamped to the 28th).
     day('2026-01-15')!.focus();
     await user.keyboard('{PageDown}');
     expect(day('2026-02-15')).toHaveFocus();
     await user.keyboard('{PageUp}');
     expect(day('2026-01-15')).toHaveFocus();
-    // The month clamp rides the real day: the 31st ("3199") lands on
-    // February's last day.
     day('2026-01-31')!.focus();
     await user.keyboard('{PageDown}');
     expect(day('2026-02-28')).toHaveFocus();
@@ -1335,8 +1265,6 @@ describe('Calendar cellRender', () => {
         }}
       />
     );
-    // The January 2026 view renders Dec 2025–Feb 2026 days; every call
-    // carries the date mode and the cell's own civil date.
     expect(seen.length).toBeGreaterThan(31);
     expect(seen).toContainEqual({ key: '2026-1-15', mode: 'date' });
     expect(seen.every((entry) => entry.mode === 'date')).toBe(true);
@@ -1359,7 +1287,6 @@ describe('Calendar cellRender', () => {
       seen.every((entry) => entry.day === 1 && entry.mode === 'month')
     ).toBe(true);
     expect(seen).toContainEqual({ month: 3, day: 1, mode: 'month' });
-    // The custom content lands inside the month cell.
     const shortNames = Array.from({ length: 12 }, (_, month) =>
       new Date(2026, month, 15).toLocaleString('default', {
         month: 'short',

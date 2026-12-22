@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * haze-ui MCP server entry — stdio JSON-RPC 2.0 over NDJSON frames.
- *
- * Docs snapshot resolution, first hit wins:
- *   1. $HAZE_UI_MCP_DOCS            (explicit override)
- *   2. <package root>/dist/mcp-docs.json   (published layout)
- *   3. <package root>/mcp-docs.json        (repo-root development fallback)
- *
- * stdout carries ONLY protocol frames — anything else would corrupt the
- * stream — so all logging goes to stderr.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import path from 'node:path';

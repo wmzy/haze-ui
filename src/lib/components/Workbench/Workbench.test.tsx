@@ -23,8 +23,6 @@ function FullFixture() {
   );
 }
 
-/** Controlled harness exposing the sidebar width/collapsed controls, the
- * way a persistence layer or a hamburger toggle would drive them. */
 function SidebarControlledFixture() {
   const [collapsed, setCollapsed, collapsedCtrl] = useControl(undefined, false);
   const [width, setWidth, widthCtrl] = useControl(undefined, 300);
@@ -101,8 +99,6 @@ function handleCount(): number {
   return document.querySelectorAll("[data-slot='resizable-handle']").length;
 }
 
-/** The rendered size of a region panel — the inline flex basis, readable
- * in jsdom without layout. */
 const basisOf = (id: string) => panelEl(id).style.flexBasis;
 
 function drag(
@@ -157,7 +153,6 @@ describe('Workbench', () => {
     expect(slot('workbench-panel')).toHaveTextContent('Terminal');
     expect(slot('workbench-status-bar')).toHaveTextContent('Status');
     expect(slot('workbench-tab-bar')).toHaveTextContent('Tab nav');
-    // The editor area is the main landmark carrying children.
     expect(screen.getByRole('main')).toHaveTextContent('Editor');
   });
 
@@ -234,11 +229,9 @@ describe('Workbench', () => {
     render(<SidebarControlledFixture />);
     expect(basisOf('sidebar')).toBe('300px');
 
-    // Control → component: an external driver re-pins the column.
     await user.click(screen.getByRole('button', { name: 'External widen' }));
     expect(basisOf('sidebar')).toBe('420px');
 
-    // Component → control: the drag commits into the width control.
     drag(handleAt(), 420, 480);
     expect(screen.getByTestId('width').textContent).toBe('480');
     expect(basisOf('sidebar')).toBe('480px');
@@ -250,7 +243,6 @@ describe('Workbench', () => {
     expect(screen.getByTestId('collapsed').textContent).toBe('false');
     expect(panelEl('sidebar')).not.toHaveAttribute('data-collapsed');
 
-    // External driver flips it back; the panel follows the same control.
     await user.click(screen.getByRole('button', { name: 'External flip' }));
     expect(screen.getByTestId('collapsed').textContent).toBe('true');
     expect(panelEl('sidebar')).toHaveAttribute('data-collapsed');
@@ -258,8 +250,6 @@ describe('Workbench', () => {
     expect(screen.getByTestId('collapsed').textContent).toBe('false');
     expect(panelEl('sidebar')).not.toHaveAttribute('data-collapsed');
 
-    // The handle's expander (Enter on a collapsed neighbour) also lands in
-    // the shared control — one state source, two drivers.
     await user.click(screen.getByRole('button', { name: 'External flip' }));
     expect(screen.getByTestId('collapsed').textContent).toBe('true');
     expect(panelEl('sidebar')).toHaveAttribute('data-collapsed');
@@ -288,20 +278,15 @@ describe('Workbench', () => {
       );
     }
     render(<MobileFixture />);
-    // Starts hidden: no data-open on the panel. The sidebar overlay
-    // renders no scrim — the full-screen slide-out sits at z 100 and
-    // would cover its own scrim (z 90) entirely.
     expect(panelEl('sidebar')).not.toHaveAttribute('data-open');
     expect(querySlot('workbench-scrim')).toBeNull();
 
-    // External driver opens the overlay; focus moves into it.
     const opener = screen.getByRole('button', { name: 'External open' });
     await user.click(opener);
     expect(screen.getByTestId('open').textContent).toBe('true');
     expect(panelEl('sidebar')).toHaveAttribute('data-open');
     expect(screen.getByRole('button', { name: 'Explorer action' })).toHaveFocus();
 
-    // Escape dismisses; focus returns to the opener.
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByTestId('open').textContent).toBe('false');
     expect(panelEl('sidebar')).not.toHaveAttribute('data-open');
@@ -328,16 +313,10 @@ describe('Workbench', () => {
     await user.click(screen.getByRole('button', { name: 'External open' }));
     expect(panelEl('sidebar')).toHaveAttribute('data-open');
 
-    // Escape is the shell's built-in dismissal path: the
-    // full-width slide-out is opaque and edge-to-edge, so no
-    // scrim of its own is rendered — the keyboard carries the
-    // dismissal instead.
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByTestId('open').textContent).toBe('false');
     expect(panelEl('sidebar')).not.toHaveAttribute('data-open');
 
-    // While closed the listener is unmounted; Escape is
-    // a no-op, not an error.
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByTestId('open').textContent).toBe('false');
   });
@@ -353,28 +332,15 @@ describe('Workbench', () => {
   });
 
   it('docks the activity rail inside the sidebar column on demand', () => {
-    // Default: the rail is its own column, a sibling of the
-    // sidebar panel inside the resizable body. The track is
-    // exactly 48px wide, so the rail-track container query
-    // keeps the vertical layout.
     const { unmount } = render(<PositionFixture position="side" />);
     const sideBar = slot('workbench-activity-bar');
     expect(sideBar.parentElement).not.toBe(panelEl('sidebar'));
     expect(panelEl('sidebar')).not.toHaveAttribute('data-open');
-    // No explicit orientation prop: no data-orientation
-    // (the horizontal form is a container query, invisible
-    // to jsdom's non-layout engine).
     expect(querySlot('activity-rail')).not.toHaveAttribute(
       'data-orientation'
     );
     unmount();
 
-    // Top: the rail rides INSIDE the sidebar panel, before the
-    // scroll region. The docked container is the sidebar's full
-    // width, which satisfies the rail-track container query and
-    // lays the rail out as a horizontal strip (the
-    // railHorizontal rules are always applied; the @container
-    // gate is what jsdom cannot see).
     render(<PositionFixture position="top" />);
     const topBar = slot('workbench-activity-bar');
     expect(topBar.parentElement).toBe(panelEl('sidebar'));
@@ -385,9 +351,6 @@ describe('Workbench', () => {
     );
     cleanup();
 
-    // Bottom: the rail rides inside the sidebar panel too; its
-    // docked-end class raises its order so the scroll region
-    // renders above it (the DOM order is unchanged).
     render(<PositionFixture position="bottom" />);
     const bottomBar = slot('workbench-activity-bar');
     expect(bottomBar.parentElement).toBe(panelEl('sidebar'));
@@ -401,9 +364,6 @@ describe('Workbench', () => {
   it('renders a scrim only for the auxiliary bar and dismisses it', () => {
     render(<FullFixture />);
     const scrims = document.querySelectorAll("[data-slot='workbench-scrim']");
-    // FullFixture supplies both overlay regions, yet only the aux
-    // overlay gets a dim layer — the sidebar's full-screen slide-out
-    // would cover its own scrim, so it renders none.
     expect(scrims.length).toBe(1);
     expect(scrims[0]).toHaveAttribute('data-open');
     fireEvent.click(scrims[0]!);
@@ -446,10 +406,8 @@ describe('Workbench', () => {
       </Workbench>
     );
     expect(basisOf('panel')).toBe('200px');
-    // The handle sits above the panel: dragging up (320 → 200) grows it.
     drag(handleAt(), 320, 200, 'y');
     expect(basisOf('panel')).toBe('320px');
-    // The committed size survives as the new default across rerenders.
     rerender(
       <Workbench panel={<p>Terminal</p>} panelHeight={200}>
         <h1>Editor</h1>
@@ -461,10 +419,6 @@ describe('Workbench', () => {
   it('keeps the tabBar slot a mobile-only region distinct from the status bar', () => {
     render(<FullFixture />);
     const tabBar = slot('workbench-tab-bar');
-    // jsdom cannot evaluate the breakpoint media queries, so the
-    // mobile-only behaviour is asserted structurally: the slot renders
-    // with its own (display-toggling) class hook, unlike the always-on
-    // status bar region.
     expect(tabBar.className).not.toBe('');
     expect(tabBar.className).not.toBe(slot('workbench-status-bar').className);
     expect(slot('workbench-scrim').className).not.toBe('');

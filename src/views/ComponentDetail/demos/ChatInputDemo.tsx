@@ -18,8 +18,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ChatInput × Upload — attachment bridge (recipe) ──────────
-/** Fixed epoch (2026-01-01 09:00 UTC) — deterministic lastModified. */
 const SAMPLE_FILE_TS = Date.UTC(2026, 0, 1, 9, 0, 0);
 
 const SAMPLE_FILE_SPECS = [
@@ -44,12 +42,6 @@ const SAMPLE_FILE_SPECS = [
   },
 ] as const;
 
-/**
- * Deterministic File fabrication — fixed bodies and a fixed lastModified,
- * so every simulated pick yields byte-identical objects. This is the
- * in-memory stand-in for a real picker (DataTransfer/FileList); nothing
- * is uploaded anywhere.
- */
 function makeSampleFiles(): File[] {
   return SAMPLE_FILE_SPECS.map(
     (spec, i) =>
@@ -162,17 +154,7 @@ const attachSentChip = css`
   font-size: var(--haze-text-xs);
 `;
 
-/**
- * ChatInput has no attachment slot, so the recipe bridges one: the pending
- * file list lives in a controllable <code>Control&lt;File[]&gt;</code>, both
- * FileInput (label + hidden native input) and UploadCore (controlled
- * dropzone — value is the whole list, onChange emits the complete next
- * list) write through it, preview cards render above the composer, and
- * send moves text + files into a read-only ChatMessage preview.
- */
 function ChatAttachmentBridgeDemo() {
-  // The file list is the field value — controllable from outside, same
-  // pattern as the DataTable recipe's page slice.
   const [, , filesCtrl] = useControl(undefined, [] as File[]);
   const [files, setFiles] = useControl(filesCtrl);
   const [sent, setSent] = useState<SentWithAttachments[]>([]);
@@ -294,7 +276,6 @@ function ChatStopDemo() {
   const send = (message: string) => {
     setMessages((prev) => [...prev, `You: ${message}`]);
     setGenerating(true);
-    // Deterministic canned reply — same input, same transcript.
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       setMessages((prev) => [
@@ -339,7 +320,6 @@ function ChatStopDemo() {
   );
 }
 
-// ─── ChatInput ────────────────────────────────────────────────
 export default function ChatInputDemo() {
   const [messages, setMessages] = useState<string[]>([]);
 

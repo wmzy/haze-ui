@@ -25,9 +25,6 @@ function paneAt(index = 0): HTMLElement {
 }
 
 function dividerAt(index = 0): HTMLElement {
-  // The interactive surface is the separator handle inside the bar
-  // (role, keyboard and pointer handlers live there; the bar itself is
-  // a plain positioning wrapper shared with the collapse triggers).
   const handles = Array.from(
     document.querySelectorAll<HTMLElement>(
       "[data-slot='divider-handle']"
@@ -38,13 +35,8 @@ function dividerAt(index = 0): HTMLElement {
   return el;
 }
 
-/** The rendered size of a pane — the inline flex-grow ratio the group
- * controls (flex-basis is 0, so grow IS the percent share), readable in
- * jsdom without layout. */
 const growOf = (index: number) => paneAt(index).style.flexGrow;
 
-/** Give every element a fixed rect so percent drags have a denominator:
- * panes sum their main-axis extent (N panes × extent). */
 function mockRects(width: number, height: number) {
   return vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -91,7 +83,6 @@ describe('Splitter rendering', () => {
       document.querySelectorAll("[data-slot='splitter']")
     ).toHaveLength(1);
     expect(document.querySelectorAll("[data-slot='pane']")).toHaveLength(3);
-    // N panes → N−1 implicit dividers between them.
     expect(document.querySelectorAll("[data-slot='divider']")).toHaveLength(
       2
     );
@@ -187,11 +178,8 @@ describe('Splitter aria contract', () => {
     );
     const divider = screen.getByRole('separator');
     expect(divider).toHaveAttribute('tabindex', '0');
-    // Horizontal splitter = vertical grip bar (its own physical orientation).
     expect(divider).toHaveAttribute('aria-orientation', 'vertical');
     expect(divider).toHaveAttribute('aria-valuenow', '50');
-    // Effective clamps: lead min 20 / max 80, but the trail max (60) keeps
-    // the lead ≥ 40 and the trail min (30) keeps it ≤ 70.
     expect(divider).toHaveAttribute('aria-valuemin', '40');
     expect(divider).toHaveAttribute('aria-valuemax', '70');
   });
@@ -256,8 +244,6 @@ describe('Splitter keyboard resizing (WCAG 2.5.1)', () => {
     for (let i = 0; i < 10; i += 1) {
       fireEvent.keyDown(divider, { key: 'ArrowRight' });
     }
-    // a would reach 100 unclamped; trail min (25) binds it to 75, lead max
-    // caps at 65 → the tighter clamp wins.
     expect(growOf(0)).toBe('65');
     for (let i = 0; i < 10; i += 1) {
       fireEvent.keyDown(divider, { key: 'ArrowLeft' });
@@ -278,7 +264,6 @@ describe('Splitter keyboard resizing (WCAG 2.5.1)', () => {
     fireEvent.keyDown(divider, { key: 'Home' });
     expect(growOf(0)).toBe('20');
     fireEvent.keyDown(divider, { key: 'End' });
-    // End is pair-bounded: B keeps its 30 percent minimum.
     expect(growOf(0)).toBe('70');
     expect(growOf(1)).toBe('30');
   });
@@ -332,7 +317,7 @@ describe('Splitter pointer resizing', () => {
         <SplitterPane>B</SplitterPane>
       </Splitter>
     );
-    mockRects(500, 400); // 2 panes × 500px = 1000px pane area
+    mockRects(500, 400);
     drag(dividerAt(), 400, 440);
     expect(growOf(0)).toBe('54');
     expect(growOf(1)).toBe('46');
@@ -345,7 +330,7 @@ describe('Splitter pointer resizing', () => {
         <SplitterPane>B</SplitterPane>
       </Splitter>
     );
-    mockRects(500, 400); // 2 panes × 400px = 800px pane area
+    mockRects(500, 400);
     drag(dividerAt(), 100, 160, 'y');
     expect(growOf(0)).toBe('57.5');
     expect(growOf(1)).toBe('42.5');
@@ -361,9 +346,9 @@ describe('Splitter pointer resizing', () => {
       </Splitter>
     );
     mockRects(500, 400);
-    drag(dividerAt(), 400, 0); // −400px → clamped at the lead min
+    drag(dividerAt(), 400, 0);
     expect(growOf(0)).toBe('30');
-    drag(dividerAt(), 400, 2000); // +1600px → clamped at 70 (trail min 20)
+    drag(dividerAt(), 400, 2000);
     expect(growOf(0)).toBe('70');
     expect(growOf(1)).toBe('30');
   });
@@ -376,7 +361,6 @@ describe('Splitter pointer resizing', () => {
       </Splitter>
     );
     const divider = dividerAt();
-    // No rect mock: jsdom measures zero — the gesture must no-op safely.
     drag(divider, 400, 440);
     expect(growOf(0)).toBe('50');
     fireEvent.pointerDown(divider, { pointerId: 1, button: 2, clientX: 400 });
@@ -395,7 +379,6 @@ describe('Splitter pointer resizing', () => {
     fireEvent.pointerDown(divider, { pointerId: 1, button: 0, clientX: 400 });
     fireEvent.pointerMove(divider, { pointerId: 1, clientX: 440 });
     expect(growOf(0)).toBe('54');
-    // testing-library has no pointercancel helper — dispatch it natively.
     fireEvent(
       divider,
       new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })
@@ -413,7 +396,7 @@ describe('Splitter pointer resizing', () => {
       </Splitter>
     );
     mockRects(500, 400);
-    drag(dividerAt(), 400, 441); // 41px / 1000px = 4.1%
+    drag(dividerAt(), 400, 441);
     expect(growOf(0)).toBe('54.1');
     expect(onSizesChange).toHaveBeenLastCalledWith([54.1, 45.9]);
   });
@@ -441,8 +424,6 @@ describe('Splitter collapsible panes', () => {
         <SplitterPane>C</SplitterPane>
       </Splitter>
     );
-    // Pane 0 is collapsible: divider 0 (panes 0|1) gets its trigger;
-    // divider 1 (panes 1|2) touches no collapsible pane.
     expect(collapseButtons()).toHaveLength(1);
     expect(collapseButtonAt()).toHaveAttribute('data-side', 'lead');
     expect(collapseButtonAt()).toHaveAttribute(
@@ -470,7 +451,6 @@ describe('Splitter collapsible panes', () => {
     const trigger = collapseButtonAt();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-label', 'Expand leading pane');
-    // The collapsed pane suspends its min: the reachable range starts at 0.
     expect(dividerAt()).toHaveAttribute('aria-valuemin', '0');
     expect(dividerAt()).toHaveAttribute('aria-valuenow', '0');
   });
@@ -497,7 +477,7 @@ describe('Splitter collapsible panes', () => {
       </Splitter>
     );
     mockRects(500, 400);
-    drag(dividerAt(), 400, -10000); // pinned at the trail's zero floor
+    drag(dividerAt(), 400, -10000);
     expect(growOf(0)).toBe('0');
     fireEvent.click(collapseButtonAt());
     expect(growOf(0)).toBe('50');
@@ -512,7 +492,7 @@ describe('Splitter collapsible panes', () => {
       </Splitter>
     );
     mockRects(500, 400);
-    drag(dividerAt(), 400, 440); // +40px on a 1000px area = +4 points
+    drag(dividerAt(), 400, 440);
     expect(growOf(0)).toBe('4');
     expect(growOf(1)).toBe('96');
   });
@@ -552,11 +532,9 @@ describe('Splitter controlled sizes (ControlOrValue)', () => {
     }
     render(<Harness />);
     expect(growOf(0)).toBe('40');
-    // Keyboard through the divider writes through to the parent state…
     fireEvent.keyDown(dividerAt(), { key: 'ArrowRight' });
     expect(growOf(0)).toBe('45');
     expect(screen.getByTestId('mirror')).toHaveTextContent('[45,55]');
-    // …and an external correction wins — the render snaps back.
     fireEvent.click(screen.getByRole('button', { name: 'reset' }));
     expect(growOf(0)).toBe('40');
     expect(screen.getByTestId('mirror')).toHaveTextContent('[40,60]');
@@ -577,12 +555,8 @@ describe('Splitter controlled sizes (ControlOrValue)', () => {
         <SplitterPane>C</SplitterPane>
       </Splitter>
     );
-    // The initial equal split is not recomputed — existing panes keep
-    // their sizes; a pane without an entry falls back to an equal share.
     expect(growOf(0)).toBe('50');
     expect(growOf(1)).toBe('50');
-    // jsdom 31 serializes numbers with limited precision (33.3333), so
-    // compare the magnitude rather than the full float string.
     expect(Number.parseFloat(growOf(2))).toBeCloseTo(100 / 3, 3);
   });
 });

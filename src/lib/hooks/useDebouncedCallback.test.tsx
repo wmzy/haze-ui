@@ -20,15 +20,15 @@ describe('useDebouncedCallback', () => {
       result.current(2, 'b');
       result.current(3, 'c');
       act(() => {
-        vi.advanceTimersByTime(150); // t=300：距第一次调用满 300，但窗口已被后两次调用重启
+        vi.advanceTimersByTime(150);
       });
       expect(fn).not.toHaveBeenCalled();
       act(() => {
-        vi.advanceTimersByTime(149); // t=449
+        vi.advanceTimersByTime(149);
       });
       expect(fn).not.toHaveBeenCalled();
       act(() => {
-        vi.advanceTimersByTime(1); // t=450：最后一次调用后满 300
+        vi.advanceTimersByTime(1);
       });
       expect(fn).toHaveBeenCalledTimes(1);
       expect(fn).toHaveBeenCalledWith(3, 'c');
@@ -49,7 +49,7 @@ describe('useDebouncedCallback', () => {
       );
 
       result.current('x');
-      rerender({ fn: fnB }); // 调度发生在 fnA 期，触发时应执行最新闭包
+      rerender({ fn: fnB });
       act(() => {
         vi.advanceTimersByTime(100);
       });
@@ -69,9 +69,9 @@ describe('useDebouncedCallback', () => {
       );
       const first = result.current;
 
-      rerender({ fn: vi.fn(), d: 100 }); // fn 换了引用
+      rerender({ fn: vi.fn(), d: 100 });
       expect(result.current).toBe(first);
-      rerender({ fn: vi.fn(), d: 500 }); // delayMs 换了值
+      rerender({ fn: vi.fn(), d: 500 });
       expect(result.current).toBe(first);
     } finally {
       vi.useRealTimers();

@@ -48,18 +48,8 @@ import {
 } from '@/lib';
 import { intro, page, section } from '@/views/ComponentDetail/styles';
 
-// The page shows its own source (?raw), so demo and code never drift —
-// the same self-mapping the CRUD and icon recipes use for their files.
 import pageSource from './ai-elements.tsx?raw';
 
-/*
- * The live source behind the Recipes "AI chat elements" page — the docs
- * show this very file via ?raw, so demo and code never drift. Each
- * section maps one shadcn AI Elements pattern (Response, Actions /
- * ActionItem, ThoughtChain, Subagent, Context, Data) onto a composition
- * of stock haze-ui components; the closing section chains TaskList and
- * FollowUpSuggestions into the full answer + tasks + follow-up scene.
- */
 
 const paragraph = css`
   font-family: var(--haze-font-sans);
@@ -124,10 +114,6 @@ const codeMargin = css`
   margin: var(--haze-space-2) 0 var(--haze-space-4);
 `;
 
-/**
- * One armed timeout per demo: replays re-arm the pending timer instead
- * of stacking, and unmounting the demo cancels whatever is in flight.
- */
 function useDemoTimeout() {
   const timer = useRef<number | null>(null);
   const schedule = useCallback((fn: () => void, ms: number) => {
@@ -143,7 +129,6 @@ function useDemoTimeout() {
   return schedule;
 }
 
-// ─── 1. Response — message + action group ───────────────────────────────
 
 const RESPONSE_VARIANTS = [
   'Anchor positioning lands the popover without a JavaScript layout pass: the panel lives in the top layer, flips through position-try fallbacks, and the JS tier only runs on legacy engines.',
@@ -153,7 +138,6 @@ const RESPONSE_VARIANTS = [
 
 type Vote = 'up' | 'down' | null;
 
-/** Live demo: one assistant message with copy, regenerate and votes. */
 export function ResponseDemo() {
   const [answerIndex, setAnswerIndex] = useState(0);
   const [vote, setVote] = useState<Vote>(null);
@@ -219,7 +203,6 @@ export function ResponseDemo() {
   );
 }
 
-// ─── 2. Actions / ActionItem — one row of affordances ───────────────────
 
 const ACTION_SUMMARY =
   'Actions: save to workspace, share the thread, extend thinking before answering, copy the summary. Overflow context stays clamped to one line.';
@@ -227,7 +210,6 @@ const ACTION_SUMMARY =
 const ACTION_SUMMARY_LONG =
   'Actions sit in one row under the answer: primary affordances first (save, share, extend thinking), the copy action duplicates the summary for pasting elsewhere, and everything that would otherwise wrap — long explanations, caveats, links — collapses into a single clamped line until the reader asks for more.';
 
-/** Live demo: an action row plus a clamped overflow line. */
 export function ActionsDemo() {
   const [busy, setBusy] = useState(false);
   const [extended, setExtended] = useState(0);
@@ -277,7 +259,6 @@ export function ActionsDemo() {
   );
 }
 
-// ─── 3. ThoughtChain — collapsible reasoning ────────────────────────────
 
 const THINK_MS = 1200;
 
@@ -302,7 +283,6 @@ const THINK_STEPS = [
   },
 ] as const;
 
-/** Live demo: dots while thinking, a collapsible step chain once done. */
 export function ThoughtChainDemo() {
   const [thinking, setThinking] = useState(false);
   const schedule = useDemoTimeout();
@@ -347,7 +327,6 @@ export function ThoughtChainDemo() {
   );
 }
 
-// ─── 4. Subagent — nested Trace × ToolCallCard ──────────────────────────
 
 const STAGE_MS = 500;
 
@@ -368,7 +347,6 @@ const SUBAGENT_STAGES: readonly SubagentStage[] = [
   { planner: 'done', research: 'done', search: 'done', metrics: 'done', writer: 'done' },
 ];
 
-/** Live demo: a staged subagent run — planner, nested research, writer. */
 export function SubagentDemo() {
   const [stageIndex, setStageIndex] = useState(0);
   const schedule = useDemoTimeout();
@@ -450,7 +428,6 @@ export function SubagentDemo() {
   );
 }
 
-// ─── 5. Context — attachments & citations ───────────────────────────────
 
 type Attachment = {
   id: string;
@@ -485,7 +462,6 @@ const DEMO_SOURCES = [
   },
 ] as const;
 
-/** Live demo: attached context on the way in, cited sources on the way out. */
 export function ContextDemo() {
   const [attachments, setAttachments] = useState(INITIAL_ATTACHMENTS);
 
@@ -531,7 +507,6 @@ export function ContextDemo() {
   );
 }
 
-// ─── 6. Data — structured answers in the bubble ─────────────────────────
 
 const TIER_ITEMS: DescriptionsItem[] = [
   { key: 'chromium', label: 'Chromium 119+', children: 'Anchored tier (top layer)' },
@@ -549,7 +524,6 @@ const TIER_ROWS = [
 
 type DataView = 'descriptions' | 'table';
 
-/** Live demo: key/value or row data inside the answer bubble. */
 export function DataDemo() {
   const [view, setDataView] = useState<DataView>('descriptions');
 
@@ -603,7 +577,6 @@ export function DataDemo() {
   );
 }
 
-// ─── 7. The whole scene — answer, tasks, follow-ups ─────────────────────
 
 const FOLLOW_UP_MS = 900;
 
@@ -677,7 +650,6 @@ const INITIAL_TASKS: readonly DemoTask[] = [
   },
 ];
 
-/** Live demo: answer + task list + follow-up chips, one feedback loop. */
 export function AnswerTasksDemo() {
   const [turns, setTurns] = useState(INITIAL_TURNS);
   const [suggestions, setSuggestions] = useState<string[]>([...INITIAL_SUGGESTIONS]);
@@ -735,7 +707,6 @@ export function AnswerTasksDemo() {
   );
 }
 
-// ─── The page ───────────────────────────────────────────────────────────
 
 export default function AiElements() {
   return (

@@ -12,7 +12,6 @@ import {
   maxWidth320,
 } from './shared';
 
-// ─── SortableTree ───────────────────────────────────────────────
 
 const sortableTreeData: TreeNodeData[] = [
   {
@@ -48,8 +47,6 @@ function findTreeNode(
   return null;
 }
 
-/** The onMove contract as a treeData update: detach the node with its
- *  whole subtree, then splice it into the new parent at `index`. */
 function applyMove(
   data: TreeNodeData[],
   info: { key: string; parentKey: string | null; index: number }
@@ -94,9 +91,7 @@ function SortableTreeExample({ dragHandle }: { dragHandle?: boolean }) {
   );
 }
 
-// ─── Tree ───────────────────────────────────────────────────────
 
-/** The shared sample tree (basic, checkable, and search sections). */
 const treeData: TreeNodeData[] = [
   {
     key: 'root',
@@ -122,9 +117,6 @@ const treeData: TreeNodeData[] = [
   },
 ];
 
-/** Fake server for the lazy-loading demo: 600 ms latency, one
- *  deliberate failure per "flaky" node, deterministic children keyed
- *  off the node's key (titles are ReactNode — never stringify them). */
 function useLazyServer() {
   const failedOnce = useRef(new Set<string>());
   return useCallback((node: TreeNodeData) => {
@@ -181,8 +173,6 @@ function SearchTreeDemo() {
   );
 }
 
-/** useTree demo: live path breadcrumb + imperative scroll with
- *  autoExpand against the virtualized 1200-node dataset. */
 function UseTreeDemo({ data }: { data: TreeNodeData[] }) {
   const tree = useTree({ treeData: data });
   const [target, setTarget] = useState('group-120-3');
@@ -233,7 +223,6 @@ function UseTreeDemo({ data }: { data: TreeNodeData[] }) {
 }
 
 export default function TreeDemo() {
-  // 200 groups × 6 rows = 1200 nodes for the virtualized example.
   const virtualData: TreeNodeData[] = Array.from(
     { length: 200 },
     (_, group) => ({

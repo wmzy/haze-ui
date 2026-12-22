@@ -16,12 +16,7 @@ type TransferItem = {
 
 type TransferCoreProps = {
   dataSource: TransferItem[];
-  /** Keys currently on the target side — the field value, emitted
-   * verbatim by `onChange`. */
   value: string[];
-  /** Emits the next value plus move metadata; the first argument is
-   * always the complete next `string[]`, so a plain value channel
-   * (e.g. FormItem's `input` bridge) can ignore the rest. */
   onChange: (
     value: string[],
     direction: 'left' | 'right',
@@ -39,8 +34,6 @@ const container = css`
 
 const panel = css`
   flex: 1;
-  /* 200px has no ladder step — the panel's readability floor next to
-     its sibling, not a spacing rhythm; literal on purpose. */
   min-width: 200px;
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);
@@ -57,8 +50,6 @@ const panelHeader = css`
 `;
 
 const panelBody = css`
-  /* 200px has no ladder step — the list's scroll clamp, chosen to keep
-     short panels compact; literal on purpose. */
   max-height: 200px;
   overflow-y: auto;
   padding: var(--haze-space-1);
@@ -73,11 +64,6 @@ const itemStyle = css`
   font-size: var(--haze-text-sm);
   cursor: pointer;
 
-  /* CheckboxCore ships standalone 4px margins (its bare-input 32px
-     optical footprint); inside the row the gap owns horizontal spacing
-     and the 24px box centers against the title. The nested selector
-     beats the single-class base no matter the stylesheet emission
-     order (TaskList's row delta precedent). */
   & > input {
     margin: 0;
   }
@@ -95,20 +81,10 @@ const actions = css`
   gap: var(--haze-space-2);
 `;
 
-/* The move buttons wear the shared quiet square skin
- * (utils/quiet-button-skin quietSquareButton) — the 36px seat, border
- * surface, hover wash and disabled mute this hand-roll carried. No
- * local delta remains: the former 2.25rem literals are the shared
- * calc's value at the default density (see the shared class's
- * header). */
 
-/** Pure list toggle shared by both panels — returns the next list. */
 const toggleIn = (list: string[], key: string): string[] =>
   list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 
-/** One list panel: header count plus checkbox rows. Source and target
- * render the same shape — only items, selection, toggle and title
- * differ, so the duplicated JSX folds into one parameterized helper. */
 function renderPanel(
   items: TransferItem[],
   selected: string[],
@@ -121,9 +97,6 @@ function renderPanel(
       <div data-slot="list" x-class={[panelBody]}>
         {items.map((item) => (
           <label key={item.key} data-slot="item" x-class={[itemStyle]}>
-            {/* CheckboxCore renders the bare input (no label prop) so the
-                row label keeps owning the wrapping and the accessible
-                name — same pattern as TaskList's rows. */}
             <CheckboxCore
               checked={selected.includes(item.key)}
               disabled={item.disabled}

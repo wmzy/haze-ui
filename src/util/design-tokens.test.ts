@@ -5,7 +5,6 @@ import {TOKEN_REGISTRY} from '@/lib';
 
 import {toDesignTokens} from './design-tokens';
 
-/** Look up one exported token; fails the test with a clear message when absent. */
 function token(file: DesignTokensFile, group: string, key: string): DesignTokenNode {
   const node = file[group]?.[key];
   if (!node) throw new Error(`missing token ${group}.${key} in exported file`);
@@ -128,7 +127,6 @@ describe('toDesignTokens', () => {
     expect(token(light, 'color', 'color-primary').$value)
       .not.toBe(token(dark, 'color', 'color-primary').$value);
 
-    // Mode-independent tokens keep identical values in both exports.
     expect(token(dark, 'spacing', 'space-2').$value).toBe('8px');
   });
 

@@ -93,7 +93,6 @@ function AgentTraceExample() {
   );
 }
 
-// ─── StepTimeline ─────────────────────────────────────────────
 export default function StepTimelineDemo() {
   return (
     <DemoPage

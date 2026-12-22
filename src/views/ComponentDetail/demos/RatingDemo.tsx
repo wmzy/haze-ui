@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Rating ─────────────────────────────────────────────────────
 export default function RatingDemo() {
   const [, , valueCtrl] = useControl(undefined, 3);
   const [value] = useControl(valueCtrl);

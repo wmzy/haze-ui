@@ -21,10 +21,7 @@ function setupMockObserver() {
     unobserve(el: Element) {
       this.observed = this.observed.filter((x) => x !== el);
     }
-    disconnect() {
-      // no-op: 测试里只为证明"被调用"，断言用 disconnected 与否要靠
-      // useElementSize 自身的 cleanup 行为（.mock.calls 也可）
-    }
+    disconnect = () => undefined;
   }
   vi.stubGlobal('ResizeObserver', MockObserver);
   return { observers, callbacks };
@@ -75,7 +72,6 @@ describe('useElementSize', () => {
     const renderLog: number[] = [];
     function Meter() {
       const [ref, size] = useElementSize<HTMLDivElement>();
-      // react-hooks/globals 不允许在渲染期改模块级变量——，移到 effect 里
       useEffect(() => {
         renderLog.push(size.width);
       }, [size]);
@@ -109,7 +105,7 @@ describe('useElementSize', () => {
     const target = screen.getByTestId('border-meter');
     const entry = {
       target,
-      contentRect: new DOMRect(0, 0, 10, 10), // 不带 padding 的 content-box
+      contentRect: new DOMRect(0, 0, 10, 10),
       borderBoxSize: [{ inlineSize: 30, blockSize: 40 }],
       contentBoxSize: [],
       devicePixelContentBoxSize: [],

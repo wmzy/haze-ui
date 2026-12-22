@@ -23,15 +23,10 @@ const frame = {
   borderRadius: 'var(--haze-radius-md)',
 } as const;
 
-// ─── Splitter ──────────────────────────────────────────────────
 export default function SplitterDemo() {
-  // Controlled: the demo owns the state through a Control, so the
-  // read-back below stays live through every drag and keyboard step.
   const [sizes, , sizesControl] = useControl<number[]>(undefined, [
     25, 50, 25,
   ]);
-  // Uncontrolled with a plain initial array — onSizesChange is the
-  // only channel back out.
   const [verticalSizes, setVerticalSizes] = useControl<number[]>(undefined, [
     60, 40,
   ]);

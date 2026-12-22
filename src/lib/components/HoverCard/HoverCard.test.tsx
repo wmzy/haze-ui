@@ -16,10 +16,6 @@ import {
 
 import HoverCard from './HoverCard';
 
-/**
- * Controlled harness exposing the internal open state — jsdom applies no
- * CSS, so the hidden-class toggle is not observable directly.
- */
 function HoverCardHarness(
   props: Omit<Partial<HoverCardProps>, 'children' | 'open' | 'content'> & {
     content: ReactNode;
@@ -36,7 +32,6 @@ function HoverCardHarness(
   );
 }
 
-/** The trigger span wrapping the harness button (it holds the timers). */
 function triggerSpan() {
   return screen.getByRole('button', { name: 'Hover me' }).parentElement!;
 }
@@ -46,8 +41,6 @@ function panel() {
 }
 
 function hover() {
-  // React synthesizes onMouseEnter from mouseover (mouseenter itself does
-  // not bubble), so drive the synthetic pair.
   fireEvent.mouseOver(screen.getByRole('button', { name: 'Hover me' }));
 }
 
@@ -156,8 +149,6 @@ describe('HoverCard', () => {
         vi.advanceTimersByTime(200);
       });
       expect(openState()).toBe('true');
-      // Leaving the trigger only arms the grace timer; stepping into the
-      // panel before it fires cancels the close.
       leave();
       act(() => {
         vi.advanceTimersByTime(60);
@@ -244,8 +235,6 @@ describe('HoverCard', () => {
       act(() => {
         vi.advanceTimersByTime(120);
       });
-      // 'closed' lands immediately (it drives the fade-out); the hidden
-      // handover is what waits for the exit to settle.
       expect(panel()).toHaveAttribute('data-state', 'closed');
     } finally {
       vi.useRealTimers();
@@ -266,11 +255,6 @@ describe('HoverCard', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// ConfigProvider priority chain: explicit prop → config default → built-in
-// (200 open / 120 close). A provider that names neither delay must not
-// disturb the built-ins either.
-// ---------------------------------------------------------------------------
 
 describe('HoverCard (ConfigProvider delay precedence)', () => {
   it('uses the config delays when the props are omitted', () => {
@@ -369,7 +353,6 @@ describe('HoverCard (ConfigProvider delay precedence)', () => {
   });
 });
 
-// The native-popover jsdom double lives in utils/testing/popover-mock.
 
 describe('HoverCard (native popover API)', () => {
   beforeEach(() => {
@@ -423,7 +406,6 @@ describe('HoverCard (native popover API)', () => {
       });
       expect(panel()).toHaveAttribute('data-state', 'open');
 
-      // Browser closes the popover without React (e.g. Escape key).
       act(() => {
         panel().dispatchEvent(
           new ToggleEventPolyfill('toggle', { newState: 'closed' })
@@ -436,12 +418,6 @@ describe('HoverCard (native popover API)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// interactive: React Aria PreviewTrigger semantics — focusable card
-// content, pointer grace 300, focus handoff trigger ↔ card, Escape
-// returning focus to the trigger. All cases run on the fallback tier
-// (jsdom), where Escape is owned by useFloating's document keydown.
-// ---------------------------------------------------------------------------
 
 describe('HoverCard (interactive)', () => {
   it('keeps the card open while the pointer rests inside the panel', () => {
@@ -540,8 +516,6 @@ describe('HoverCard (interactive)', () => {
         vi.advanceTimersByTime(200);
       });
       expect(openState()).toBe('true');
-      // Tab from the trigger lands inside the card — relatedTarget is
-      // in the container, so no close is armed (and none fires later).
       fireEvent.blur(trigger, { relatedTarget: cardButton });
       act(() => {
         vi.advanceTimersByTime(1000);
@@ -560,12 +534,8 @@ describe('HoverCard (interactive)', () => {
         content={<button type="button">Open profile</button>}
       />
     );
-    // First Tab stop is the trigger's focusable child; the card opens
-    // on focus after the 200ms dwell.
     await user.tab();
     await waitFor(() => expect(openState()).toBe('true'));
-    // Next Tab walks into the card (panel follows the trigger in DOM
-    // order on every tier) — without closing it.
     await user.tab();
     expect(screen.getByRole('button', { name: 'Open profile' })).toHaveFocus();
     expect(openState()).toBe('true');
@@ -610,7 +580,6 @@ describe('HoverCard (interactive)', () => {
         vi.advanceTimersByTime(1000);
       });
       expect(openState()).toBe('true');
-      // Escape still closes it — the keyboard lifecycle owns a focused card.
       fireEvent.keyDown(cardButton, { key: 'Escape' });
       expect(openState()).toBe('false');
     } finally {
@@ -630,8 +599,6 @@ describe('HoverCard (interactive)', () => {
         vi.advanceTimersByTime(200);
       });
       expect(openState()).toBe('true');
-      // Even with focus moving into the card, legacy semantics close on
-      // trigger blur — interactive is strictly opt-in.
       fireEvent.blur(trigger, {
         relatedTarget: screen.getByRole('button', { name: 'Open profile' }),
       });

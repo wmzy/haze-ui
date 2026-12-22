@@ -10,8 +10,6 @@ import Image from './Image';
 import ImagePreviewGroup from './ImagePreviewGroup';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement
-  // (same mock shape as Dialog.test.tsx).
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -69,8 +67,6 @@ describe('Image', () => {
     expect(screen.getByTestId('fb')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
 
-    // New src (upload finished / user switched) must render as an image
-    // again — the failure must not be sticky across src changes.
     rerender(
       <Image src="fixed.jpg" alt="test" fallback={<span data-testid="fb">Error</span>} />
     );
@@ -78,7 +74,6 @@ describe('Image', () => {
     expect(img).toHaveAttribute('src', 'fixed.jpg');
     expect(screen.queryByTestId('fb')).not.toBeInTheDocument();
 
-    // And only the newly failed src falls back again.
     fireEvent.error(img);
     expect(screen.getByTestId('fb')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -139,8 +134,6 @@ describe('Image', () => {
 
   it('renders no preview dialog by default and ignores clicks', () => {
     const { container } = render(<Image src="photo.jpg" alt="A photo" />);
-    // Structure unchanged from the pre-preview component: one span root,
-    // one img, no dialog anywhere in the tree.
     expect(container.firstChild?.nodeName).toBe('SPAN');
     expect(container.querySelectorAll('img')).toHaveLength(1);
     expect(container.querySelector('dialog')).toBeNull();
@@ -150,7 +143,6 @@ describe('Image', () => {
 });
 
 describe('Image preview', () => {
-  /** The thumbnail img — the one outside the (always-mounted) dialog. */
   const getThumb = (): HTMLElement => {
     const thumb = screen
       .getAllByRole('img')
@@ -162,7 +154,6 @@ describe('Image preview', () => {
   const getDialog = () =>
     screen.getByRole<HTMLDialogElement>('dialog', { hidden: true });
 
-  /** Renders, clicks the thumbnail, returns the now-open dialog. */
   const openPreview = (ui?: ReactElement) => {
     render(ui ?? <Image src="photo.jpg" alt="A photo" preview />);
     fireEvent.click(getThumb());
@@ -171,7 +162,6 @@ describe('Image preview', () => {
     return dialog;
   };
 
-  /** The large image inside the preview dialog. */
   const getPreviewImg = (dialog: HTMLDialogElement) =>
     within(dialog).getByRole('img');
 
@@ -373,7 +363,6 @@ describe('Image preview group', () => {
     { src: 'three.jpg', alt: 'Three' },
   ];
 
-  /** The gallery thumbnails — imgs outside the (always-mounted) dialog. */
   const getThumb = (nth: number): HTMLElement => {
     const thumbs = screen
       .getAllByRole('img')
@@ -394,7 +383,6 @@ describe('Image preview group', () => {
       )
     );
 
-  /** Renders, clicks the nth gallery thumbnail, returns the open dialog. */
   const openGalleryAt = (nth: number, ui?: ReactElement) => {
     renderGroup(ui);
     fireEvent.click(getThumb(nth));
@@ -406,7 +394,6 @@ describe('Image preview group', () => {
   const getDialog = () =>
     screen.getByRole<HTMLDialogElement>('dialog', { hidden: true });
 
-  /** The large image inside the preview dialog (strip thumbs carry no role). */
   const getActiveImg = (dialog: HTMLDialogElement) =>
     within(dialog).getByRole('img');
 
@@ -416,7 +403,6 @@ describe('Image preview group', () => {
   const getPrev = (dialog: HTMLDialogElement) =>
     within(dialog).getByRole('button', { name: 'Previous image' });
 
-  /** The nth strip button (aria-labels read 'View image n of 3: …'). */
   const getStripButton = (dialog: HTMLDialogElement, nth: number) => {
     const buttons = within(dialog).getAllByRole<HTMLButtonElement>('button', {
       name: /View image/,
@@ -428,7 +414,6 @@ describe('Image preview group', () => {
 
   it('opens a single shared overlay on the clicked image', () => {
     const dialog = openGalleryAt(1);
-    // One overlay for the whole group, not one per child Image.
     expect(document.querySelectorAll('dialog')).toHaveLength(1);
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'two.jpg');
     expect(dialog).toHaveAttribute('aria-label', 'Two');
@@ -442,11 +427,9 @@ describe('Image preview group', () => {
     expect(counter).toHaveTextContent('2 / 3');
     fireEvent.click(getPrev(dialog));
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'one.jpg');
-    // wrap backwards from the first to the last…
     fireEvent.click(getPrev(dialog));
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'three.jpg');
     expect(counter).toHaveTextContent('3 / 3');
-    // …and forwards from the last to the first
     fireEvent.click(getNext(dialog));
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'one.jpg');
   });
@@ -484,7 +467,6 @@ describe('Image preview group', () => {
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'three.jpg');
     expect(first).not.toHaveAttribute('aria-current');
     expect(third).toHaveAttribute('aria-current', 'true');
-    // navigation from the strip syncs back: next wraps to the first
     fireEvent.click(getNext(dialog));
     expect(first).toHaveAttribute('aria-current', 'true');
     expect(third).not.toHaveAttribute('aria-current');
@@ -522,14 +504,11 @@ describe('Image preview group', () => {
       );
     }
     const dialog = openGalleryAt(0, <Harness />);
-    // opening at child 0 commits through the control
     expect(screen.getByTestId('index')).toHaveTextContent('0');
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'one.jpg');
-    // overlay navigation drives the control
     fireEvent.click(getNext(dialog));
     expect(screen.getByTestId('index')).toHaveTextContent('1');
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'two.jpg');
-    // external writes drive the overlay back
     fireEvent.click(screen.getByRole('button', { name: 'jump' }));
     expect(getActiveImg(dialog)).toHaveAttribute('src', 'three.jpg');
     expect(within(dialog).getByText('3 / 3')).toBeInTheDocument();
@@ -558,10 +537,8 @@ describe('Image preview group', () => {
         <Image src="skip.jpg" alt="Skip" />
       </ImagePreviewGroup>
     );
-    // the inert child never opens anything…
     fireEvent.click(getThumb(1));
     expect(getDialog()).not.toHaveAttribute('open');
-    // …while participating children open the shared overlay
     fireEvent.click(getThumb(0));
     expect(getDialog()).toHaveAttribute('open');
     expect(getActiveImg(getDialog())).toHaveAttribute('src', 'one.jpg');
@@ -587,8 +564,6 @@ describe('Image preview group', () => {
       </ImagePreviewGroup>
     );
     fireEvent.click(getThumb(0));
-    // no overlay anywhere: the group renders none and the child does
-    // not fall back to a standalone one
     expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
   });
 

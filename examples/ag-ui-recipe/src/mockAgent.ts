@@ -4,21 +4,11 @@ import type { BaseEvent, RunAgentInput } from '@ag-ui/core';
 import { concat, delay, of, Subject, switchMap, take } from 'rxjs';
 import type { Observable } from 'rxjs';
 
-/** Emits one event, `ms` after subscription — the "typing speed" of the mock. */
 function paced<T>(event: T, ms: number): Observable<T> {
   return of(event).pipe(delay(ms));
 }
 
-/**
- * A fully local, scripted AG-UI agent. It extends `AbstractAgent` and
- * implements the single abstract method — `run(input)` returning an
- * Observable of protocol events — which is exactly what a real transport
- * (HTTP, WebSocket, ...) does under the hood. No server involved: the whole
- * "agent run" is a timed event sequence, including an approval gate driven
- * by a Subject that the UI resolves via ApprovalCard.
- */
 export class MockAgent extends AbstractAgent {
-  /** The UI calls next(true/false) to resolve the CUSTOM approval gate. */
   readonly approval$ = new Subject<boolean>();
 
   constructor() {
@@ -77,8 +67,6 @@ export class MockAgent extends AbstractAgent {
         120,
       ),
       paced({ type: EventType.STEP_FINISHED, stepName: 'gather' }, 100),
-      // Pause the run and hand control to the UI: the ApprovalCard reads
-      // this CUSTOM event, and approval$.next(...) resumes the pipeline.
       paced(
         {
           type: EventType.CUSTOM,
@@ -149,12 +137,6 @@ export class MockAgent extends AbstractAgent {
   }
 }
 
-/**
- * VITE_AGUI_URL (see .env.example) swaps the scripted MockAgent for a real
- * HttpAgent that speaks the AG-UI HTTP protocol against any compatible
- * backend (LangGraph, CrewAI, Agno, Mastra, ...). The UI code does not
- * change: both are just AbstractAgent event streams.
- */
 export function createAgent(): MockAgent | HttpAgent {
   const url: string | undefined = import.meta.env.VITE_AGUI_URL || undefined;
   return url ? new HttpAgent({ url }) : new MockAgent();

@@ -1,50 +1,23 @@
-/**
- * Pure color math for the ColorPicker family: tolerant parsing of CSS
- * color strings (hex / rgb / hsl), serialization per format, and the
- * HSV <-> RGB <-> HSL conversions the saturation/value panel runs on.
- *
- * Deliberately independent of `../../tokens/oklch`: that module routes
- * through OKLab floats (its `parseHex` returns OKLCH), which would make
- * a hex -> hsv -> hex round trip quantization-lossy. Here hex channels
- * stay exact 8-bit integers and every conversion is the classic
- * rational form, so a value round-trips byte-identically.
- */
 
 import { clamp } from '../../utils/math';
 
 export type ColorFormat = 'hex' | 'rgb' | 'hsl';
 
-/** 8-bit sRGB channels (`r`/`g`/`b` are integers 0..255) plus a normalized alpha (0..1, optional). */
 export type Rgb = {r: number; g: number; b: number; a?: number};
 
-/** Hue in degrees (0..360), saturation and value as 0..1 fractions. */
 export type Hsv = {h: number; s: number; v: number; a?: number};
 
-/** Hue in degrees (0..360), saturation and lightness as 0..1 fractions. */
 type Hsl = {h: number; s: number; l: number; a?: number};
 
 type ParsedColor = {format: ColorFormat; rgb: Rgb};
 
-/**
- * Constrain into the normalized `[0, 1]` range — shared by the math
- * here and the panel's pointer/keyboard extraction (formerly a second
- * private copy in ColorPickerPanel).
- */
 export function clamp01(value: number): number {
   return clamp(value, 0, 1);
 }
 
-// ---------------------------------------------------------------------------
-// Parsing
-// ---------------------------------------------------------------------------
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-/**
- * A color channel: bare number on `scale`, or a percentage of it
- * (`rgb(100%, 0%, 0%)`, `hsl(0, 100%, 50%)`, `alpha / 50%`).
- * Out-of-range values clamp (tolerant, like a color picker's own input).
- */
 function parseChannel(raw: string, scale: number): number {
   const percent = raw.endsWith('%');
   const n = Number(percent ? raw.slice(0, -1) : raw);
@@ -52,7 +25,6 @@ function parseChannel(raw: string, scale: number): number {
   return clamp(percent ? (n / 100) * scale : n, 0, scale);
 }
 
-/** An alpha channel: 0..1, or a percentage of 1. */
 function parseAlpha(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
   const a = parseChannel(raw, 1);
@@ -69,20 +41,12 @@ const HSL_RE = new RegExp(
   'i'
 );
 
-/**
- * Parse a CSS color string — `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`,
- * `rgb()/rgba()` and `hsl()/hsla()` with comma or modern slash syntax,
- * percentage channels and percentage alphas. Returns the source format
- * plus normalized RGBA, or `null` when nothing matches (invalid input
- * stays a no-op for the component).
- */
 export function parseColor(input: string): ParsedColor | null {
   const raw = input.trim();
 
   const hex = HEX_RE.exec(raw);
   if (hex) {
     const digits = hex[1] ?? '';
-    // Double each digit of a 3/4-digit shorthand (CSS-style tolerance).
     const expanded =
       digits.length === 3 || digits.length === 4
         ? digits
@@ -118,8 +82,6 @@ export function parseColor(input: string): ParsedColor | null {
   const hslMatch = HSL_RE.exec(raw);
   if (hslMatch) {
     const h = Number(hslMatch[1]);
-    // The regex consumes the trailing '%' of s/l, so they parse on the
-    // 0..100 scale and divide down to fractions.
     const s = parseChannel(hslMatch[2] ?? '0', 100) / 100;
     const l = parseChannel(hslMatch[3] ?? '0', 100) / 100;
     if (![h, s, l].every(Number.isFinite)) return null;
@@ -130,25 +92,16 @@ export function parseColor(input: string): ParsedColor | null {
   return null;
 }
 
-// ---------------------------------------------------------------------------
-// Serialization
-// ---------------------------------------------------------------------------
 
 function hex2(channel: number): string {
   return clamp(Math.round(channel), 0, 255).toString(16).padStart(2, '0');
 }
 
-/** Alpha as a decimal with trailing zeros trimmed (`0.5`, `0.35`, `1`). */
 function alphaDecimal(a: number): string {
   const s = clamp01(a).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
   return s === '' ? '0' : s;
 }
 
-/**
- * Serialize RGBA in a format. The alpha channel is appended only when
- * `withAlpha` is set and it is below 1 — full opacity serializes as the
- * opaque form (`#rrggbb` / `rgb()` / `hsl()`), matching CSS equivalence.
- */
 export function formatColor(rgb: Rgb, format: ColorFormat, withAlpha: boolean): string {
   const a = rgb.a ?? 1;
   const withAlphaChannel = withAlpha && a < 1;
@@ -170,23 +123,14 @@ export function formatColor(rgb: Rgb, format: ColorFormat, withAlpha: boolean): 
     : `hsl(${h}, ${s}%, ${l}%)`;
 }
 
-/** A paintable CSS color: always `rgba()` so transparency survives. */
 export function cssColor(rgb: Rgb): string {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alphaDecimal(rgb.a ?? 1)})`;
 }
 
-/**
- * Canonical equality key: lowercase 8-digit hex. Two values in any mix
- * of formats compare equal iff their RGBA rounds equal — the preset
- * active state and the recent-colors dedupe both ride on this.
- */
 export function rgbHexKey(rgb: Rgb): string {
   return `#${hex2(rgb.r)}${hex2(rgb.g)}${hex2(rgb.b)}${hex2((rgb.a ?? 1) * 255)}`;
 }
 
-// ---------------------------------------------------------------------------
-// Conversions
-// ---------------------------------------------------------------------------
 
 export function rgbToHsv({r, g, b}: Rgb): Hsv {
   const rn = r / 255;

@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event';
 
 import OTPInputCore from './OTPInputCore';
 
-// Stateful harness so the parent echoes onChange back into value —
-// mirrors OTPInput's useControl wiring for multi-keystroke flows.
 function CoreHarness({
   initial,
   onChange,
@@ -34,10 +32,6 @@ describe('OTPInputCore non-sequential input', () => {
     );
     const inputs = container.querySelectorAll('input');
     await user.type(inputs[3]!,'4');
-    // '4' must stay in cell 4 — the two untouched cells in between
-    // become space placeholders instead of collapsing. The old
-    // sparse-array join produced '14': the digit landed in cell 2
-    // while focus still advanced to cell 5.
     expect(onChange).toHaveBeenCalledWith('1  4');
     expect(document.activeElement).toBe(inputs[4]);
   });
@@ -86,8 +80,6 @@ describe('OTPInputCore non-sequential input', () => {
     );
     const inputs = container.querySelectorAll('input');
     await user.type(inputs[2]!,'{Backspace}');
-    // A space-padded cell counts as blank: Backspace walks focus back
-    // instead of deleting the placeholder and left-shifting '4'.
     expect(document.activeElement).toBe(inputs[1]);
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -95,8 +87,6 @@ describe('OTPInputCore non-sequential input', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<OTPInputCore value="1  4" length={6} onChange={() => undefined} />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

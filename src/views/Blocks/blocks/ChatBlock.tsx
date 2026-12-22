@@ -18,16 +18,6 @@ import {
   ToolCallCard,
 } from '@/lib';
 
-/*
- * Chat block: the AI conversation family assembled into one screen — a
- * scrolling ChatContainer (role="log") of ChatMessages, a scripted agent
- * turn that plays a ThinkingIndicator, a ToolCallCard (running → done)
- * and a StreamingText answer, plus a ChatInput whose send button flips
- * to a stop control while the turn runs. The right rail is a
- * ConversationList: switching or starting chats swaps the transcript,
- * and every reply is scripted — no network, timers only. All layout
- * glue is inline styles over --haze-* tokens so the block re-themes.
- */
 
 type Phase = 'idle' | 'thinking' | 'tool' | 'answering';
 
@@ -103,8 +93,6 @@ const FOLLOW_UP_SCRIPT: TurnScript = {
   answer: FOLLOW_UP_ANSWER,
 };
 
-/** Deterministic fake clock — stable timestamps keep the demo (and its
- * smoke test) reproducible without dragging Date into the render. */
 function stamp(id: number): string {
   return `09:${String(40 + (id % 20)).padStart(2, '0')}`;
 }
@@ -133,16 +121,12 @@ export default function ChatBlock() {
   const [conversations, setConversations] = useState(SEED_CONVERSATIONS);
   const [entries, setEntries] = useState(SEED_ENTRIES);
   const [phases, setPhases] = useState<Record<string, Phase>>({});
-  // The active conversation is user-facing state — one Control, and a
-  // host app could drive it externally.
   const [activeId, setActiveId] = useControl(undefined, 'anomaly');
 
   const runRef = useRef(0);
   const idRef = useRef(100);
   const nextId = () => (idRef.current += 1);
 
-  // Invalidation guard: a new run, a stop or the unmount bumps the
-  // counter, so stale sleeps from a cancelled turn never mutate state.
   useEffect(() => () => {
     runRef.current += 1;
   }, []);
@@ -207,8 +191,6 @@ export default function ChatBlock() {
     [append, patch, setPhaseFor]
   );
 
-  // The scripted tour plays once on mount in the seeded conversation —
-  // kicked from a timer so the effect body itself never writes state.
   useEffect(() => {
     const timer = setTimeout(() => {
       void playTurn('anomaly', TOUR_SCRIPT);
@@ -223,8 +205,6 @@ export default function ChatBlock() {
     void playTurn(activeId, FOLLOW_UP_SCRIPT);
   };
 
-  /** Stop keeps what finished and drops the in-flight tail (thinking
-   * dots, a running tool, a half-streamed answer) in one pass. */
   const stopGeneration = () => {
     runRef.current += 1;
     setPhaseFor(activeId, 'idle');
@@ -372,8 +352,6 @@ export default function ChatBlock() {
           {phase === 'idle' ? <Badge>Ready</Badge> : <Badge color='info'>Generating…</Badge>}
         </header>
 
-        {/* ChatContainer owns the scrollport; role="log" makes the whole
-            transcript one live region for assistive tech. */}
         <ChatContainer
           role='log'
           aria-label='Conversation transcript'
@@ -451,8 +429,6 @@ export default function ChatBlock() {
             New chat
           </Button>
         </div>
-        {/* ConversationList has no style prop (className only, for
-            Linaria classes) — the rail wraps it and owns the overflow. */}
         <div
           style={{
             flex: 1,

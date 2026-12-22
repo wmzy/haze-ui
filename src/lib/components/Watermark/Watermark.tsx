@@ -4,32 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import { css } from '@linaria/core';
 
 export type WatermarkFont = {
-  /** Font size in px (canvas metrics, not CSS). */
   size?: number;
-  /** Any CSS color; defaults to the theme's `--haze-color-text-muted`. */
   color?: string;
-  /** Numeric font weight. */
   weight?: number;
-  /** CSS font-family stack; falls back to the page's sans stack. */
   family?: string;
 };
 
 type WatermarkProps = {
-  /** Watermark text; an array renders stacked lines. */
   content: string | string[];
-  /** Typography of the drawn text. */
   font?: WatermarkFont;
-  /** Rotation in degrees. */
   rotate?: number;
-  /** Space between tiles, in px — one number or `[x, y]`. */
   gap?: number | [number, number];
-  /** `[x, y]` offset of the tile grid origin, in px. */
   offset?: [number, number];
-  /** Overlay stacking order. */
   zIndex?: number;
-  /** Span the whole viewport (fixed) instead of the container. */
   fullscreen?: boolean;
-  /** Content to watermark; with children the component becomes its container. */
   children?: ReactNode;
   className?: string;
 } & Omit<
@@ -43,15 +31,9 @@ type TileOptions = {
   rotate: number;
   gapX: number;
   gapY: number;
-  /** Mounted element whose computed style provides token fallbacks. */
   probe: HTMLElement | null;
 };
 
-/**
- * Draw one rotated-text tile and return it as a data URL for a repeating
- * CSS background. Returns `null` when the canvas 2d context is unavailable
- * (jsdom, very old engines) — the caller then skips the watermark layer.
- */
 function renderTile({
   lines,
   font,
@@ -126,8 +108,6 @@ export default function Watermark({
   const lines = Array.isArray(content) ? content : [content];
   const gapX = Array.isArray(gap) ? gap[0] : gap;
   const gapY = Array.isArray(gap) ? gap[1] : gap;
-  // Keyed deps: inline `content`/`font` literals churn identity per render,
-  // but only their values matter for the drawn tile.
   const linesKey = lines.join('\n');
   const fontKey = font
     ? `${font.size ?? ''}/${font.color ?? ''}/${font.weight ?? ''}/${font.family ?? ''}`

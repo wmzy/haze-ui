@@ -90,7 +90,6 @@ function TaskListItemsPlayground() {
   );
 }
 
-// ─── TaskList ──────────────────────────────────────────────────
 export default function TaskListDemo() {
   return (
     <DemoPage

@@ -61,8 +61,6 @@ describe('ChatMessage', () => {
     });
 
     it('copies the bubble text from the built-in copy action', async () => {
-      // user-event's setup() attaches its own navigator.clipboard stub —
-      // install ours after, or writeText goes to the wrong object.
       const user = userEvent.setup();
       const clipboard = stubClipboard(() => Promise.resolve());
       try {
@@ -100,9 +98,6 @@ describe('ChatMessage', () => {
         render(<ChatMessage role="assistant" copyable>Feedback</ChatMessage>);
         const btn = screen.getByRole('button', { name: 'Copy' });
         const idleClass = btn.className;
-        // fireEvent rather than user-event: under fake timers RTL's
-        // asyncWrapper parks user-event on a setTimeout(0) nothing
-        // flushes (the Toast suite documents the same pitfall).
         fireEvent.click(btn);
         await act(async () => {
           await vi.advanceTimersByTimeAsync(0);
@@ -193,11 +188,9 @@ describe('ChatMessage', () => {
         expect(region).toHaveAttribute('data-slot', 'live-region');
         expect(region).toHaveTextContent('Generating');
 
-        // snapshots arrive on the announce cadence, not per token
         act(() => { vi.advanceTimersByTime(1200); });
         expect(region).toHaveTextContent('The answer');
 
-        // growing content is picked up by the next snapshot
         rerender(
           <ChatMessage role="assistant" streaming>
             The answer is 42
@@ -206,7 +199,6 @@ describe('ChatMessage', () => {
         act(() => { vi.advanceTimersByTime(1200); });
         expect(region).toHaveTextContent('The answer is 42');
 
-        // ending the stream announces the complete message once
         rerender(
           <ChatMessage role="assistant">The answer is 42, see below</ChatMessage>,
         );
@@ -243,13 +235,8 @@ describe('ChatMessage', () => {
         for (const _tick of 'Done') {
           act(() => { vi.advanceTimersByTime(10); });
         }
-        // both the visible chunks and StreamingText's live region hold
-        // the text — copy must take the visible half only
         expect(screen.getAllByText('Done').length).toBeGreaterThan(1);
         const btn = screen.getByRole('button', { name: 'Copy' });
-        // fireEvent rather than user-event: under fake timers RTL's
-        // asyncWrapper parks user-event on a setTimeout(0) nothing
-        // flushes (the glyph test above documents the same pitfall).
         fireEvent.click(btn);
         await act(async () => { await vi.advanceTimersByTimeAsync(0); });
         expect(clipboard.fn).toHaveBeenCalledWith('Done');

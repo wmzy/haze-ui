@@ -74,12 +74,10 @@ describe('TimeGrid', () => {
     render(<Harness />);
     expect(screen.getByTestId('mirror')).toHaveTextContent('');
 
-    // External control update → the grid follows.
     await user.click(screen.getByTestId('set-eleven'));
     expect(radio('11:00')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('mirror')).toHaveTextContent('11:00');
 
-    // Click → writes back through the control.
     await user.click(radio('10:00'));
     expect(radio('10:00')).toHaveAttribute('aria-checked', 'true');
     expect(radio('11:00')).toHaveAttribute('aria-checked', 'false');
@@ -116,7 +114,6 @@ describe('TimeGrid', () => {
     expect(tabs[0]).toHaveTextContent('10:00');
     unmount();
 
-    // A plain value is the initial selection — the stop starts there.
     render(
       <TimeGrid
         aria-label='Pick'
@@ -149,16 +146,13 @@ describe('TimeGrid', () => {
     expect(radio('09:00')).toHaveFocus();
     expect(radio('09:00')).toHaveAttribute('aria-checked', 'false');
 
-    // Right skips the disabled 10:00 straight to 11:00 and selects it.
     await user.keyboard('{ArrowRight}');
     expect(radio('11:00')).toHaveFocus();
     expect(radio('11:00')).toHaveAttribute('aria-checked', 'true');
 
-    // Down moves one row (columns=3): 11:00 → 14:00 is past the end → stays.
     await user.keyboard('{ArrowDown}');
     expect(radio('11:00')).toHaveFocus();
 
-    // Home/End jump the edges.
     await user.keyboard('{End}');
     expect(radio('12:00')).toHaveFocus();
     expect(radio('12:00')).toHaveAttribute('aria-checked', 'true');
@@ -196,10 +190,6 @@ describe('TimeGrid', () => {
     );
     await user.tab();
     expect(radio('09:00')).toHaveFocus();
-    // One row down from 09:00 (index 0) is the disabled 12:00 (index 3)
-    // — the walker keeps its stride, staying in-column onto 15:00
-    // (index 6) instead of crawling to the adjacent 13:00, matching
-    // Calendar's grid walker (utils/grid-roving).
     await user.keyboard('{ArrowDown}');
     expect(radio('15:00')).toHaveFocus();
     expect(radio('15:00')).toHaveAttribute('aria-checked', 'true');
@@ -215,16 +205,12 @@ describe('TimeGrid', () => {
     await user.tab();
     expect(radio('09:00')).toHaveFocus();
 
-    // Under dir="rtl" the CSS grid paints columns right-to-left, so the
-    // visually-forward arrow is ArrowLeft: it advances to the DOM-order
-    // next slot (commit + focus), ArrowRight retreats.
     await user.keyboard('{ArrowLeft}');
     expect(radio('10:00')).toHaveFocus();
     expect(radio('10:00')).toHaveAttribute('aria-checked', 'true');
     await user.keyboard('{ArrowRight}');
     expect(radio('09:00')).toHaveFocus();
     expect(radio('09:00')).toHaveAttribute('aria-checked', 'true');
-    // The vertical axis is direction-invariant: one row down (columns=3).
     await user.keyboard('{ArrowDown}');
     expect(radio('12:00')).toHaveFocus();
     expect(radio('12:00')).toHaveAttribute('aria-checked', 'true');
@@ -296,8 +282,6 @@ describe('TimeGrid', () => {
 
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const options = { rules: { region: { enabled: false } } };
     const { unmount } = render(
       <TimeGrid

@@ -1,18 +1,3 @@
-/**
- * VoiceOver harness for the real screen reader smoke spec
- * (e2e/screen-reader.spec.ts): the three announcement contracts that
- * static axe scans cannot see —
- *   - Dialog: opening the modal moves focus inside and VoiceOver must
- *     announce the dialog's accessible name (aria-labelledby → title);
- *   - DropdownMenu: ArrowDown hands focus to the first item and the
- *     focused menuitem must be announced;
- *   - Toast: a success toast (role="status", polite live region) must be
- *     announced.
- *
- * The toast uses duration 0 so it never auto-dismisses mid-announcement,
- * and each test navigates fresh (page.goto in beforeEach) so the three
- * scenarios never share component state.
- */
 import { useControl } from 'react-use-control';
 
 import { Dialog } from '../../../src/lib/components/Dialog';

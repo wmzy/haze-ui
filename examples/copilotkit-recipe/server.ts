@@ -4,12 +4,6 @@ import { createServer } from 'node:http';
 import { BuiltInAgent, CopilotRuntime } from '@copilotkit/runtime/v2';
 import { createCopilotNodeListener } from '@copilotkit/runtime/v2/node';
 
-/**
- * Load KEY=VALUE pairs from a local .env file into process.env (without
- * overriding variables that are already set). A tiny no-dependency reader
- * so `cp .env.example .env && pnpm dev:runtime` just works; replace with
- * dotenv/tsx --env-file in a real deployment if you prefer.
- */
 function loadDotEnv(path = '.env'): void {
   if (!existsSync(path)) return;
   for (const line of readFileSync(path, 'utf8').split('\n')) {
@@ -26,9 +20,6 @@ loadDotEnv();
 
 const runtime = new CopilotRuntime({
   agents: {
-    // The chat auto-connects to the agent registered as "default". The
-    // BuiltInAgent calls the model directly — swap in a LangGraph/CrewAI/
-    // Mastra/... agent here later without touching the frontend.
     default: new BuiltInAgent({
       model: process.env.COPILOT_MODEL ?? 'openai:gpt-5.4-mini',
       prompt: [
@@ -43,9 +34,6 @@ const runtime = new CopilotRuntime({
       ].join(' '),
     }),
   },
-  // No `intelligence` / `identifyUser` options: per the quickstart this
-  // falls back to SSE mode with an in-memory runner — chat works, only
-  // persistent Threads and the Inspector stay unavailable.
 });
 
 const port = Number(process.env.PORT ?? 8200);
@@ -54,9 +42,6 @@ createServer(
   createCopilotNodeListener({
     runtime,
     basePath: '/api/copilotkit',
-    // Required: the Vite app (5173) and this server (8200) are different
-    // origins, so the runtime must opt into CORS or every request fails
-    // preflight. This flag is off by default on the Node listener.
     cors: true,
   }),
 ).listen(port, () => {

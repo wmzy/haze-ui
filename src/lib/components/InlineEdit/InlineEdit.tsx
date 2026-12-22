@@ -23,9 +23,6 @@ const display = css`
   font-family: var(--haze-font-sans);
   font-size: var(--haze-text-sm);
   color: var(--haze-color-text);
-  /* Floors keep the empty/placeholder affordance clickable: 2rem is
-   * exactly space-8; 1.75rem has no ladder step (there is no space-7),
-   * so the literal stays. */
   min-height: 1.75rem;
   min-width: var(--haze-space-8);
   border: 1px solid transparent;
@@ -36,21 +33,10 @@ const display = css`
   }
 `;
 
-/* The field surface (border/radius/fill) and the sm size tier
- * (padding/typography) come from utils/field-skin.ts — the local class
- * keeps only the inline-editor deltas (ink, the content floor, the
- * rest-state outline reset). The :focus skin (primary border + ring)
- * is field-skin's fieldFocusRing leaf, composed below: editing IS the
- * focused state (the input carries `autoFocus` so focus lands at
- * commit time — before the first paint — and blur commits), and its
- * pseudo specificity beats fieldChrome's border shorthand under any
- * stylesheet emission order. */
 const editing = css`
   color: var(--haze-color-text);
   font-family: var(--haze-font-sans);
   outline: none;
-  /* Content floor: an emptied draft keeps the field's footprint
-   * (space-8 is the exact 2rem token). */
   min-width: var(--haze-space-8);
 `;
 
@@ -131,11 +117,6 @@ export default function InlineEdit({
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter') startEditing();
-        // Space follows the native button contract: keydown only
-        // swallows the page-scroll default (and the character insert),
-        // activation fires on keyup — moving focus to the input
-        // mid-keystroke would otherwise let the same Space land in
-        // the draft.
         if (e.key === ' ') e.preventDefault();
       }}
       onKeyUp={(e) => {

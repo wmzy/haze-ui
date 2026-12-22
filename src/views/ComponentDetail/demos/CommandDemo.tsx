@@ -15,7 +15,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-/** The dialog example needs shared state for the button + the mod+k hotkey. */
 function CommandPaletteExample() {
   const [, , openCtrl] = useControl(undefined, false);
   const [, setOpen] = useControl(openCtrl);
@@ -49,12 +48,10 @@ function CommandPaletteExample() {
   );
 }
 
-/** Long-list section dataset: 500 generated commands for the virtualized path. */
 const MANY_COMMANDS = Array.from({ length: 500 }, (_, index) =>
   `Command ${String(index + 1).padStart(3, '0')}`
 );
 
-// ─── Command ────────────────────────────────────────────────────
 export default function CommandDemo() {
   return (
     <DemoPage

@@ -2,7 +2,6 @@ import { Spoiler } from '@/lib';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── Spoiler ─────────────────────────────────────────────────
 export default function SpoilerDemo() {
   return (
     <DemoPage

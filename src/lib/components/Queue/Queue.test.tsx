@@ -13,9 +13,6 @@ import Queue, { QueueItem } from './Queue';
 
 describe('Queue', () => {
   it('rides the shared timeline skins: statusDot marker arms and text', () => {
-    // The marker composes utils/timeline-skin's statusDot geometry plus the
-    // status arm (queued = pending ring, failed = error disc); title and
-    // description are the shared label/description skins.
     const { container } = render(
       <Queue>
         <QueueItem title='A' description='waiting' />

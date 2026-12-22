@@ -1,17 +1,5 @@
 import type { HazeStrings } from './locale';
 
-/**
- * Spanish (es-ES) copy for every user-visible literal in the library.
- * Not auto-selected by `LocaleProvider`'s `locale` tag (only Chinese
- * and Japanese variants resolve automatically) — mount it explicitly:
- *
- *   <LocaleProvider locale="es-ES" strings={esES}>
- *
- * Keys mirror `defaultStrings` 1:1 — the `HazeStrings` annotation
- * fails the build when either pack drifts out of sync. `{name}`
- * placeholders must survive translation verbatim; they are expanded
- * by `formatString` at runtime.
- */
 const esES: HazeStrings = {
   alert: {
     close: 'Cerrar',

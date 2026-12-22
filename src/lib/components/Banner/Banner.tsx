@@ -14,11 +14,9 @@ import { banner, colors, closeBtnSize } from './banner-styles';
 type BannerProps = {
   visible?: ControlOrValue<boolean>;
   onClose?: () => void;
-  /** Semantic status color. */
   color?: StatusColor;
   children: ReactNode;
   className?: string;
-  /** Forwarded to the root div (data-slot='banner'). */
   ref?: Ref<HTMLDivElement>;
 };
 

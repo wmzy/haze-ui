@@ -6,6 +6,4 @@ export type {
   MeterThreshold,
   MeterTone,
 } from './Meter';
-// The per-size track skin classes `Meter` wears, exported for
-// composition (same shape and rationale as Progress's `barSizes`).
 export {trackSizes} from './meter-styles';

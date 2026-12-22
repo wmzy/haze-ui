@@ -19,8 +19,6 @@ import {
   noteStyle,
 } from './shared';
 
-// classNames 槽位演示：一条记录从 <Tabs> 根分发到全部四个部位
-// （root/list/tab/panel，键名见 TabsClassNames）。
 const themedRoot = css`
   gap: var(--haze-space-2);
 `;
@@ -68,16 +66,11 @@ const docTabs: DocTab[] = [
   },
 ];
 
-/** Compressed-tab label: the strip shrinks tabs to a floor
- * (Chrome-style), so long names ellipsize inside their box. */
 const ellipsis = css`
   overflow: hidden;
   text-overflow: ellipsis;
 `;
 
-/** The document-tabs fixture: one controlled value, an array of open
- * docs, and a close handler that re-homes the selection to a neighbor —
- * the whole "editor strip" shape on the Tabs doc layer. */
 function DocumentTabs({
   tabs,
   defaultValue,
@@ -127,9 +120,6 @@ function DocumentTabs({
   );
 }
 
-// ─── Tabs ──────────────────────────────────────────────────────
-/** Variant switcher: one control drives `variant` on <Tabs> — the
- * strip chrome and every tab re-skin through context. */
 function VariantTabs() {
   const [variant, setVariant, variantCtrl] = useControl(undefined, 'line');
   const [, , tabCtrl] = useControl(undefined, 'tab1');
@@ -145,7 +135,6 @@ function VariantTabs() {
         value={variantCtrl}
         onChange={setVariant}
       />
-      {/* Segmented speaks plain strings; Tabs narrows to the variant union. */}
       <Tabs value={tabCtrl} variant={variant as 'line' | 'card' | 'pill'}>
         <TabList>
           <Tab value='tab1'>Tab One</Tab>
@@ -160,10 +149,6 @@ function VariantTabs() {
   );
 }
 
-/** Data-driven + addable + destroy: the whole "closable editor" shape
- * without writing a single compound child — items render the strip
- * and the panels, `addable` grows the array, and inactive panels
- * unmount (the input below resets when you switch away and back). */
 function DraftPanel({ name }: { name: string }) {
   return (
     <p style={flushStyle}>
@@ -208,7 +193,6 @@ function AddableItemsTabs() {
   );
 }
 
-/** Reorders a list by the index permutation SortableTabList reports. */
 function applyOrder<T>(list: T[], order: number[]): T[] {
   return order.flatMap((index) => {
     const item = list[index];
@@ -216,9 +200,6 @@ function applyOrder<T>(list: T[], order: number[]): T[] {
   });
 }
 
-/** Sortable docs: the tab order lives in one control; onReorder reports
- * the new index permutation and we re-render — the owner-driven reorder
- * contract, mirroring SortableTagGroup's seam. */
 function SortableDocumentTabs() {
   const [order, setOrder] = useControl(
     undefined,

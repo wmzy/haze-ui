@@ -47,7 +47,6 @@ describe('LEGACY_REDIRECTS', () => {
   });
 
   it('never shadows a current route', () => {
-    // 旧键都是去掉连字符的形态；若有键撞上现存路由，访问新路由反而会被改写
     for (const legacyKey of Object.keys(LEGACY_REDIRECTS)) {
       expect(ROUTES).not.toContain(legacyKey);
     }
@@ -56,7 +55,6 @@ describe('LEGACY_REDIRECTS', () => {
 
 describe('suggestComponents', () => {
   it('returns fuzzy matches ranked by tier, capped at the limit', () => {
-    // 'chat' 前缀档命中三个 chat-* 组件，按侧边栏顺序排列
     expect(suggestComponents('chat')).toEqual([
       { name: 'ChatContainer', route: 'chat-container' },
       { name: 'ChatInput', route: 'chat-input' },
@@ -82,7 +80,6 @@ describe('suggestComponents', () => {
 describe('ComponentDetail routing', () => {
   it('redirects a legacy slug to its kebab route and renders the demo', async () => {
     renderAt('/components/numberinput');
-    // 重定向落地后渲染的是 NumberInputDemo（route 'number-input'）
     expect(await screen.findByText('Sizes')).toBeInTheDocument();
     expect(screen.queryByText(/Component not found/)).not.toBeInTheDocument();
   });

@@ -24,7 +24,6 @@ const note = css`
   }
 `;
 
-// ─── Flex ──────────────────────────────────────────────────────
 export default function FlexDemo() {
   return (
     <DemoPage

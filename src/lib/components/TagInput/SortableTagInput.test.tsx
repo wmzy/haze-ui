@@ -3,9 +3,6 @@ import userEvent from '@testing-library/user-event';
 
 import SortableTagInput from './SortableTagInput';
 
-/** jsdom rects are all 0×0 at (0,0) and dnd-kit's sortable keyboard
- * coordinate getter snaps onto neighbors by rect geometry — every li
- * needs a distinct rect before a keyboard drag can walk the list. */
 const giveItemsDistinctRects = () => {
   document.querySelectorAll('li').forEach((li, index) => {
     const left = index * 26;
@@ -31,12 +28,11 @@ describe('SortableTagInput', () => {
     render(<SortableTagInput value={['a', 'b', 'c']} onChange={onChange} />);
     giveItemsDistinctRects();
     screen.getByRole('button', { name: 'a' }).focus();
-    await user.keyboard(' '); // lift 'a'
-    await user.keyboard('{ArrowRight}'); // over 'b'
-    await user.keyboard('{ArrowRight}'); // over 'c'
-    await user.keyboard(' '); // drop
+    await user.keyboard(' ');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard(' ');
     expect(onChange).toHaveBeenCalledWith(['b', 'c', 'a']);
-    // the uncontrolled state adopted the new order in the DOM
     expect(
       screen.getAllByRole('listitem').map((li) => li.firstChild?.textContent)
     ).toEqual(['b', 'c', 'a']);
@@ -70,7 +66,6 @@ describe('SortableTagInput', () => {
     const handle = screen.getByRole('button', { name: 'a' });
     expect(handle).toHaveAttribute('aria-roledescription', 'sortable');
     expect(handle).toHaveAttribute('tabindex', '0');
-    // dnd-kit renders the keyboard instructions the handle points at
     expect(handle).toHaveAccessibleDescription(/press the space bar/i);
   });
 
@@ -128,7 +123,6 @@ describe('SortableTagInput native form participation', () => {
 
     const unnamed = render(<SortableTagInput value={['react']} />);
     expect(unnamed.container.querySelector("[data-slot='native-input']")).toBeNull();
-    // the inner draft input never carries the field name
     expect(unnamed.container.querySelector('input')).not.toHaveAttribute('name');
   });
 });

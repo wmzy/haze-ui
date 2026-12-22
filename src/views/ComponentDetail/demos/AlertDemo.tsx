@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Alert ─────────────────────────────────────────────────────
 export default function AlertDemo() {
   const [key, setKey] = useState(0);
 

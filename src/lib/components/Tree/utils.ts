@@ -3,49 +3,16 @@ import type { TreeNodeData } from './types';
 import { findMatchRanges } from '../../utils/text-match';
 import { findNodeByKey } from '../../utils/tree-utils';
 
-/*
- * The pure tree-data walkers (`flattenTreeData`, `findNodeByKey`,
- * `getChildKeys`, `getParentKey`, `getNodePath`, `getAllLeafKeys`,
- * `mergeLoadedChildren`) live in `utils/tree-utils.ts`; every tree-family
- * consumer (Tree, SortableTree, useTree, TreeSelect) imports them from
- * there directly. This module keeps only the Tree-rendering-aware
- * helpers: the visible-row flattening (keyboard/virtualization model)
- * and the search filter, plus the lazy-load cache pruning that mirrors
- * Tree's own cache semantics.
- */
 
-/**
- * A visible tree row: one treeitem in the depth-first order the tree
- * renders (parents before children, expanded subtrees only). Backs both
- * the roving-tabindex keyboard navigation and the virtualized windowing,
- * which need the flat "visible rows" list rather than the recursive
- * structure.
- */
 export type VisibleTreeRow = {
   key: string;
   node: TreeNodeData;
-  /** Nesting depth; 0 for roots — matches TreeItem's `level` prop. */
   level: number;
-  /** Parent row's key; null for roots. */
   parentKey: string | null;
-  /**
-   * showLine guide chain: one "is a last child" flag per ancestor level
-   * (length === level), the same chain the recursive render builds.
-   */
   isLast: boolean[];
-  /**
-   * Tree-level or per-node disabled flag. Disabled rows render (and can
-   * be expanded through controlled `expandedKeys`) but are skipped as
-   * keyboard focus stops.
-   */
   disabled: boolean;
 };
 
-/**
- * Flatten the tree to its currently visible rows: children of a node are
- * included only while that node is expanded — the exact visibility rule
- * of the recursive render (`children?.length && expandedKeys.has(key)`).
- */
 export function flattenVisibleTree(
   data: TreeNodeData[],
   expandedKeys: string[],
@@ -81,8 +48,6 @@ export function flattenVisibleTree(
   return rows;
 }
 
-/** Does the node's own title match? Only string titles can match —
- *  ReactNode titles stay searchable through their descendants. */
 function nodeTitleMatches(
   node: TreeNodeData,
   query: string
@@ -93,23 +58,12 @@ function nodeTitleMatches(
   );
 }
 
-/** Result of `filterTreeByQuery`. */
 type FilteredTree = {
-  /** The pruned tree: matched nodes plus the ancestors leading to them. */
   tree: TreeNodeData[];
-  /** Keys whose own title matched the query. */
   matchedKeys: string[];
-  /** Keys of the strict ancestors of matches — auto-expanded while the
-   * search is active so every hit stays visible. */
   ancestorKeys: string[];
 };
 
-/**
- * Filters the tree to the nodes whose own title matches `query`
- * (case-insensitive) plus every ancestor on the path to them. Returns
- * `null` when the query is empty (search inactive) so callers can keep
- * the unfiltered data by reference.
- */
 export function filterTreeByQuery(
   data: TreeNodeData[],
   query: string | undefined
@@ -128,8 +82,6 @@ export function filterTreeByQuery(
       const selfMatch = nodeTitleMatches(node, query);
       if (selfMatch) matchedKeys.push(node.key);
       if (!selfMatch && keptChildren.length === 0) continue;
-      // A kept child only exists on a match path, so any node with kept
-      // children is an ancestor of at least one match.
       if (keptChildren.length > 0) {
         ancestorKeys.push(node.key);
         kept.push({ ...node, children: keptChildren });
@@ -143,12 +95,6 @@ export function filterTreeByQuery(
   return { tree: walk(data), matchedKeys, ancestorKeys };
 }
 
-/**
- * Drops cache entries that no longer map onto the controlled data: keys
- * that vanished, or nodes that now ship children of their own
- * (controlled data wins over a stale load). Keeps the same reference
- * when nothing is pruned.
- */
 export function pruneLoadedChildren(
   loaded: Record<string, TreeNodeData[]>,
   data: TreeNodeData[]

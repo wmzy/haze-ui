@@ -102,8 +102,6 @@ describe('Checkbox ref forwarding', () => {
 });
 
 describe('Checkbox native form participation', () => {
-  // Checkbox renders a real native <input type='checkbox'> — name flows
-  // to it through the rest spread, no bridge input needed.
   it('submits "on" under name while checked', () => {
     const {container} = render(
       <form onSubmit={(e) => e.preventDefault()}>

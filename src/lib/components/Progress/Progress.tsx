@@ -19,10 +19,8 @@ type ProgressProps = {
   value?: number;
   variant?: 'bar' | 'circle';
   size?: 'sm' | 'md' | 'lg';
-  /** Semantic fill color. */
   color?: StatusColor;
   className?: string;
-  /** Forwarded to the root element (data-slot='progress'). */
   ref?: Ref<HTMLDivElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'className' | 'color'>;
 
@@ -39,11 +37,6 @@ export default function Progress({
   ref,
   ...rest
 }: ProgressProps) {
-  // RSC-safe by design (scripts/rsc-safe.mjs): the aria-label default
-  // stays an inlined literal instead of useStrings('progress') — a
-  // server tree cannot source strings from a client LocaleProvider
-  // anyway (context never crosses the RSC boundary), and the hook would
-  // drag the whole locale pack into the safe closure.
   const label = ariaLabel ?? 'Progress';
   const clamped = Math.max(0, Math.min(100, value));
 

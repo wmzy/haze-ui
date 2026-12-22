@@ -1,24 +1,10 @@
 // @vitest-environment node
-//
-// SSR smoke test in a REAL window-less environment: every fixture below
-// goes through react-dom/server's renderToString, so any module-top-level
-// or render-time access to window/document/navigator throws here instead
-// of silently shipping a broken server render. Effects never run on the
-// server, so only import time and the render path are under test.
-//
-// SSR exemption list: EMPTY — every component below renders on the server.
 import type { ReactElement } from 'react';
 
 import { renderToString } from 'react-dom/server';
 
 import { useForm } from 'react-f0rm';
 
-// Imports go to the component files directly (not the `./index` barrel):
-// the barrel also pulls in tokens/colors.ts, whose Linaria interpolation
-// keeps a vite handle open when evaluated inside a node-environment test
-// file (10s "close timed out" at the end of the run). The components
-// themselves never import tokens/colors — they reference var(--haze-*)
-// only — so direct imports keep this suite fast and self-contained.
 import Accordion from './components/Accordion/Accordion';
 import AccordionItem from './components/Accordion/AccordionItem';
 import Banner from './components/Banner/Banner';
@@ -114,8 +100,6 @@ const COMBOBOX_OPTIONS = [
   { value: 'banana', label: 'Banana' },
 ];
 
-// name → element + the substrings the server HTML must contain (key text
-// or role/state attributes). Every entry also asserts non-empty output.
 const noop = () => undefined;
 
 const CASES: [name: string, element: ReactElement, expects: string[]][] = [
@@ -176,9 +160,6 @@ const CASES: [name: string, element: ReactElement, expects: string[]][] = [
   [
     'Popover (closed)',
     <Popover content="Popover body">Trigger</Popover>,
-    // The panel must ship as popover="auto": React 19 does not patch
-    // attribute mismatches after hydration, so a server render without
-    // the attribute leaves showPopover() throwing in real browsers.
     ['Trigger', 'Popover body', 'aria-expanded="false"', 'popover="auto"'],
   ],
   [
@@ -233,7 +214,6 @@ const CASES: [name: string, element: ReactElement, expects: string[]][] = [
   [
     'StreamingText',
     <StreamingText text="Hello world" />,
-    // Streams start empty on the server; only the blinking cursor ships.
     [],
   ],
   [
@@ -259,15 +239,8 @@ describe('SSR render (node environment, no window)', () => {
   });
 
   it('StreamingText starts empty with only the cursor element', () => {
-    // The streamed text itself must NOT ship in the server HTML — the
-    // stream restarts on the client (initial state is the empty prefix).
     const html = renderToString(<StreamingText text="Hello world" />);
     expect(html).not.toContain('Hello world');
-    // The announcement channel ships empty too (a live region with
-    // mount-time content would not announce reliably) and the content
-    // area ships aria-busy with only the cursor inside. Node has no DOM,
-    // so the shape is asserted through attribute substrings plus an
-    // order-tolerant empty-span pattern.
     expect(html).toContain('data-slot="live-region"');
     expect(html).toContain('role="status"');
     expect(html).toMatch(/<span[^>]*data-slot="live-region"[^>]*><\/span>/);

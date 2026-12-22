@@ -14,8 +14,6 @@ import {
   noteStyle,
 } from './shared';
 
-// classNames 槽位演示：viewport 落在容器渲染的固定堆叠上，
-// item/content/close 流进它渲染的每一条 toast（键名见 ToastClassNames）。
 const spacedViewport = css`
   gap: var(--haze-space-4);
 `;
@@ -28,8 +26,6 @@ const brandedClose = css`
   color: var(--haze-color-primary);
 `;
 
-// ─── Toast ─────────────────────────────────────────────────────
-/** Fake network op: settles after 1.5s, rejecting when `fail`. */
 function fakeRequest(fail: boolean) {
   return new Promise<string>((resolve, reject) => {
     window.setTimeout(() => {
@@ -39,8 +35,6 @@ function fakeRequest(fail: boolean) {
   });
 }
 
-/** Fires toasts into the slotted ToastContainer below (its own provider
- * is the nearest one for this useToast, so only that stack renders them). */
 function SlottedToastActions() {
   const toast = useToast();
   return (
@@ -64,9 +58,6 @@ function SlottedToastActions() {
 function ToastDemoInner() {
   const toast = useToast();
 
-  /** Fires a persistent loading toast, then patches it in place as a fake
-   * upload progresses — the toast element never remounts, so no enter/exit
-   * animation replays; only the final step arms the auto-dismiss timer. */
   const simulateProgress = () => {
     const id = toast.loading('Uploading report… 0%');
     const steps = [25, 55, 80, 100];
@@ -173,9 +164,6 @@ function ToastDemoInner() {
           <Button
             variant='outline'
             onClick={() => {
-              // The toast already surfaces the failure (default error
-              // copy from the locale pack); the await still rethrows,
-              // so swallow the echo here.
               void toast
                 .promise(fakeRequest(true), { loading: 'Saving record…' })
                 .catch(() => undefined);

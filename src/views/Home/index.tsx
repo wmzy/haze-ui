@@ -63,9 +63,6 @@ const linkReset = css`
   text-decoration: none;
 `;
 
-/* Terminal-style install snippet. Primitive gray steps keep it a dark
-   block on the light theme and flip to an inverted block on dark, so the
-   command reads in both themes. */
 const installBox = css`
   display: flex;
   align-items: center;
@@ -458,7 +455,6 @@ const footer = css`
   }
 `;
 
-/** One row of src/generated/size-report.json (scripts/generate-size-report.mjs). */
 type FamilySize = {
   family: string;
   cssBytes: number;
@@ -474,13 +470,11 @@ type SizeReport = {
 
 const sizeReport = sizeReportJson as SizeReport;
 
-/** Live component count from the docgen pipeline — never hardcode this. */
 const componentCount = Object.keys(propsJson.components).length;
 
 const formatBytes = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
 
-/** Aggregate CSS numbers from the latest local build (size-report.json). */
 const aggregateCss = sizeReport.aggregate;
 const cssStatNumber = aggregateCss
   ? formatBytes(aggregateCss.cssGzipBytes)
@@ -498,9 +492,7 @@ const COMPARE_COLUMNS = [
 
 export default function Home() {
   const { t } = useSiteLocale();
-  // Bundle-size table ordering: gzip descending by default, toggleable.
   const [sizeSortDesc, setSizeSortDesc] = useState(true);
-  // Hero install snippet: copy feedback flashes for ~1.5s.
   const { copied, copy } = useClipboard(1500);
   const sizeRows = [...sizeReport.families].sort((a, b) =>
     sizeSortDesc
@@ -508,8 +500,6 @@ export default function Home() {
       : a.cssGzipBytes - b.cssGzipBytes
   );
 
-  // Locale-aware rebuilds of the size-derived copy (en output byte-identical
-  // to the pre-i18n literals; zh overrides come from the dictionary).
   const cssStatLabel = aggregateCss
     ? fill(t.home.stats.cssLabelFull, {
         raw: formatBytes(aggregateCss.cssBytes),
@@ -521,9 +511,6 @@ export default function Home() {
       })
     : t.home.compare.shippedFallback;
 
-  // Hard differentiators lead the grid: the four points that no other
-  // React library stacks together (native overlays, screen-reader CI,
-  // the Control<T> | T protocol, AI-first docs).
   const FEATURES = [
     {
       icon: '\ud83d\udcac',
@@ -838,12 +825,6 @@ export default function App() {
   );
 }
 
-/**
- * Live component wall: every card renders a real, interactive haze-ui
- * component — not a screenshot. Controllable components follow the repo
- * demo contract (`const [v, setV, ctrl] = useControl(undefined, initial)`
- * + pass the `Control` handle); drive buttons flip state through `setV`.
- */
 function ComponentWall() {
   const { t } = useSiteLocale();
   const [switchOn, setSwitchOn, switchCtrl] = useControl(undefined, false);

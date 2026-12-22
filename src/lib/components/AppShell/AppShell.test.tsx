@@ -16,7 +16,6 @@ function ShellFixture() {
   );
 }
 
-/** Controlled harness exposing the collapsed state, like a hamburger button would. */
 function ControlledFixture() {
   const [collapsed, setCollapsed, collapsedCtrl] = useControl(undefined, false);
   return (

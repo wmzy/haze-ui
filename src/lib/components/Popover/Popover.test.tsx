@@ -116,11 +116,6 @@ describe('Popover', () => {
   });
 
   it('toggles on trigger clicks early in a page\'s life (performance.now ≈ 0)', () => {
-    // Regression: the light-dismiss race sentinels once used 0 as
-    // "never", but in a browser performance.now() counts from navigation
-    // start — so every trigger click in the first CLICK_WINDOW of a page
-    // load was swallowed as a supposed post-dismiss click. jsdom's clock
-    // starts at process spawn and never shows it; mock the clock.
     const clock = vi.spyOn(performance, 'now').mockReturnValue(10);
     try {
       render(<Popover content="Body">Trigger</Popover>);
@@ -177,7 +172,6 @@ describe('Popover imperative handle', () => {
     });
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // handle.close 写的是外部传入的 control，受控方能看到关闭
     act(() => ref.current!.close());
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
@@ -208,8 +202,6 @@ describe('Popover imperative handle', () => {
         Trigger
       </Popover>
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -220,7 +212,6 @@ describe('Popover imperative handle', () => {
   });
 });
 
-// The native-popover jsdom double lives in utils/testing/popover-mock.
 
 describe('Popover (native popover API)', () => {
   beforeEach(() => {
@@ -252,19 +243,11 @@ describe('Popover (native popover API)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(trigger);
-    // Animated exit: hidePopover is deferred until the exit animation
-    // settles — immediate in jsdom (no CSS durations), but still across
-    // the double rAF of whenExitSettles, hence waitFor.
     await waitFor(() => expect(hidePopoverMock).toHaveBeenCalledTimes(1));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('drives showPopover/hidePopover through the imperative handle on the same state path', async () => {
-    // The handle must go through the engine's state path (setOpen), not
-    // call showPopover/hidePopover itself — otherwise the toggle-echo
-    // reconciliation (hideRequestedRef) would be bypassed.
-    // (vi.restoreAllMocks does not clear vi.fn history — see the
-    // afterEach above — so counts are rebased manually here.)
     showPopoverMock.mockClear();
     hidePopoverMock.mockClear();
     const ref = createRef<PopoverHandle>();
@@ -280,12 +263,8 @@ describe('Popover (native popover API)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     act(() => ref.current!.close());
-    // Animated exit: hidePopover lands after the settle, with the
-    // engine's own echo bookkeeping in charge.
     await waitFor(() => expect(hidePopoverMock).toHaveBeenCalledTimes(1));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    // The closed toggle echo was ours (echo reconciliation ran): no
-    // state resurrection, still closed.
     expect(getPanel()).toHaveAttribute('data-state', 'closed');
   });
 
@@ -297,8 +276,6 @@ describe('Popover (native popover API)', () => {
     fireEvent.click(trigger);
     expect(panel).toHaveAttribute('data-state', 'open');
     fireEvent.click(trigger);
-    // 'closed' lands immediately (it drives the fade-out); the hidden
-    // handover is what waits for the exit to settle.
     expect(panel).toHaveAttribute('data-state', 'closed');
   });
 
@@ -308,7 +285,6 @@ describe('Popover (native popover API)', () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // Browser closes the popover without React (e.g. Escape key).
     act(() => {
       getPanel().dispatchEvent(
         new ToggleEventPolyfill('toggle', { newState: 'closed' })
@@ -323,8 +299,6 @@ describe('Popover (native popover API)', () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // Real sequence when clicking a non-invoker trigger while open:
-    // pointerdown → browser light-dismiss → click.
     fireEvent.pointerDown(trigger);
     act(() => {
       getPanel().dispatchEvent(
@@ -352,12 +326,7 @@ describe('Popover (native popover API)', () => {
   });
 
   it('wires CSS anchor positioning when supported', () => {
-    // jsdom's CSS.supports is permissive, so the anchor branch is active.
     render(<Popover content="Body">Trigger</Popover>);
-    // The panel receives the trigger's anchor name through the custom
-    // property the anchored styles resolve. (The trigger's own
-    // `anchor-name` declaration cannot be asserted here: jsdom's CSSOM
-    // silently drops unknown camelCase properties.)
     expect(getPanel().style.getPropertyValue('--haze-floating-anchor')).toMatch(
       /^--haze-floating-/
     );
@@ -372,26 +341,17 @@ describe('Popover (native popover API)', () => {
     const panel = getPanel();
     expect(panel.style.top).not.toBe('');
     expect(panel.style.left).not.toBe('');
-    // anchor wiring is absent in this mode
     expect(panel.style.getPropertyValue('--haze-floating-anchor')).toBe('');
     expect(trigger.getAttribute('style')).toBeNull();
   });
 });
 
-// ---------------------------------------------------------------------------
-// Tier-2 JS positioning: viewport flip / clamp. The anchored tier flips
-// declaratively (position-try-fallbacks); the JS tier below must not let
-// a panel near the viewport edge overflow it.
-// ---------------------------------------------------------------------------
 
 type MockRect = {top: number; left: number; bottom: number; right: number; width: number; height: number};
 
-// Plain object (cast at the mock's return): spreading a DOMRect-typed
-// value would drop its class prototype (no-misused-spread).
 const zeroRect = () =>
   ({top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({})});
 
-/** Point panel/trigger elements at controlled rects; jsdom layout is zero. */
 function mockRects(panelRect: MockRect, triggerRect: MockRect) {
   return vi
     .spyOn(Element.prototype, 'getBoundingClientRect')
@@ -405,7 +365,6 @@ function mockRects(panelRect: MockRect, triggerRect: MockRect) {
 }
 
 describe('tier-2 placement: viewport flip (placeFloatingPanel)', () => {
-  // jsdom viewport: 1024 x 768.
   const panel = {top: 0, left: 0, bottom: 200, right: 150, width: 150, height: 200};
   const trigger = {top: 300, left: 100, bottom: 330, right: 180, width: 80, height: 30};
 
@@ -436,7 +395,6 @@ describe('tier-2 placement: viewport flip (placeFloatingPanel)', () => {
     });
     try {
       placeFloatingPanel(panelEl, triggerEl, 'bottom-span');
-      // flipped above the trigger, horizontal start alignment kept
       expect(panelEl.style.top).toBe('500px');
       expect(panelEl.style.left).toBe('100px');
     } finally {
@@ -450,8 +408,6 @@ describe('tier-2 placement: viewport flip (placeFloatingPanel)', () => {
     });
     try {
       placeFloatingPanel(panelEl, triggerEl, 'top');
-      // flipped below the trigger, center alignment kept
-      // (centerX = 462 + 80/2 − 150/2)
       expect(panelEl.style.top).toBe('40px');
       expect(panelEl.style.left).toBe('427px');
     } finally {
@@ -490,7 +446,6 @@ describe('tier-2 placement: viewport flip (placeFloatingPanel)', () => {
     });
     try {
       placeFloatingPanel(panelEl, triggerEl, 'bottom');
-      // no room above (700 < 900) and none below: clamp to the top edge
       expect(panelEl.style.top).toBe('0px');
       expect(panelEl.style.left).toBe('100px');
     } finally {
@@ -531,14 +486,11 @@ describe('tier-2 placement: viewport flip (placeFloatingPanel)', () => {
   it('shifts with collisionPadding through the Popover component path (tier 2)', () => {
     installNativePopover();
     vi.spyOn(CSS, 'supports').mockReturnValue(false);
-    // Trigger at the right edge: bottom-span start alignment overflows,
-    // so the cross axis shifts to the padded viewport edge.
     const rectSpy = mockRects(panel, {...trigger, left: 950, right: 1030});
     try {
       render(<Popover content="Body" collisionPadding={16}>Trigger</Popover>);
       fireEvent.click(screen.getByText('Trigger'));
       const panelEl = document.querySelector<HTMLElement>('[popover]')!;
-      // viewport 1024 − padding 16 − panel 150 = 858 (874 unpadded).
       expect(panelEl.style.left).toBe('858px');
     } finally {
       rectSpy.mockRestore();
@@ -565,8 +517,6 @@ describe('Popover classNames slots', () => {
 
   it('leaves the trigger without any class attribute when classNames is omitted', () => {
     render(<Popover content="Body">Trigger</Popover>);
-    // Strict zero-change: the trigger has no base class, so an omitted
-    // slot must not materialize an empty class="" attribute either.
     expect(screen.getByText('Trigger')).not.toHaveAttribute('class');
     expect(screen.getByText('Trigger').className).toBe('');
   });

@@ -56,10 +56,6 @@ describe('SortableTabList', () => {
     { value: 'three', label: 'Tab 3' },
   ];
 
-  /** jsdom rects are all 0×0 at (0,0) and dnd-kit's sortable keyboard
-   * coordinate getter snaps onto neighbors by rect geometry — every tab
-   * wrapper needs a distinct rect before a keyboard drag can walk the
-   * strip. */
   const giveTabsDistinctRects = () => {
     screen.getByRole('tablist').querySelectorAll(':scope > span').forEach((tab, index) => {
       const left = index * 120;
@@ -83,10 +79,10 @@ describe('SortableTabList', () => {
     render(<SortableTabsFixture tabs={plainTabs} />);
     giveTabsDistinctRects();
     screen.getByRole('tab', { name: 'Tab 1' }).focus();
-    await user.keyboard(' '); // lift 'Tab 1'
-    await user.keyboard('{ArrowRight}'); // over 'Tab 2'
-    await user.keyboard('{ArrowRight}'); // over 'Tab 3'
-    await user.keyboard(' '); // drop
+    await user.keyboard(' ');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard(' ');
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Tab 2',
       'Tab 3',
@@ -134,11 +130,6 @@ describe('SortableTabList', () => {
     render(<SortableTabsFixture tabs={plainTabs} />);
     giveTabsDistinctRects();
     screen.getByRole('tab', { name: 'Tab 2' }).focus();
-    // Lift 'Tab 2', walk it left over 'Tab 1', drop — the consumer
-    // reorders its children. Value-keyed wrappers keep the dragged
-    // tab's own DOM node across the reorder, so dnd-kit's focus
-    // restoration lands back on 'Tab 2', not on whatever tab now
-    // fills its old slot.
     await user.keyboard(' {ArrowLeft} ');
     const dragged = screen.getByRole('tab', { name: 'Tab 2' });
     await waitFor(() => expect(dragged).toHaveFocus());
@@ -152,9 +143,6 @@ describe('SortableTabList', () => {
       "[data-slot='tab-list']"
     );
     if (strip === null) throw new Error('tab-list not found');
-    // A keyboard lift (Space) dispatches no pointer event, so the
-    // scroll loop's pointerX ref stays stale — the loop must stay
-    // disarmed or it scrolls the strip away under the airborne tab.
     const writes: number[] = [];
     const descriptor = Object.getOwnPropertyDescriptor(
       Element.prototype,
@@ -177,11 +165,6 @@ describe('SortableTabList', () => {
     const user = userEvent.setup();
     render(<SortableTabsFixture tabs={plainTabs} defaultValue="one" />);
     giveTabsDistinctRects();
-    // Drag the inactive 'Tab 2' before 'Tab 1' — the walk arrows move
-    // focus (selection follows focus in the strip's model), so the
-    // invariant under test is the end state: 'Tab 1' stays selected
-    // even though it is no longer the first tab, and the dragged tab
-    // never steals the selection.
     screen.getByRole('tab', { name: 'Tab 2' }).focus();
     await user.keyboard(' {ArrowLeft} ');
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -224,14 +207,9 @@ describe('SortableTabList', () => {
       </Tabs>,
     );
     giveTabsDistinctRects();
-    // Space on the closable tab lifts the drag (capture-phase activator
-    // wins over the tab's own Space→select translation)…
     screen.getByRole('tab', { name: 'Tab 2' }).focus();
     await user.keyboard(' {ArrowRight} ');
     expect(onReorder).toHaveBeenCalledWith([0, 2, 1]);
-    // …while Delete still reaches the tab's own keymap untouched (the
-    // walk moved focus to the next tab — dnd restores it to the dragged
-    // node asynchronously, so focus it back deterministically).
     screen.getByRole('tab', { name: 'Tab 2' }).focus();
     await user.keyboard('{Delete}');
     expect(onClose).toHaveBeenCalledOnce();
@@ -252,9 +230,6 @@ describe('SortableTabList', () => {
         <TabPanel value="two">Panel 2</TabPanel>
       </Tabs>,
     );
-    // The × stays a real control inside its (div) tab, the status dot
-    // stays a decorative slot inside the active tab — both nested in
-    // the sortable wrapper spans the variant adds.
     const close = screen.getByRole('button', { name: 'Close' });
     expect(screen.getByRole('tab', { name: 'Tab 2' })).toContainElement(close);
     expect(screen.getByRole('tab', { name: /Tab 1.*Syncing/ })).toContainElement(

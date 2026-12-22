@@ -2,11 +2,6 @@ import type { SearchEntry } from './search-index';
 
 import { searchDocs } from './search-index';
 
-/*
- * Pure-matcher unit tests for the Docs tier. Runs against a synthetic
- * index — the CommandPalette tests exercise the generated
- * search-index.json end to end.
- */
 
 const index: SearchEntry[] = [
   { type: 'component', label: 'Dialog', route: '/components/dialog' },
@@ -23,14 +18,11 @@ const index: SearchEntry[] = [
 
 describe('searchDocs', () => {
   it('matches terms case-insensitively across label, sublabel and keywords', () => {
-    // 'label' hits the label, 'width' the sublabel — AND across terms,
-    // OR across fields.
     const [hit] = searchDocs(index, 'Label WIDTH');
     expect(hit?.entry.label).toBe('labelWidth');
     expect(hit?.entry.route).toBe('/components/form');
     expect(hit?.indices).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
-    // Keyword-only hit.
     expect(searchDocs(index, 'compact')[0]?.entry.route).toBe('/guides/density');
   });
 

@@ -11,7 +11,6 @@ import {
   trackPageToScroll,
 } from './scroll-math';
 
-/** jsdom reports 0 extents: install fixed ones on a live element. */
 function mockExtents(
   el: HTMLElement,
   extents: Partial<{
@@ -26,7 +25,6 @@ function mockExtents(
   }
 }
 
-/** jsdom rects are all-zero: give the track a real extent. */
 function mockRect(
   el: HTMLElement,
   rect: { width?: number; height?: number; top?: number; left?: number; right?: number }
@@ -50,7 +48,6 @@ type Parts = {
   thumb: HTMLElement;
 };
 
-/** Scroll-area parts of the last render that contains the text `Content`. */
 function getParts(): Parts {
   const root = screen.getByText('Content').closest<HTMLElement>(
     '[data-slot="scroll-area"]'
@@ -67,7 +64,6 @@ function getParts(): Parts {
   return { root, viewport, track, thumb };
 }
 
-/** Mount with vertically overflowing content (client 100 / scroll 400 / track 100). */
 function setupOverflow(
   props: { type?: 'hover' | 'always' | 'scroll' } = {}
 ): Parts {
@@ -82,12 +78,10 @@ function setupOverflow(
   return parts;
 }
 
-/** Re-measure with mocked extents (fires the viewport's scroll listener). */
 function remeasure(viewport: HTMLElement) {
   fireEvent.scroll(viewport);
 }
 
-// ─── pure geometry ──────────────────────────────────────────────
 describe('scroll-math', () => {
   it('marks non-overflowing axes as unscrollable and hides the thumb', () => {
     const geometry = axisGeometry({
@@ -121,7 +115,6 @@ describe('scroll-math', () => {
       trackSize: 100,
       scrollOffset: 150,
     });
-    // maxScroll 300, progress 0.5, maxThumbOffset 75.
     expect(geometry.thumbSize).toBeCloseTo(25);
     expect(geometry.thumbOffset).toBeCloseTo(37.5);
   });
@@ -144,14 +137,12 @@ describe('scroll-math', () => {
 
   it('mirrors the thumb for RTL horizontal scrolling', () => {
     const base = { viewportSize: 100, scrollSize: 400, trackSize: 100, scrollOffset: 75 };
-    // progress 0.25 → logical 18.75 of 75 physical, mirrored to 56.25.
     expect(axisGeometry({ ...base, rtl: true }).thumbOffset).toBeCloseTo(56.25);
     expect(axisGeometry({ ...base, rtl: false }).thumbOffset).toBeCloseTo(18.75);
   });
 
   it('maps a drag to the matching scroll offset and clamps it', () => {
     const base = { viewportSize: 100, scrollSize: 400, trackSize: 100 };
-    // thumb 25px of a 100px track → maxThumbOffset 75, maxScroll 300.
     expect(
       thumbDragToScroll({ ...base, thumbStart: 0, pointerDelta: 37.5 })
     ).toBeCloseTo(150);
@@ -164,7 +155,6 @@ describe('scroll-math', () => {
   });
 
   it('mirrors drag direction in RTL', () => {
-    // Dragging the thumb leftward (negative delta) scrolls toward the end.
     const value = thumbDragToScroll({
       viewportSize: 100,
       scrollSize: 400,
@@ -205,7 +195,6 @@ describe('scroll-math', () => {
   });
 });
 
-// ─── component wiring ───────────────────────────────────────────
 describe('ScrollArea', () => {
   it('renders children', () => {
     render(<ScrollArea>Content</ScrollArea>);
@@ -224,7 +213,6 @@ describe('ScrollArea', () => {
 
   it('sets max-height as string', () => {
     const { container } = render(<ScrollArea maxHeight="50vh">X</ScrollArea>);
-    // jsdom 30+ 的 getComputedStyle 会把 vh 解析为像素，故直接断言 inline style
     expect((container.firstChild as HTMLElement).style.maxHeight).toBe('50vh');
   });
 
@@ -332,7 +320,6 @@ describe('ScrollArea', () => {
   });
 
   it('compound parts outside <ScrollArea> throw', () => {
-    // Clean up the failed mounts' DOM so later queries stay unambiguous.
     expect(() => render(<ScrollViewport>X</ScrollViewport>)).toThrow(
       /within <ScrollArea>/
     );
@@ -352,7 +339,6 @@ describe('ScrollArea', () => {
   });
 });
 
-// ─── keyboard focus contract ────────────────────────────────────
 describe('ScrollArea keyboard focus', () => {
   it('is not focusable while nothing overflows', async () => {
     const { viewport } = setupOverflow();
@@ -371,8 +357,6 @@ describe('ScrollArea keyboard focus', () => {
       expect(viewport).toHaveAttribute('data-scrollable', 'true');
       expect(viewport).toHaveAttribute('tabindex', '0');
     });
-    // Native arrow/space/page scrolling follows from focusability —
-    // jsdom has no layout engine, so the contract ends at the focus.
     viewport.focus();
     expect(viewport).toHaveFocus();
   });
@@ -395,12 +379,10 @@ describe('ScrollArea keyboard focus', () => {
   });
 });
 
-// ─── thumb DOM wiring ───────────────────────────────────────────
 describe('ScrollArea thumb', () => {
   it('sizes and positions the thumb from viewport geometry', async () => {
     const { viewport, thumb } = setupOverflow();
     remeasure(viewport);
-    // client 100 / scroll 400 / track 100 → 25px thumb parked at 0.
     await waitFor(() => expect(thumb.style.height).toBe('25px'));
     expect(thumb.style.transform).toBe('translateY(0px)');
     expect(thumb).toHaveAttribute('data-visible', 'false');
@@ -465,7 +447,6 @@ describe('ScrollArea thumb', () => {
     expect(thumb).toHaveAttribute('data-active', 'true');
     expect(thumb).toHaveAttribute('data-visible', 'true');
 
-    // 32px of thumb travel ≙ 32/75 of the 300px scroll range = 128.
     fireEvent.pointerMove(thumb, { pointerId: 7, clientY: 82 });
     expect(viewport.scrollTop).toBe(128);
 
@@ -491,8 +472,6 @@ describe('ScrollArea thumb', () => {
       expect(track).toHaveAttribute('data-scrollable', 'true')
     );
 
-    // Track 100px tall from y=0; thumb center at 12.5. Pressing at 90 is
-    // below the thumb → one viewport page down, clamped to the range.
     fireEvent.pointerDown(track, { clientY: 90, button: 0 });
     expect(viewport.scrollTop).toBe(100);
     expect(viewport).toHaveFocus();
@@ -515,8 +494,6 @@ describe('ScrollArea thumb', () => {
     )!;
     mockExtents(viewport, { clientWidth: 100, scrollWidth: 400 });
     mockRect(horizontalTrack, { width: 100, left: 0, right: 100 });
-    // Spec-aligned RTL: scrollLeft reads 0 at the (right) start, negative
-    // toward the end — 150 logical scrolled.
     viewport.scrollLeft = -150;
     remeasure(viewport);
     await waitFor(() =>
@@ -525,7 +502,6 @@ describe('ScrollArea thumb', () => {
   });
 });
 
-// ─── accessibility ──────────────────────────────────────────────
 describe('ScrollArea a11y', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
@@ -534,8 +510,6 @@ describe('ScrollArea a11y', () => {
         Content
       </ScrollArea>
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

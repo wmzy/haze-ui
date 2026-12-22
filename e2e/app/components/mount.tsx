@@ -1,10 +1,3 @@
-/**
- * Shared bootstrap for the per-component harness pages under
- * e2e/app/components/: mounts the page root with the library's token
- * classes applied (lightTheme colors + spacing/typography/motion scales),
- * mirroring the main smoke page so the library CSS resolves real token
- * values under Playwright.
- */
 import type { CSSProperties, ReactNode } from 'react';
 
 import { css } from '@linaria/core';
@@ -17,9 +10,6 @@ import { typography } from '../../../src/lib/tokens/typography';
 
 import '../e2e-fonts.css';
 
-// Inline style: the typography class also declares --haze-font-mono on
-// the same element, and inline wins regardless of stylesheet emission
-// order — see e2e-fonts.css for why the harness pins the font.
 const pinnedMono = {
   '--haze-font-mono': "'Haze E2E Mono', monospace",
 } as CSSProperties;

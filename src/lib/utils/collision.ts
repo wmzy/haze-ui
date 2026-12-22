@@ -1,28 +1,16 @@
-// Pure geometry for floating-panel collision handling, extracted from
-// placeFloatingPanel (floating.tsx, tier 2) so placement strategies can be
-// computed and tested without a DOM. No css, no React — deterministic math
-// over literal rects only. Public surface curated behind the
-// `haze-ui/headless` subpath; not part of the main library barrel.
 
 import { clamp as clampToRange } from './math';
 
-/** Viewport edge a collision measurement applies to. */
 export type CollisionSide = 'top' | 'right' | 'bottom' | 'left';
 
-/** Viewport inset: a number applies to all four sides, an object per side. */
 export type CollisionPadding = number | Partial<Record<CollisionSide, number>>;
 
-/** Collision behavior knobs; consumers may pass any subset. */
 export type CollisionStrategy = {
-  /** Flip to the opposite side when the panel overflows the padded viewport and the other side fits. Default true. */
   flip?: boolean;
-  /** Slide the panel along the cross axis to stay inside the padded viewport. Default true. */
   shift?: boolean;
-  /** Space between the panel and the viewport edges that counts as collision. Default 0. */
   collisionPadding?: CollisionPadding;
 };
 
-/** A trigger rect as read from getBoundingClientRect. */
 type TriggerRect = {
   top: number;
   right: number;
@@ -34,7 +22,6 @@ type TriggerRect = {
 
 type Size = {width: number; height: number};
 
-/** Anchorable placements — FloatingPlacement without the 'point' escape hatch. */
 type CollisionPlacement =
   | 'bottom'
   | 'bottom-span'
@@ -44,7 +31,6 @@ type CollisionPlacement =
   | 'left'
   | 'right';
 
-/** Trigger-to-panel clearance per direction, read back from the gap classes. */
 type PlacementGap = {
   below: number;
   above: number;
@@ -52,10 +38,6 @@ type PlacementGap = {
   after: number;
 };
 
-/**
- * Normalize a CollisionPadding into a full per-side record. Missing sides —
- * and a missing value entirely — count as no padding.
- */
 export function resolvePadding(
   padding?: CollisionPadding
 ): Record<CollisionSide, number> {
@@ -70,24 +52,16 @@ export function resolvePadding(
   };
 }
 
-/**
- * Adapt a component's `collisionPadding` prop to the strategy object
- * `useFloating` takes — `undefined` stays `undefined` (strategy
- * untouched). Popover/Tooltip/HoverCard/DropdownMenu wore this as
- * four identical inline useMemo blocks.
- */
 export function toCollisionStrategy(
   collisionPadding?: CollisionPadding
 ): CollisionStrategy | undefined {
   return collisionPadding === undefined ? undefined : { collisionPadding };
 }
 
-/** Clamp into [min, max]; an inverted range (viewport smaller than panel) pins to min. */
 function clamp(value: number, min: number, max: number): number {
   return clampToRange(value, min, Math.max(min, max));
 }
 
-// The original placement's axes: flips only swap the primary side.
 const verticals = {
   bottom: {side: 'bottom', align: 'start'},
   'bottom-span': {side: 'bottom', align: 'start'},
@@ -96,12 +70,6 @@ const verticals = {
   top: {side: 'top', align: 'center'},
 } as const;
 
-/**
- * Inline-axis mirror of each placement: what the logical name means in
- * physical terms once the writing direction flips. Start/end alignments
- * swap sides and the horizontal placements change sides; centers and the
- * block axis are direction-invariant.
- */
 const mirroredPlacements = {
   bottom: 'bottom-end',
   'bottom-span': 'bottom-end',
@@ -112,31 +80,12 @@ const mirroredPlacements = {
   right: 'left',
 } as const satisfies Record<CollisionPlacement, CollisionPlacement>;
 
-/**
- * Resolve a placement to physical terms for a writing direction: the
- * identity for LTR, the inline-axis mirror for RTL.
- */
 export function mirrorPlacement<
   P extends keyof typeof mirroredPlacements,
 >(placement: P, dir: 'ltr' | 'rtl' = 'ltr') {
   return dir === 'rtl' ? mirroredPlacements[placement] : placement;
 }
 
-/**
- * Resolve a fixed-panel position from literal rects: baseline coordinates →
- * flip on the primary axis → shift on the cross axis → primary-axis clamp.
- * The baseline and flip math mirror placeFloatingPanel in floating.tsx, so
- * with zero padding and both strategies enabled the output is
- * pixel-identical to the legacy behavior.
- *
- * `placement` is logical, not physical: under `dir: 'rtl'` it mirrors on
- * the inline axis first (see `mirrorPlacement`) — 'left' lands beside the
- * trigger's physical right, and the start/end alignments of the vertical
- * placements swap. The returned `placement` is the physical side the panel
- * actually landed on, so collision outcomes stay comparable across
- * directions. Omitting `dir` (or passing 'ltr') keeps the historical
- * physical behavior.
- */
 export function computeFloatingPosition({
   trigger: rect,
   panel: box,
@@ -154,15 +103,10 @@ export function computeFloatingPosition({
   strategy: Required<Pick<CollisionStrategy, 'flip' | 'shift'>> & {
     padding: Record<CollisionSide, number>;
   };
-  /** Writing direction the placement resolves against; defaults to LTR. */
   dir?: 'ltr' | 'rtl';
 }): {top: number; left: number; placement: CollisionSide} {
-  // Logical → physical before any geometry: the collision math below
-  // then works in plain physical coordinates, unchanged from the LTR
-  // baseline.
   const physical = mirrorPlacement(placement, dir);
   const {flip, shift, padding} = strategy;
-  // Padded viewport edges — the collision bounds for every check below.
   const edge = {
     top: padding.top,
     bottom: viewport.height - padding.bottom,
@@ -173,8 +117,6 @@ export function computeFloatingPosition({
   const centerX = rect.left + rect.width / 2 - box.width / 2;
   const centerY = rect.top + rect.height / 2 - box.height / 2;
 
-  // Coordinates for a vertical placement (panel over/under the trigger),
-  // keeping the requested horizontal alignment across a vertical flip.
   const verticalPos = (
     side: 'top' | 'bottom',
     align: 'start' | 'center' | 'end'
@@ -190,8 +132,6 @@ export function computeFloatingPosition({
           ? rect.right - box.width
           : centerX,
   });
-  // Coordinates for a horizontal placement (panel beside the trigger);
-  // the vertical center is shared by both sides.
   const horizontalPos = (side: 'left' | 'right') => ({
     top: centerY,
     left:
@@ -239,7 +179,6 @@ export function computeFloatingPosition({
     }
   }
 
-  // Cross axis: slide into the padded viewport, alignment unchanged.
   if (shift) {
     if (horizontal) {
       top = clamp(top, edge.top, edge.bottom - box.height);
@@ -248,9 +187,6 @@ export function computeFloatingPosition({
     }
   }
 
-  // Primary axis: when neither side fits (or flip is disabled) clamp into
-  // the padded viewport — with zero padding this is the legacy clamp that
-  // keeps the panel fully in view.
   if (horizontal) {
     left = clamp(left, edge.left, edge.right - box.width);
   } else {

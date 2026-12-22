@@ -34,7 +34,6 @@ describe('toSegments', () => {
   });
 
   it('parses quoted segments as string keys', () => {
-    // items["0"] 表示字符串键，与 items[0] 的数字段相对
     expect(toSegments('items["0"]')).toEqual(['items', '0']);
   });
 

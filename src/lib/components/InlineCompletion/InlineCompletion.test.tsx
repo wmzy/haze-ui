@@ -4,8 +4,6 @@ import { useControl } from 'react-use-control';
 
 import InlineCompletion from './InlineCompletion';
 
-/** Renders InlineCompletion with a controlled value mirrored out, so
- * control wiring is observable from outside the component. */
 function ControlledHost({ suggestion }: { suggestion?: string }) {
   const [value, , control] = useControl(undefined, '');
   return (
@@ -44,8 +42,6 @@ describe('InlineCompletion', () => {
       await user.click(input);
       expect(screen.getByText('world')).toBeInTheDocument();
 
-      // fireEvent over user.tab(): Tab is the accept key while the
-      // ghost is active, so it cannot double as the blur driver.
       fireEvent.blur(input);
       expect(screen.queryByText('world')).not.toBeInTheDocument();
     });
@@ -66,7 +62,6 @@ describe('InlineCompletion', () => {
       const area = screen.getByRole('textbox', { name: 'editor' });
       expect(area.tagName).toBe('TEXTAREA');
       await user.click(area);
-      // The matcher is not whitespace-normalized — query the trimmed text.
       expect(screen.getByText('the rest')).toBeInTheDocument();
     });
   });
@@ -88,9 +83,7 @@ describe('InlineCompletion', () => {
 
       expect(input).toHaveValue('hello world');
       expect(onAccept).toHaveBeenCalledTimes(1);
-      // Focus stays in the host after accepting (default Tab is prevented).
       expect(input).toHaveFocus();
-      // The accepted suggestion no longer ghosts behind the caret.
       expect(screen.queryByText('world')).not.toBeInTheDocument();
     });
 

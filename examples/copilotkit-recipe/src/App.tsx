@@ -21,7 +21,6 @@ import {
   useControl,
 } from 'haze-ui';
 
-/** The environments the console can target. */
 const ENVIRONMENTS = ['development', 'staging', 'production'] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
 
@@ -31,17 +30,9 @@ const environmentBadge: Record<Environment, 'default' | 'info' | 'success'> = {
   production: 'success',
 };
 
-/** One line of the activity log. `source` shows who drove the change. */
 type ActivityEntry = { id: string; source: 'user' | 'agent'; text: string };
 
-/**
- * The page itself. Must live inside <CopilotKitProvider>: useAgentContext
- * and useFrontendTool register against the agent the provider mounts.
- */
 function ConsolePage() {
-  // haze-ui controllable state: the third tuple element is the Control
-  // object handed to the component, the setter is what both the UI and
-  // the agent's frontend tools write through — one state, two drivers.
   const [environment, setEnvironment, environmentControl] = useControl<Environment>(
     undefined,
     'staging',
@@ -60,9 +51,6 @@ function ConsolePage() {
     setActivity((prev) => [...prev.slice(-19), { id: crypto.randomUUID(), source, text }]);
   }, []);
 
-  // v2 replacement of useCopilotReadable: the whole page state is one
-  // serializable snapshot the agent reads on every turn (values are
-  // stringified on the wire — the agent parses the JSON string).
   useAgentContext({
     description:
       'Live state of the haze-ui deployment console: current selector value, notification switch, deployment dialog visibility, completed deployments and the recent activity log',
@@ -75,8 +63,6 @@ function ConsolePage() {
     },
   });
 
-  // v2 replacement of useCopilotAction: each tool is a browser-side
-  // handler writing through the same useControl setters the UI uses.
   useFrontendTool(
     {
       name: 'setEnvironment',
@@ -244,14 +230,9 @@ function ConsolePage() {
 }
 
 export default function App() {
-  // A SPA has no shared origin with its runtime, so the URL must be
-  // absolute (docs.copilotkit.ai/react-spa). Override with
-  // VITE_COPILOT_RUNTIME_URL when the runtime is not on localhost:8200.
   const runtimeUrl =
     import.meta.env.VITE_COPILOT_RUNTIME_URL ?? 'http://localhost:8200/api/copilotkit';
 
-  // The v2 provider reports runtime/agent/tool errors through onError
-  // (no API key needed) — surface them instead of a silent no-reply chat.
   const [error, setError] = useState<string | null>(null);
 
   return (

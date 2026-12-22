@@ -22,19 +22,6 @@ import {
   VisuallyHidden,
 } from '@/lib';
 
-/*
- * Kanban block: a sprint board — four columns of issue cards with priority
- * badges, assignee avatars, labels and progress bars.
- *
- * Drag-and-drop was deliberately left out: haze-ui ships dnd only inside
- * single-container wrappers (SortableTagGroup / SortableTabList /
- * SortableTree), none of which compose into cross-column card dragging, and
- * views never import @dnd-kit directly — a raw DndContext here would break
- * the "blocks are pure haze-ui compositions" premise the page (and its
- * StackBlitz css-family mechanism) is built on. Card movement is real state
- * instead: every card's ⋯ menu moves it between columns, and the source
- * stays honest about what the library gives you.
- */
 
 type ColumnId = 'backlog' | 'progress' | 'review' | 'done';
 type Priority = 'P0' | 'P1' | 'P2';
@@ -213,7 +200,6 @@ function IssueCard({ issue, onMove, onDelete }: {
 export default function KanbanBlock() {
   const [issues, setIssues] = useState(INITIAL_ISSUES);
   const [nextIndex, setNextIndex] = useState(0);
-  // User-facing filter state as Controls: priority + title search.
   const [priority, setPriority, priorityCtrl] = useControl(undefined, 'all');
   const [search, setSearch, searchCtrl] = useControl(undefined, '');
 
@@ -239,8 +225,6 @@ export default function KanbanBlock() {
   };
 
   const addIssue = () => {
-    // Cycled pool keeps "New issue" infinitely demoable without a form;
-    // ids stay unique per click via the counter.
     const seed = NEXT_POOL[nextIndex % NEXT_POOL.length]!;
     const id = `NB-${430 + nextIndex}`;
     setNextIndex((prev) => prev + 1);

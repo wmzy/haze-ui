@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Avatar ────────────────────────────────────────────────────
 export default function AvatarDemo() {
   return (
     <DemoPage

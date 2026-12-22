@@ -75,7 +75,6 @@ describe('NavigationBar', () => {
       <NavLink onClick={(event) => seen.push(event.defaultPrevented)}>Logout</NavLink>,
     );
     await user.click(screen.getByText('Logout'));
-    // href defaults to '#': button semantics keep the default suppressed.
     expect(seen).toEqual([true]);
   });
 
@@ -94,8 +93,6 @@ describe('NavigationBar', () => {
       </NavLink>,
     );
     await user.click(screen.getByText('About'));
-    // Event arrives un-prevented: the caller (e.g. an SPA router Link
-    // composed via `as`) decides whether to prevent the navigation.
     expect(seen).toEqual([false]);
   });
 
@@ -107,8 +104,6 @@ describe('NavigationBar', () => {
         <NavLink aria-current="step">Step</NavLink>
       </>,
     );
-    // Same className as the explicit `active` link proves the activeLink
-    // style is applied; the "step" control proves it is not a vacuous match.
     expect(screen.getByText('AriaDriven').className).toBe(screen.getByText('Explicit').className);
     expect(screen.getByText('Step').className).not.toBe(screen.getByText('Explicit').className);
     expect(screen.getByText('AriaDriven')).toHaveAttribute('aria-current', 'page');
@@ -132,8 +127,6 @@ describe('NavigationBar', () => {
         </NavLink>
       </NavigationBar>,
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -163,8 +156,6 @@ describe('NavLink as polymorphism', () => {
       ...rest
     }: { to: string; children: React.ReactNode } & Record<string, unknown>) {
       return (
-        // A router Link derives href from `to` last — its own routing
-        // state always wins over a passthrough href.
         <a {...rest} href={to}>
           {children}
         </a>
@@ -178,7 +169,6 @@ describe('NavLink as polymorphism', () => {
     const link = screen.getByRole('link', { name: 'Dashboard' });
     expect(link).toHaveAttribute('href', '/dashboard');
     expect(link).toHaveAttribute('data-slot', 'nav-link');
-    // the active wiring follows the rendered element
     expect(link).toHaveAttribute('aria-current', 'page');
   });
 

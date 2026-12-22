@@ -17,7 +17,6 @@ type DropdownMenuContentProps = {
   className?: string;
 };
 
-/** `align` prop → floating placement under the trigger. */
 const alignments = {
   start: 'bottom',
   center: 'bottom-center',
@@ -42,17 +41,9 @@ export default function DropdownMenuContent({
 
   const closeMenu = useCallback(() => {
     setOpen(false);
-    // The menu unmounts on close; hand focus back so keyboard users
-    // never land on <body>.
     triggerRef.current?.focus();
   }, [setOpen, triggerRef]);
 
-  // Roving tabindex + menu keyboard ride the shared panel wiring. The
-  // focus gate is 'none': opening by pointer keeps focus on the
-  // trigger — focus moves into the panel only through the explicit
-  // handoff below (and Escape/Tab close restores the trigger through
-  // closeMenu). The floating behavior comes from the family context
-  // (the root owns the anchored pair).
   const { handleKeyDown, setPanelRef } = useMenuPanelWiring({
     open,
     onClose: closeMenu,
@@ -61,12 +52,6 @@ export default function DropdownMenuContent({
     focus: 'none',
   });
 
-  // Focus handoff requested by the trigger when it opens the menu by
-  // keyboard — consumed here, after the items have mounted AND the panel
-  // is actually shown. Child effects run before the parent's
-  // showPopover() effect, so at open-flip time the popover=auto panel is
-  // still display:none and .focus() would be silently dropped in
-  // Chromium; `floating.shown` flips only once the panel is focusable.
   useFocusWhenShown(open && floating.shown, () => {
     const request = focusRequestRef.current;
     focusRequestRef.current = null;
@@ -75,9 +60,6 @@ export default function DropdownMenuContent({
     return request === 'first' ? items[0] : items[items.length - 1];
   });
 
-  // Animated exit: the panel stays mounted (fading out via
-  // data-state=closed) until the exit settles — `exited` starts true
-  // before the first open, so a never-opened menu renders nothing.
   if (!open && floating.exited) return null;
 
   return (

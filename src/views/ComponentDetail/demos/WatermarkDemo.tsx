@@ -11,7 +11,6 @@ import {
 } from './shared';
 
 
-// ─── Watermark ──────────────────────────────────────────────────
 const surface = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-lg);

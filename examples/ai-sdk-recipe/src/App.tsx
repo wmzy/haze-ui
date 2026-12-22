@@ -15,10 +15,8 @@ import {
 } from 'haze-ui';
 import type { ToolCallStatus } from 'haze-ui';
 
-/** One entry of UIMessage['parts'], with the SDK's default generics applied. */
 type Part = UIMessage['parts'][number];
 
-/** AI SDK tool invocation state → haze-ui ToolCallCard status. */
 const toolStatusMap: Record<string, ToolCallStatus> = {
   'input-streaming': 'pending',
   'input-available': 'running',
@@ -56,8 +54,6 @@ function MessageParts({ message, streaming }: { message: UIMessage; streaming: b
         }
 
         if (part.type === 'reasoning') {
-          // this recipe surfaces live reasoning as the thinking animation;
-          // completed reasoning is intentionally collapsed
           return streaming && part.state === 'streaming' ? (
             <ThinkingIndicator key={index} text='Reasoning…' />
           ) : null;
@@ -82,7 +78,6 @@ function MessageParts({ message, streaming }: { message: UIMessage; streaming: b
           );
         }
 
-        // 'step-start', file, source and data-* parts are out of scope here
         return null;
       })}
     </>
@@ -90,8 +85,6 @@ function MessageParts({ message, streaming }: { message: UIMessage; streaming: b
 }
 
 export default function App() {
-  // useChat defaults to POST /api/chat (DefaultChatTransport) — the endpoint
-  // this app's vite dev/preview server provides (see vite.config.ts).
   const { messages, sendMessage, status, error, stop, regenerate } = useChat();
 
   const busy = status === 'submitted' || status === 'streaming';

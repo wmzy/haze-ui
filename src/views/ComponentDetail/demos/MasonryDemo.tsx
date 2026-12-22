@@ -4,7 +4,6 @@ import { Masonry } from '@/lib/components/Masonry';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Masonry ───────────────────────────────────────────────────
 const card = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);

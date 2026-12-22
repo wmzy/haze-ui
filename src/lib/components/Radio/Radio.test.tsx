@@ -56,8 +56,6 @@ describe('RadioGroup + Radio', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<RadioFixture defaultValue="blue" />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -134,8 +132,6 @@ describe('Radio ref forwarding', () => {
 });
 
 describe('Radio native form participation', () => {
-  // Radio renders real native <input type='radio'> elements carrying
-  // RadioGroup's name — the checked one submits natively, no bridge.
   it('submits the selected value under the group name', () => {
     const {container} = render(
       <form onSubmit={(e) => e.preventDefault()}>

@@ -5,7 +5,6 @@ import { FloatButton, FloatButtonGroup } from '@/lib/components/FloatButton';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── FloatButton ───────────────────────────────────────────────
 const pad = css`
   min-height: 10rem;
   border: 1px dashed var(--haze-color-border);

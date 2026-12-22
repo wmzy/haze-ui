@@ -13,7 +13,6 @@ vi.mock('@stackblitz/sdk', () => ({
 }));
 
 function previewArea(): HTMLElement {
-  // The box below the toggle toolbar (the only element carrying a dir).
   return screen.getByText('demo body').parentElement!;
 }
 
@@ -53,8 +52,6 @@ describe('DemoPreview', () => {
     await user.click(darkBtn);
     expect(area).toHaveClass(darkTheme);
     expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
-    // The toolbar stays outside the dark scope: the toggles keep the
-    // page theme regardless of the preview state.
     expect(darkBtn.closest('div')).not.toHaveClass(darkTheme);
 
     await user.click(darkBtn);
@@ -114,7 +111,6 @@ describe('DemoPreview viewport presets', () => {
     return screen.getByRole('group', { name: 'Preview viewport width' });
   }
 
-  /** The width-constrained wrapper inside the preview area, if present. */
   function constrainedWrapper(): HTMLElement | null {
     const body = screen.getByText('demo body');
     return body.parentElement!.getAttribute('dir') ? null : body.parentElement!;
@@ -126,7 +122,6 @@ describe('DemoPreview viewport presets', () => {
         <p>demo body</p>
       </DemoPreview>
     );
-    // Content sits directly in the preview area — exactly the old layout.
     expect(constrainedWrapper()).toBeNull();
     expect(screen.getByText('Auto', { selector: '[data-slot=width-tag]' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Auto' })).toHaveAttribute(
@@ -192,8 +187,8 @@ describe('DemoPreview viewport presets', () => {
 
     const wrapper = screen.getByText('demo body').parentElement!;
     expect(wrapper).toHaveStyle({ maxWidth: '768px' });
-    expect(wrapper.closest('div')).not.toHaveClass(darkTheme); // wrapper itself
-    expect(wrapper.parentElement!).toHaveClass(darkTheme); // preview area
+    expect(wrapper.closest('div')).not.toHaveClass(darkTheme);
+    expect(wrapper.parentElement!).toHaveClass(darkTheme);
   });
 
   it('renders all three presets inside the labelled group', () => {
@@ -227,7 +222,6 @@ describe('DemoPreview in-page run', () => {
   }
 
   it('hides the run toggle when no demo source resolves', () => {
-    // No name at all, and a route whose demo lives outside ./demos ('form').
     render(
       <DemoPreview>
         <p>demo body</p>
@@ -249,7 +243,6 @@ describe('DemoPreview in-page run', () => {
         <p>demo body</p>
       </DemoPreview>
     );
-    // Static content renders; nothing pulls the SDK chunk.
     expect(screen.getByText('demo body')).toBeInTheDocument();
     await Promise.resolve();
     expect(embedProject).not.toHaveBeenCalled();
@@ -267,17 +260,14 @@ describe('DemoPreview in-page run', () => {
 
     await user.click(runBtn);
 
-    // Static content is swapped out for the embed host…
     expect(screen.queryByText('demo body')).not.toBeInTheDocument();
     expect(runBtn).toHaveAttribute('aria-pressed', 'true');
     const mount = container.querySelector<HTMLElement>(
       "[data-slot='stackblitz-embed']"
     );
     expect(mount).toBeInTheDocument();
-    // jsdom measures 0px — the height pins to the SDK floor instead.
     expect(mount!.style.height).toBe('300px');
 
-    // …the SDK embeds the demo's project into it, preview pane only.
     await waitFor(() => expect(embedProject).toHaveBeenCalledTimes(1));
     const [element, project, options] = embedProject.mock.calls[0]!;
     expect(element).toBeInstanceOf(HTMLElement);
@@ -293,7 +283,6 @@ describe('DemoPreview in-page run', () => {
       theme: 'light',
     });
 
-    // Toggle off: the mount node (and the iframe inside it) is destroyed.
     await user.click(runBtn);
     expect(screen.getByText('demo body')).toBeInTheDocument();
     expect(runBtn).toHaveAttribute('aria-pressed', 'false');
@@ -316,12 +305,11 @@ describe('DemoPreview in-page run', () => {
     await user.click(screen.getByRole('button', { name: 'Toggle dark preview' }));
     await waitFor(() => expect(embedProject).toHaveBeenCalledTimes(2));
     expect(embedProject.mock.calls[1]![2]).toMatchObject({ theme: 'dark' });
-    // The previous embed's iframe is cleared from the mount node.
     const mount = container.querySelector<HTMLElement>(
       "[data-slot='stackblitz-embed']"
     );
     expect(mount).toBeInTheDocument();
-    expect(mount!.children).toHaveLength(1); // only the new placeholder
+    expect(mount!.children).toHaveLength(1);
   });
 
   it('has no axe violations while live', async () => {

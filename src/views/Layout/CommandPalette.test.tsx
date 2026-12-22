@@ -8,8 +8,6 @@ import { MemoryRouter, View, useMatched } from '@native-router/react';
 import CommandPalette from './CommandPalette';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement
-  // (same mock shape as Dialog.test.tsx / CommandDialog.test.tsx).
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -75,7 +73,6 @@ function renderApp() {
   );
 }
 
-/** Text of every visible palette option, in DOM (= rank) order. */
 function optionTexts(): string[] {
   return screen
     .getAllByRole('option')
@@ -100,7 +97,6 @@ describe('CommandPalette', () => {
       name: 'Search components',
     });
     expect(dialog).toHaveAttribute('open');
-    // Grouped shape mirrors the sidebar: group headings + all components.
     expect(within(dialog).getByText('General')).toBeInTheDocument();
     expect(within(dialog).getByText('Forms')).toBeInTheDocument();
     expect(
@@ -112,7 +108,6 @@ describe('CommandPalette', () => {
     renderApp();
     await screen.findByText('home-view');
 
-    // jsdom on Linux resolves `mod` to ctrl.
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const dialog = await screen.findByRole('dialog', {
       name: 'Search components',
@@ -130,17 +125,11 @@ describe('CommandPalette', () => {
     await user.click(screen.getByRole('button', { name: 'Search components' }));
     const input = await screen.findByRole('textbox');
 
-    // Subsequence tier: "btn" still finds Button, while non-matching
-    // components disappear.
     await user.type(input, 'btn');
     const btnTexts = optionTexts();
     expect(btnTexts.some((t) => t.startsWith('Button'))).toBe(true);
     expect(btnTexts.some((t) => t.startsWith('Accordion'))).toBe(false);
 
-    // Rank order: prefix tier first — Upload via its "drag" alias (Forms
-    // comes before Overlays in array order), then Drawer, DropdownMenu
-    // by name prefix — before word-initials (DateRangePicker); each row
-    // is trailed by its group label.
     await user.clear(input);
     await user.type(input, 'dr');
     expect(optionTexts().slice(0, 4)).toEqual([
@@ -162,8 +151,6 @@ describe('CommandPalette', () => {
     const texts = optionTexts();
     expect(texts.some((t) => t.startsWith('Dialog'))).toBe(true);
     expect(texts.some((t) => t.startsWith('DialogOverlays'))).toBe(true);
-    // Docs tier joins the alias too: the generated /api/dialog reference
-    // page rides the same ALIASES keywords.
     expect(texts.some((t) => t.startsWith('Dialog API'))).toBe(true);
     expect(texts.length).toBe(2);
   });
@@ -193,7 +180,6 @@ describe('CommandPalette', () => {
       screen.getAllByRole('option').find((o) => o.textContent === 'ButtonGeneral')!
     );
 
-    // Router landed on /components/button.
     expect(await screen.findByText('doc-view:button')).toBeInTheDocument();
     const dialog = screen.getByRole('dialog', { name: 'Search components' });
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
@@ -206,8 +192,6 @@ describe('CommandPalette', () => {
     await user.click(screen.getByRole('button', { name: 'Search components' }));
     const input = await screen.findByRole('textbox');
 
-    // "label width" matches no component name, but the FormItem docs
-    // table row labelWidth does (multi-term AND across label/sublabel).
     await user.type(input, 'label width');
     const dialog = screen.getByRole('dialog', { name: 'Search components' });
     const docsGroup = within(dialog).getByRole('group', { name: 'Docs' });
@@ -244,7 +228,6 @@ describe('CommandPalette', () => {
     await user.click(screen.getByRole('button', { name: 'Search components' }));
     const input = await screen.findByRole('textbox');
 
-    // Docs-only query: the first option is the Getting Started page.
     await user.type(input, 'getting started');
     await user.keyboard('[ArrowDown]');
     expect(document.activeElement).toBe(
@@ -264,7 +247,6 @@ describe('CommandPalette', () => {
     await user.click(screen.getByRole('button', { name: 'Search components' }));
     const input = await screen.findByRole('textbox');
 
-    // Both tiers hit: Dialog (component) + a Docs group below it.
     await user.type(input, 'dialog');
     const dialog = screen.getByRole('dialog', { name: 'Search components' });
     const docsGroup = within(dialog).getByRole('group', { name: 'Docs' });
@@ -273,13 +255,9 @@ describe('CommandPalette', () => {
       .getAllByRole('option')
       .indexOf(docsFirst);
 
-    // One ArrowDown per option from the input, landing on the first
-    // Docs row — focus crossed the tier boundary inside the listbox.
     await user.keyboard('[ArrowDown]'.repeat(index + 1));
     expect(document.activeElement).toBe(docsFirst);
 
-    // The first Docs hit for 'dialog' is a generated API reference page
-    // (ConfirmDialog API, by sidebar order) — Enter navigates it.
     await user.keyboard('[Enter]');
     expect(await screen.findByText(/api-view:/)).toBeInTheDocument();
   });

@@ -36,7 +36,6 @@ describe('usePrevious', () => {
       return null;
     }
     const { rerender } = render(<Probe value={first} />);
-    // 同一引用重渲染：prev 仍是首轮的 undefined→first 之后保持 first
     rerender(<Probe value={first} />);
     rerender(<Probe value={second} />);
     expect(prev).toBe(first);

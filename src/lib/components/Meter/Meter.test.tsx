@@ -7,9 +7,6 @@ import { meterFill } from '../../utils/meter-skin';
 import Meter from './Meter';
 import { trackSizes } from './meter-styles';
 
-// aria-query 5.3+ (DOM Testing Library's role source) knows the ARIA
-// 1.1 `meter` role, so getByRole('meter') resolves — asserted here
-// rather than falling back to attribute probing.
 describe('Meter', () => {
   it('renders a named meter role with value/min/max', () => {
     render(<Meter value={64} label="CPU" />);
@@ -68,7 +65,6 @@ describe('Meter', () => {
       />,
     );
     const meter = screen.getByRole('meter');
-    // below the first bound: default color
     expect(meter).toHaveAttribute('data-color', 'primary');
 
     rerender(
@@ -173,8 +169,6 @@ describe('Meter', () => {
 
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
-    // 'region' fires for any content outside a landmark — an artifact
-    // of the bare test document, not the component.
     const options = { rules: { region: { enabled: false } } };
     const { unmount } = render(
       <Meter
@@ -187,9 +181,6 @@ describe('Meter', () => {
     let results = await axe(document.body, options);
     expect(results.violations).toEqual([]);
     unmount();
-    // the unnamed shape (no label) only stays clean when the meter
-    // is named some other way — axe requires an accessible name on
-    // role=meter, so cover the aria-label passthrough shape.
     render(<Meter value={20} aria-label="Load" />);
     results = await axe(document.body, options);
     expect(results.violations).toEqual([]);

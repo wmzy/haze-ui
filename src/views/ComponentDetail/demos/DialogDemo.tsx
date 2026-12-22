@@ -14,8 +14,6 @@ import {
   PropsSection,
 } from './shared';
 
-// classNames 槽位演示：root 落在 <dialog> 面板上、header 落在 title 渲染的
-// <h2> 上（键名见 DialogClassNames）。
 const brandedPanel = css`
   border-color: var(--haze-color-primary);
   box-shadow:
@@ -27,7 +25,6 @@ const brandedHeader = css`
   color: var(--haze-color-primary);
 `;
 
-// ─── Dialog ────────────────────────────────────────────────────
 export default function DialogDemo() {
   const [, , openCtrl] = useControl(undefined, false);
   const [, setOpen] = useControl(openCtrl);

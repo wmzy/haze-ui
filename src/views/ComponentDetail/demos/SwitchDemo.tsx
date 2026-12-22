@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Switch ────────────────────────────────────────────────────
 export default function SwitchDemo() {
   return (
     <DemoPage

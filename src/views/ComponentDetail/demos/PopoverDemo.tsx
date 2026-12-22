@@ -13,8 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// classNames 槽位演示：trigger 落在触发器包裹元素上、content 落在浮层
-// 面板上（键名见 PopoverClassNames）。
 const haloTrigger = css`
   outline: 2px dashed var(--haze-color-primary);
   outline-offset: var(--haze-space-2);
@@ -24,7 +22,6 @@ const brandedPanel = css`
   border-color: var(--haze-color-primary);
 `;
 
-// ─── Popover ───────────────────────────────────────────────────
 export default function PopoverDemo() {
   return (
     <DemoPage

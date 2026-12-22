@@ -1,27 +1,3 @@
-/**
- * Fixture for the Wave 3–5 pixel baselines (e2e/snapshots.spec.ts): the
- * components added since the last baseline batch — ButtonGroup,
- * InputGroup, Meter, CopyButton + Snippet, Heatmap, TimeGrid,
- * NavigationMenu (closed bar) — plus the Wave-1 refactored Accordion in
- * its new form (controlled `open` + disabled item + `classNames` slots)
- * and the same Accordion again as a dark-theme island, following the
- * `darkfields` precedent (the theme classes are plain custom-property
- * sets, so a nested dark island covers theme regressions).
- *
- * Same mounting contract as snapshots-main.tsx: every component sits in
- * a fully determined state — controlled values, no timers, no network
- * (the heatmap walks a fixed wave pattern over the first 120 days of
- * 2026, CopyButton/Snippet stay idle so the copied feedback never
- * flips, no emoji — the mono/sans glyphs all resolve from the vendored
- * webfont or the platform's shared sans fallback). mountPage pins
- * --haze-font-mono inline on the root, so the vendored 'Haze E2E Mono'
- * wins regardless of Linaria stylesheet emission order.
- *
- * The NavigationMenu carries intentDelay={0}: the open-panel baseline in
- * the spec opens it with a pure hover, and a zero dwell makes the
- * hover→open sequence deterministic (no click-toggle race between the
- * intent timer firing and the click landing).
- */
 import { css } from '@linaria/core';
 
 import { Accordion, AccordionItem } from '../../src/lib/components/Accordion';
@@ -70,13 +46,6 @@ const meterWidth = css`
   width: 280px;
 `;
 
-/* ButtonGroup chips are text-sized (shrink-to-fit), so the section's
- * own width would track the host sans' accumulated glyph advances —
- * a 1px drift between the recording host and CI fails the capture on
- * image size before any pixel tolerance applies. A fixed width pins
- * the geometry (same rationale as every width class on the static
- * snapshots page); 560px clears the widest row (~494px) so nothing
- * wraps. */
 const buttonGroupWidth = css`
   width: 560px;
 `;
@@ -85,10 +54,6 @@ const accordionWidth = css`
   width: 360px;
 `;
 
-/* Dark theme island — same skin as the darkfields section in
-   snapshots-main.tsx: re-declares every token on the wrapper and paints
-   its own background, so the nested Accordion renders as it would
-   inside a dark app. */
 const darkPanel = css`
   background: var(--haze-color-bg);
   border: 1px solid var(--haze-color-border);
@@ -96,13 +61,10 @@ const darkPanel = css`
   padding: var(--haze-space-4) var(--haze-space-5);
 `;
 
-/* Consumer slot class for the Accordion `classNames` demo — a primary
-   wash on every summary header (tokens only). */
 const summaryTint = css`
   background: var(--haze-color-primary-subtle);
 `;
 
-/* ─── NavigationMenu mega-panel scaffolding ─────────────────────── */
 
 const columns = css`
   display: grid;
@@ -163,8 +125,6 @@ const featuredBody = css`
   font-size: var(--haze-text-sm);
 `;
 
-/** One labeled column of entries — the link-list half of a mega panel.
- * Plain blocks (no anchors): the panel must never navigate anywhere. */
 function LinkColumn({ title, links }: { title: string; links: string[] }) {
   return (
     <div>
@@ -178,8 +138,6 @@ function LinkColumn({ title, links }: { title: string; links: string[] }) {
   );
 }
 
-/* Deterministic pseudo-activity over the first 120 days of 2026 — a
- * fixed wave pattern, no Math.random (stable fixture + snapshots). */
 const HEATMAP_DATA = Array.from({ length: 120 }, (_, index) => {
   const date = new Date(Date.UTC(2026, 0, 1 + index))
     .toISOString()

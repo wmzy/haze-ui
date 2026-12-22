@@ -8,7 +8,6 @@ import { fieldRow } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection, noop } from './shared';
 
-/** Reorders `list` by the index permutation SortableTagGroup reports. */
 function applyOrder<T>(list: T[], order: number[]): T[] {
   return order.flatMap((index) => {
     const item = list[index];
@@ -16,8 +15,6 @@ function applyOrder<T>(list: T[], order: number[]): T[] {
   });
 }
 
-/** Sortable chips: the tag array lives in one control, onReorder reports the
- * new index order and the owner re-renders the children through it. */
 function SortableTagGroupExample() {
   const [tags, setTags] = useControl(undefined, [
     'React',
@@ -40,7 +37,6 @@ function SortableTagGroupExample() {
   );
 }
 
-// ─── TagGroup ───────────────────────────────────────────────────
 export default function TagGroupDemo() {
   return (
     <DemoPage

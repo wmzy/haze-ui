@@ -1,9 +1,3 @@
-/**
- * Minimal harness page for Playwright smoke tests: mounts exactly the four
- * floating components under test, with the library's token classes applied
- * (lightTheme colors + spacing/typography scales). The full demo site is
- * intentionally not part of E2E.
- */
 import { css } from '@linaria/core';
 import { useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -39,8 +33,6 @@ const shell = css`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  /* Panels are top-layer overlays; generous gaps keep one component's
-     open panel from covering the next section's trigger. */
   gap: 280px;
 `;
 
@@ -50,15 +42,12 @@ const heading = css`
   font-weight: var(--haze-weight-semibold);
 `;
 
-/* Bare harness buttons get axe's 24px target-size minimum (WCAG 2.5.8). */
 const demoBtn = css`
   padding: 6px 16px;
 `;
 
 function App() {
   const [, setDialogOpen, dialogControl] = useControl(undefined, false);
-  // Fixed initial date keeps the calendar panel deterministic (always
-  // September 2026) regardless of when the suite runs.
   const [date, , dateControl] = useControl(undefined, '2026-09-01');
 
   return (

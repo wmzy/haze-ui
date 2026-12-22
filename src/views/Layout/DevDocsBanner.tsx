@@ -3,7 +3,6 @@ import { css } from '@linaria/core';
 import { useSiteLocale } from '@/views/i18n';
 import { stableDocsUrl } from '@/views/version-info';
 
-/* dev 通道横幅：页头最顶部的 primary-subtle 提示条。 */
 const banner = css`
   flex-shrink: 0;
   display: flex;
@@ -30,11 +29,6 @@ const stableLink = css`
   }
 `;
 
-/**
- * dev 通道文档站的顶部提示横幅：一句话说明正在查看开发分支（未发布）
- * 文档，并给出通往稳定版文档的链接。stable 构建下由 Layout 条件渲染
- * （不挂载、不占高度）。
- */
 export default function DevDocsBanner() {
   const { t } = useSiteLocale();
   return (

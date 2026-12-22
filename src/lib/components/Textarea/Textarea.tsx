@@ -10,8 +10,6 @@ import TextareaCore from './TextareaCore';
 type TextareaProps = {
   value?: ControlOrValue<string>;
   size?: 'sm' | 'md' | 'lg';
-  /** Forwarded to the underlying `<textarea>` — the element form bridges
-   * (react-f0rm `focusRef`), tests and `ref.current.focus()` reach. */
   ref?: Ref<HTMLTextAreaElement>;
 } & Omit<ComponentPropsWithoutRef<'textarea'>, 'value'>;
 
@@ -25,9 +23,6 @@ export default function Textarea({
 }: TextareaProps) {
   const [value, setValue] = useControl(valueControl, '');
 
-  // Three tiers: explicit prop → ConfigProvider `Textarea.size` →
-  // TextareaCore's built-in 'md' (a missing provider stays
-  // byte-identical).
   const config = useConfigDefaults('Textarea');
 
   return (

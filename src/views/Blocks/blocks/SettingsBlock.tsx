@@ -14,13 +14,6 @@ import {
   Tabs,
 } from '@/lib';
 
-/*
- * Settings block: one data-driven <Tabs variant='card' items={…}> hosting
- * three preference sections (Notifications / Appearance / Security). Every
- * control is a live ControlOrValue — Switches, the theme RadioGroup, the
- * timezone Select and the alert-routes Combobox all run through
- * useControl so a host app can own any piece of this state.
- */
 
 function SettingRow({
   title,

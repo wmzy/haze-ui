@@ -9,12 +9,8 @@ import { useStrings } from '../LocaleProvider';
 
 import Calendar from '../Calendar/Calendar';
 
-/** One shortcut row at the top of the range panel: clicking applies
- * `range` as the start/end pair. */
 type DateRangePickerPreset = {
-  /** Visible row copy. */
   label: string;
-  /** Applied range as two "YYYY-MM-DD" strings. */
   range: [string, string];
 };
 
@@ -24,21 +20,8 @@ type DateRangePickerCoreProps = {
   onStartChange: (value: string) => void;
   onEndChange: (value: string) => void;
   separator?: ReactNode;
-  /**
-   * Number of month grids in the range panel. `2` renders an inline
-   * dual-month calendar below the inputs: the first pick sets the start
-   * date, the second completes the range (a pick before the start
-   * restarts it), and the two grids move together under one navigation.
-   * The default keeps the plain two-input layout.
-   * @default 1
-   */
   months?: 1 | 2;
-  /** Disables individual dates on the panel's Calendar (see Calendar's
-   * `disabledDate`). */
   disabledDate?: (date: Date) => boolean;
-  /** Shortcut rows at the top of the panel; clicking applies the
-   * preset's range to the start/end pair. Providing presets renders
-   * the inline panel even with the default `months={1}`. */
   presets?: DateRangePickerPreset[];
   className?: string;
 };
@@ -51,8 +34,6 @@ const container = css`
   font-family: var(--haze-font-sans);
 `;
 
-/* Dual-month layout: inputs stay on their own row, the calendar panel
-   stacks below and never reflows the input row's baseline. */
 const stackedContainer = css`
   flex-direction: column;
   align-items: flex-start;
@@ -67,14 +48,6 @@ const inputsRow = css`
 
 const panel = css`
   margin-block-start: var(--haze-space-2);
-  /* max-width pairs with the border: border-box keeps the boundary
-   * inside the 100% bound (panel-family box-sizing contract). Kept as a
-   * whole local skin rather than composed over utils/panel-skin's bare
-   * surface: the inline (non-floating) range panel floats one elevation
-   * step lower (shadow-md vs the popover surface's shadow-lg), and a
-   * same-property override layered over the shared class would resolve
-   * by stylesheet order — which differs between the dev server and the
-   * split-css dist. */
   box-sizing: border-box;
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-lg);
@@ -83,10 +56,6 @@ const panel = css`
   max-width: 100%;
 `;
 
-/* Start/end input deltas on the shared picker field skin
-   (utils/field-skin.ts): the native date inputs keep their inline pair
-   sizing (no width/leading overrides) and carry the disabled arm.
-   Composed with `pickerFieldInput` — additive properties only. */
 const input = css`
   &:disabled {
     opacity: 0.5;
@@ -99,9 +68,6 @@ const sep = css`
   font-size: var(--haze-text-sm);
 `;
 
-/* Shortcut rows heading the panel: the shared option-row skin from
-   utils/preset-list-skin (SelectFloating's option-row style) — a
-   hairline separating them from the calendars below. */
 
 export default function DateRangePickerCore({
   startDate,
@@ -116,9 +82,6 @@ export default function DateRangePickerCore({
 }: DateRangePickerCoreProps) {
   const strings = useStrings('dateRangePicker');
 
-  // Two-click range semantics on the calendar panel: no start yet (or a
-  // complete range) starts over with a fresh start; a pick at or after
-  // the start completes the range; a pick before the start restarts it.
   const handleCalendarSelect = (date: string) => {
     if (!startDate || endDate) {
       onStartChange(date);
@@ -154,8 +117,6 @@ export default function DateRangePickerCore({
     </>
   );
 
-  // The inline panel exists for the dual-month calendar and on its own
-  // for presets (shortcut rows above nothing still set both inputs).
   if (months !== 2 && !hasPresets) {
     return (
       <div data-slot='date-range-picker' x-class={[container, className]}>

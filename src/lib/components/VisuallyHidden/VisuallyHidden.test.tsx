@@ -5,8 +5,6 @@ import VisuallyHidden from './VisuallyHidden';
 describe('VisuallyHidden', () => {
   it('renders children in the accessibility tree', () => {
     render(<VisuallyHidden>Open settings</VisuallyHidden>);
-    // the clip recipe keeps the text exposed to AT (the whole point —
-    // display:none would drop it)
     expect(screen.getByText('Open settings')).toBeInTheDocument();
   });
 

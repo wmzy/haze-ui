@@ -1,6 +1,3 @@
-// Wave 3 (component depth B) — demo not yet registered in the docs route
-// table; switch this import to `@/lib` once JsonView lands in the barrel
-// (Wave 5 wiring).
 import { JsonView } from '@/lib/components/JsonView';
 
 import {
@@ -27,7 +24,6 @@ const bigPayload = Array.from({ length: 150 }, (_, i) => ({
   label: `entry-${i}`,
 }));
 
-// ─── JsonView ─────────────────────────────────────────────────
 export default function JsonViewDemo() {
   return (
     <DemoPage

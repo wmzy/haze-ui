@@ -5,7 +5,6 @@ import PullToRefresh from './PullToRefresh';
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** One full pull gesture: down at `from`, drag to `to`, release there. */
 const pull = async (user: User, target: Element, from: number, to: number) => {
   await user.pointer([
     { keys: '[MouseLeft>]', target, coords: { clientX: 100, clientY: from } },
@@ -16,10 +15,6 @@ const pull = async (user: User, target: Element, from: number, to: number) => {
 
 const headOf = () => document.querySelector("[data-slot='head']");
 
-/**
- * Resolve/reject the pending refresh promise and flush the component's
- * async settle (the microtask continuation) inside act.
- */
 const settleRefresh = async (settle: () => void) => {
   await act(async () => {
     settle();
@@ -79,10 +74,8 @@ describe('PullToRefresh', () => {
     ]);
     expect(content).toHaveStyle({ transform: 'translateY(40px)' });
     expect(headOf()).toHaveAttribute('data-phase', 'pulling');
-    // head hangs from the content edge: a 40px pull reveals its bottom 40px
     expect(headOf()).toHaveStyle({ transform: 'translateY(-24px)' });
 
-    // 100px raw pull → 64 + (100 - 64) / 2 = 82px damped
     await user.pointer([{ target: body, coords: { clientX: 100, clientY: 200 } }]);
     expect(content).toHaveStyle({ transform: 'translateY(82px)' });
     expect(headOf()).toHaveAttribute('data-phase', 'ready');
@@ -95,7 +88,7 @@ describe('PullToRefresh', () => {
     render(<PullToRefresh onRefresh={onRefresh}><span>List body</span></PullToRefresh>);
     const body = screen.getByText('List body');
 
-    await pull(user, body, 100, 140); // 40px < 64px threshold
+    await pull(user, body, 100, 140);
     expect(onRefresh).not.toHaveBeenCalled();
     expect(body.parentElement).toHaveStyle({ transform: 'translateY(0px)' });
     expect(headOf()).toHaveAttribute('data-phase', 'idle');
@@ -113,10 +106,9 @@ describe('PullToRefresh', () => {
     render(<PullToRefresh onRefresh={onRefresh}><span>List body</span></PullToRefresh>);
     const body = screen.getByText('List body');
 
-    await pull(user, body, 100, 200); // past the 64px threshold
+    await pull(user, body, 100, 200);
     expect(onRefresh).toHaveBeenCalledTimes(1);
 
-    // refreshing: busy container, spinner status, settled at the distance
     const container = body.closest('[data-slot=container]')!;
     expect(container).toHaveAttribute('aria-busy', 'true');
     expect(headOf()).toHaveAttribute('data-phase', 'refreshing');
@@ -159,8 +151,6 @@ describe('PullToRefresh', () => {
 
     await pull(user, body, 100, 200);
     expect(onRefresh).toHaveBeenCalledTimes(1);
-    // the void return settles on a microtask, flushed by the act-wrapped
-    // user-event dispatch
     expect(headOf()).toHaveAttribute('data-phase', 'idle');
     expect(body.parentElement).toHaveStyle({ transform: 'translateY(0px)' });
   });
@@ -175,11 +165,10 @@ describe('PullToRefresh', () => {
     );
     const body = screen.getByText('List body');
 
-    await pull(user, body, 100, 130); // 30px < 40px: no refresh
+    await pull(user, body, 100, 130);
     expect(onRefresh).not.toHaveBeenCalled();
     first.unmount();
 
-    // 45px ≥ 40px: refresh, settling at 40px while the promise pends
     let resolveRefresh: (() => void) | undefined;
     render(
       <PullToRefresh
@@ -218,7 +207,6 @@ describe('PullToRefresh', () => {
     expect(body.parentElement).toHaveStyle({ transform: 'translateY(0px)' });
     expect(headOf()).toHaveAttribute('data-phase', 'idle');
 
-    // back at the top the same gesture takes over again
     page.scrollTop = 0;
     await pull(user, body, 100, 200);
     expect(onRefresh).toHaveBeenCalledTimes(1);
@@ -238,7 +226,6 @@ describe('PullToRefresh', () => {
     expect(onRefresh).not.toHaveBeenCalled();
     expect(body.parentElement).toHaveStyle({ transform: 'translateY(0px)' });
 
-    // true even with a scrolled ancestor: the prop is the whole contract
     rerender(
       <div data-testid="page">
         <PullToRefresh onRefresh={onRefresh} canRefresh={() => true}>
@@ -274,19 +261,16 @@ describe('PullToRefresh', () => {
     render(<PullToRefresh onRefresh={onRefresh}><span>List body</span></PullToRefresh>);
     const body = screen.getByText('List body');
 
-    // purely horizontal
     await user.pointer([
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 300, clientY: 100 } },
       { keys: '[/MouseLeft]', target: body, coords: { clientX: 300, clientY: 100 } },
     ]);
-    // horizontally dominant diagonal
     await user.pointer([
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 180, clientY: 130 } },
       { keys: '[/MouseLeft]', target: body, coords: { clientX: 180, clientY: 130 } },
     ]);
-    // upward
     await user.pointer([
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 100, clientY: 40 } },
@@ -306,7 +290,6 @@ describe('PullToRefresh', () => {
 
     fireEvent.pointerDown(content, { pointerId: 1, clientY: 100, button: 0 });
     fireEvent.pointerMove(content, { pointerId: 1, clientY: 300 });
-    // 200px raw → 64 + 68 = 132, capped at 2 × 64 = 128
     expect(content).toHaveStyle({ transform: 'translateY(128px)' });
     expect(headOf()).toHaveAttribute('data-phase', 'ready');
 
@@ -332,12 +315,10 @@ describe('PullToRefresh', () => {
       .parentElement!;
 
     fireEvent.pointerDown(content, { pointerId: 1, clientY: 100, button: 0 });
-    // second pointer lands: neither its down nor its moves may hijack
     fireEvent.pointerDown(content, { pointerId: 2, clientY: 100, button: 0 });
     fireEvent.pointerMove(content, { pointerId: 2, clientY: 300 });
     expect(content).toHaveStyle({ transform: 'translateY(0px)' });
 
-    // the original pointer still owns the gesture
     fireEvent.pointerMove(content, { pointerId: 1, clientY: 300 });
     expect(content).toHaveStyle({ transform: 'translateY(128px)' });
     fireEvent.pointerUp(content, { pointerId: 1, clientY: 300 });
@@ -349,9 +330,6 @@ describe('PullToRefresh', () => {
     render(<PullToRefresh onRefresh={() => undefined}><span>List body</span></PullToRefresh>);
     const body = screen.getByText('List body');
 
-    // fireEvent returns the dispatchEvent result: false once any listener
-    // (the guard) calls preventDefault on the cancelable event.
-    // before any gesture: native scroll untouched
     expect(
       fireEvent.touchMove(document, {
         touches: [{ clientX: 100, clientY: 140 }],
@@ -363,7 +341,6 @@ describe('PullToRefresh', () => {
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 100, clientY: 140 } },
     ]);
-    // mid-pull: claimed
     expect(
       fireEvent.touchMove(document, {
         touches: [{ clientX: 100, clientY: 160 }],
@@ -374,7 +351,6 @@ describe('PullToRefresh', () => {
     await user.pointer([
       { keys: '[/MouseLeft]', target: body, coords: { clientX: 100, clientY: 160 } },
     ]);
-    // released: back to native
     expect(
       fireEvent.touchMove(document, {
         touches: [{ clientX: 100, clientY: 180 }],
@@ -396,7 +372,6 @@ describe('PullToRefresh', () => {
     ]);
     unmount();
 
-    // the guard is gone: the touchmove flows to native untouched
     expect(
       fireEvent.touchMove(document, {
         touches: [{ clientX: 100, clientY: 200 }],
@@ -424,7 +399,6 @@ describe('PullToRefresh', () => {
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 100, clientY: 132 } },
     ]);
-    // 32px of the 64px threshold → progress 0.5
     expect(screen.getByText('custom:pulling:0.50')).toBeInTheDocument();
 
     await user.pointer([{ target: body, coords: { clientX: 100, clientY: 200 } }]);
@@ -488,7 +462,6 @@ describe('PullToRefresh', () => {
       { keys: '[MouseLeft>]', target: body, coords: { clientX: 100, clientY: 100 } },
       { target: body, coords: { clientX: 100, clientY: 140 } },
     ]);
-    // mid-pull the head stays decorative
     expect(headOf()).toHaveAttribute('aria-hidden', 'true');
 
     await user.pointer([

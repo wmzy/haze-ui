@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── MarkdownRenderer ─────────────────────────────────────────
 export default function MarkdownRendererDemo() {
   const md = `## Hello World
 

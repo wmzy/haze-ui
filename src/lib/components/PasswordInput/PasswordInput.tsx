@@ -10,12 +10,7 @@ type PasswordInputProps = {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  /** Forwarded to the inner password `<input>` — the element form
-   * bridges and `ref.current.focus()` reach. */
   ref?: Ref<HTMLInputElement>;
-  /* Native size is omitted for the same reason as Input/MaskedInput/
-   * NumberInput: the character-width attribute would collide with
-   * InputCore's 'sm' | 'md' | 'lg' size variant downstream. */
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
   | 'type'

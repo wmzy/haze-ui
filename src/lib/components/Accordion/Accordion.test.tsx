@@ -75,7 +75,6 @@ describe('Accordion', () => {
     expect(results.violations).toEqual([]);
   });
 
-  // ── controllable open state ──────────────────────────────────────
 
   it('uncontrolled: clicking a summary toggles the item open then closed', async () => {
     const user = userEvent.setup();
@@ -139,13 +138,10 @@ describe('Accordion', () => {
     const { container } = render(<Controlled />);
     const details = container.querySelector('details')!;
     expect(details).not.toHaveAttribute('open');
-    // parent-driven open…
     await user.click(screen.getByText('flip'));
     expect(details).toHaveAttribute('open');
-    // …and parent-driven close
     await user.click(screen.getByText('flip'));
     expect(details).not.toHaveAttribute('open');
-    // user activation rides the same control
     await user.click(screen.getByText('A'));
     expect(details).toHaveAttribute('open');
   });
@@ -178,7 +174,6 @@ describe('Accordion', () => {
     expect(onOpenChange).toHaveBeenCalledWith(['2']);
   });
 
-  // ── exclusive ────────────────────────────────────────────────────
 
   it('exclusive: opening one item closes the others', async () => {
     const user = userEvent.setup();
@@ -194,7 +189,6 @@ describe('Accordion', () => {
     await user.click(screen.getByText('S1'));
     expect(d0).not.toHaveAttribute('open');
     expect(d1).toHaveAttribute('open');
-    // closing the open item empties the array (length ≤ 1 invariant)
     await user.click(screen.getByText('S1'));
     expect(d0).not.toHaveAttribute('open');
     expect(d1).not.toHaveAttribute('open');
@@ -230,7 +224,6 @@ describe('Accordion', () => {
     expect(d1).toHaveAttribute('open');
   });
 
-  // ── disabled ─────────────────────────────────────────────────────
 
   it('disabled item cannot be opened and reports aria-disabled', async () => {
     const user = userEvent.setup();
@@ -278,7 +271,6 @@ describe('Accordion', () => {
     expect(results.violations).toEqual([]);
   });
 
-  // ── classNames slots ─────────────────────────────────────────────
 
   it('classNames slots land on every part (data-slot aligned)', () => {
     const { container } = render(
@@ -299,7 +291,6 @@ describe('Accordion', () => {
     expect(container.querySelector("[data-slot='content']")).toHaveClass('c-content');
   });
 
-  // ── keyboard ─────────────────────────────────────────────────────
 
   it('keyboard: the summary is a tab stop and activation toggles the item', async () => {
     const user = userEvent.setup();
@@ -312,10 +303,6 @@ describe('Accordion', () => {
     const summary = container.querySelector('summary')!;
     await user.tab();
     expect(summary).toHaveFocus();
-    // Browsers synthesize a click for Enter/Space on the focused
-    // summary; jsdom/user-event do not implement that default action,
-    // so dispatch the synthesized activation itself — the library owns
-    // the click → state path only.
     fireEvent.click(summary);
     expect(details).toHaveAttribute('open');
     fireEvent.click(summary);

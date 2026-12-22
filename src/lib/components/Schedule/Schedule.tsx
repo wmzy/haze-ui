@@ -59,91 +59,43 @@ type ScheduleBusinessHours = { start: number; end: number };
 
 type ScheduleViewLabels = Partial<Record<ScheduleView, string>>;
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape) for Schedule: one
- * record themes the toolbar and both grid kinds plus every event chip.
- * Consumer classes are appended at the end of each part's class list
- * (able to override component defaults).
- */
 type ScheduleClassNames = {
-  /** The root container (`data-slot='schedule'`). */
   root?: string;
-  /** The toolbar strip — nav buttons, title and the view switcher
-   *  (`data-slot='toolbar'`). */
   toolbar?: string;
-  /** The day/week time grid (`data-slot='time-grid'`), header and
-   *  all-day rows included. */
   timeGrid?: string;
-  /** The month grid (`data-slot='month-grid'`). */
   monthGrid?: string;
-  /** Every event chip across all views (`data-slot='event'`), the
-   *  "+N" overflow chips excepted (`data-slot='overflow-chip'`). */
   event?: string;
 }
 
 type ScheduleProps = {
-  /** Events to lay out. The component never mutates them — drag and
-   * keyboard rescheduling surface through `onEventChange` and the
-   * consumer owns the data. */
   events: ScheduleEvent[];
-  /** Active view. Uncontrolled (`'week'`) or controlled. */
   view?: ControlOrValue<ScheduleView>;
   onViewChange?: (view: ScheduleView) => void;
-  /** Anchor date the grid is centered on (defaults to today). */
   date?: ControlOrValue<Date>;
   onDateChange?: (date: Date) => void;
-  /** Snap granularity in minutes for the day/week time grid (default 60). */
   slotMinutes?: number;
-  /** Hour numbers (0–23); rows outside the window render muted. */
   businessHours?: ScheduleBusinessHours;
-  /** Current-time line in day/week views (default true). */
   nowIndicator?: boolean;
   onEventClick?: (event: ScheduleEvent) => void;
-  /** Fired when an event is moved by drag or arrow keys: duration is
-   * preserved, start/end snapped to `slotMinutes`. */
   onEventChange?: (change: ScheduleEventChange) => void;
-  /** Fired when a month-view day cell (or its "+N" overflow chip) is
-   * activated. Cells stay inert unless this is provided. */
   onDayClick?: (date: Date) => void;
-  /** Row height of one hour in the day/week grid, px (default 56 —
-   * sized so a 30-minute block fits the chip's two-line content). */
   hourHeight?: number;
-  /** Today button text; defaults to the `schedule.today` locale pack
-   *  entry ('Today'). */
   todayLabel?: string;
-  /** Previous nav button's accessible name; defaults to the
-   *  `schedule.previous` pack entry ('Previous'). */
   prevLabel?: string;
-  /** Next nav button's accessible name; defaults to the
-   *  `schedule.next` pack entry ('Next'). */
   nextLabel?: string;
-  /** Per-view Segmented labels; keys absent here fall back to the
-   *  matching `schedule.day` / `week` / `month` pack entry. */
   viewLabels?: ScheduleViewLabels;
-  /** BCP 47 locale for weekday/month/time formatting; falls back to the
-   * LocaleProvider chain, then the browser default. */
   locale?: string;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape), keyed by the
-   * structural parts (see {@link ScheduleClassNames}). Slot classes are
-   * appended at the end of each part's class list; per-part `className`
-   * stays on the root and still lands after the `root` slot. Not
-   * passing it renders identical output.
-   */
   classNames?: ScheduleClassNames;
   className?: string;
-  /** Forwarded to the root container `<div>` (`data-slot='schedule'`). */
   ref?: Ref<HTMLDivElement>;
 } & ComponentPropsWithoutRef<'div'>;
 
 type DropPosition = { dayIndex: number; minutes: number };
 
 type DropContext = {
-  /** Start-of-day for every visible column, in reading order. */
   days: Date[];
   eventStart: Date;
   eventEnd: Date;
-  /** Column index / minute-of-day the pointer grabbed the event at. */
   grabDayIndex: number;
   grabMinutes: number;
   slotMinutes: number;
@@ -177,12 +129,6 @@ type DragState = {
 
 const MS_PER_MINUTE = 60_000;
 const HOURS_PER_DAY = 24;
-/**
- * Default row height of one hour in the day/week grid, px. 56 keeps a
- * `slotMinutes`-snapped 30-minute block (~28px) tall enough for the
- * event chip's two-line time+title content at `--haze-text-xs` with
- * its 1-line vertical gap — thinner rows clip the title line.
- */
 const HOUR_HEIGHT = 56;
 const MINUTES_PER_DAY = HOURS_PER_DAY * 60;
 const MAX_MONTH_CHIPS = 3;
@@ -193,7 +139,6 @@ function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
-/** Exclusive end of a civil day — the following midnight. */
 function endOfDay(date: Date): Date {
   return addDays(startOfDay(date), 1);
 }
@@ -202,8 +147,6 @@ function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-/** Snap to the nearest `slotMinutes` boundary of the day — minute
- * resolution (date-math's own), matching the grids' slot semantics. */
 function snapToDateSlot(date: Date, slotMinutes: number): Date {
   const step = slotMinutes > 0 ? slotMinutes : 60;
   const snapped = Math.round(minutesOfDay(date) / step) * step;
@@ -212,13 +155,6 @@ function snapToDateSlot(date: Date, slotMinutes: number): Date {
     : addMinutes(startOfDay(date), snapped);
 }
 
-/**
- * Drop-position → rescheduled range, pure so the snap/day-shift/duration
- * math can be unit-tested without a DOM. The day index is clamped into
- * the visible columns, the raw pointer delta (drop − grab) shifts the
- * event civilly, the start snaps to the nearest `slotMinutes` boundary
- * of its day, and the original duration is re-attached.
- */
 // eslint-disable-next-line react-refresh/only-export-components -- computeDropTime 必须与组件同文件导出供测试直测（ToastContainer / floating.tsx 同一条 suppression）
 export function computeDropTime(
   position: DropPosition,
@@ -236,9 +172,6 @@ export function computeDropTime(
   return { start, end: new Date(start.getTime() + durationMs) };
 }
 
-/** Greedy column split for overlapping same-day events: each event
- * lands in the first column whose previous occupant ended, `columns`
- * is the day's total so siblings share the column width. */
 function layoutTimed(
   events: ScheduleEvent[],
   days: Date[]
@@ -328,9 +261,6 @@ const toolbarTitle = css`
   margin-inline: var(--haze-space-1);
 `;
 
-/* The framed viewport both grid views render into (month + time): a
-   bordered, rounded column whose overflow-hidden clips the inner
-   cells' own seam borders at the frame edge. */
 const framedGrid = css`
   display: flex;
   flex-direction: column;
@@ -383,8 +313,6 @@ const monthDay = css`
   font-size: var(--haze-text-xs);
   color: var(--haze-color-text-secondary);
   min-inline-size: var(--haze-space-5);
-  /* 2px (half of space-1) has no ladder rung — the steps (1-6, 8, 10, 12,
-     16) skip 05, so the literal stays (InlineEdit's 1.75rem precedent). */
   padding-block: 2px;
   text-align: center;
 `;
@@ -533,10 +461,6 @@ const eventTime = css`
   color: var(--haze-color-text-secondary);
 `;
 
-/** Chip skeleton shared by the all-day row, month cells, and the month
- * overflow toggle; the variant classes below carry only their deltas
- * (outline itself comes from `outlineFocusVisible`, clipping from the
- * shared `truncate` (utils/truncate), both composed via x-class). */
 const chipBase = css`
   border: none;
   font-size: var(--haze-text-xs);
@@ -550,8 +474,6 @@ const chipBase = css`
   }
 `;
 
-/** Event-colored chip (colored bar + pill skin); all-day rows override
- * the padding to the roomier full step. */
 const allDayChip = css`
   border-inline-start: var(--haze-space-1) solid var(--haze-color-primary);
   border-radius: var(--haze-radius-sm);
@@ -662,9 +584,6 @@ export default function Schedule({
   const anchorDay = startOfDay(anchor);
   const anchorKey = anchorDay.getTime();
   const slotStep = slotMinutes !== undefined && slotMinutes > 0 ? slotMinutes : 60;
-  // Locale-aware first column (Date#getDay semantics), shared with
-  // Calendar's grids — the legacy hard-wired Sunday-first grid applies
-  // whenever no locale resolves (Calendar's resolveWeekStart default).
   const weekStart = resolveWeekStart(resolvedLocale, undefined);
 
   const days = useMemo<Date[]>(() => {
@@ -679,9 +598,6 @@ export default function Schedule({
     const anchorDate = new Date(anchorKey);
     const year = anchorDate.getFullYear();
     const month = anchorDate.getMonth();
-    // Calendar's leading-days math anchors the grid start (locale-aware
-    // week start); the grid itself stays the fixed six rows (42 cells)
-    // Schedule has always rendered.
     const first = new Date(year, month, 1);
     const gridStart = addDays(first, -getLeadingDays(year, month, weekStart));
     return Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
@@ -908,9 +824,6 @@ export default function Schedule({
       ke.key,
       index,
       getDirection(ke.currentTarget) === 'rtl',
-      // Month cells are never disabled; the shared walker's
-      // edge-stopping replaces the former raw clamp, so an off-grid
-      // move stays put instead of pinning to the grid's corner.
       { columns: 7, count: monthCells.length, isDisabled: () => false }
     );
     if (action?.type !== 'move') return;
@@ -953,8 +866,6 @@ export default function Schedule({
     [viewLabels, strings]
   );
 
-  /** Physical left edge for one column of a day's overlap split — RTL
-   * mirrors so column 0 hugs the reading-start edge. */
   const columnLeft = (dayIndex: number, column: number, columns: number) => {
     const columnWidth = colPct / columns;
     const logicalLeft = dayIndex * colPct + column * columnWidth;
@@ -974,8 +885,6 @@ export default function Schedule({
         >
           {days.map((day) => {
             const today = isSameDay(day, now);
-            // The labels run weekStart-first, so a day's label sits at
-            // its column offset from the week start.
             const weekdayIndex = (day.getDay() - weekStart + 7) % 7;
             return (
               <div
@@ -1208,8 +1117,6 @@ export default function Schedule({
                   aria-label={timeFormatters.cell.format(day)}
                   onClick={() => onDayClick?.(day)}
                   onKeyDown={(ke) => {
-                    // Chips handle their own Enter/Space natively — only
-                    // the cell itself activates onDayClick.
                     if (ke.target !== ke.currentTarget) return;
                     if (ke.key === 'Enter' || ke.key === ' ') {
                       ke.preventDefault();

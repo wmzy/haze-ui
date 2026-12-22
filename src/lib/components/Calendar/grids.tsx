@@ -1,14 +1,7 @@
-/* Calendar's grid renderers — extracted from Calendar.tsx (wave-6):
- * renderMonthPane (one month pane of the day grid) and the shared
- * period-grid walk (renderPeriodGrid + its month/year wrappers) behind
- * the drill-down views and the month/quarter/year picker modes. Pure
- * render functions: everything they read from Calendar's render scope
- * arrives through the explicit view objects (MonthPaneView /
- * PeriodGridView) instead of closures, and the classes come from the
- * family's single css module (styles.ts). */
 import type {
   Dispatch,
   KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
   Ref,
   RefObject,
   SetStateAction,
@@ -46,30 +39,15 @@ import {
   weekNumberSelected,
 } from './styles';
 
-/** The day-grid render context renderMonthPane reads — everything the
- * pane JSX needs from Calendar's render scope except the per-pane view,
- * ref and keydown handler. Built once per Calendar render and shared by
- * every pane, so the extracted render stays a pure function of its
- * arguments. */
 export type MonthPaneView = {
-  /** First day of the week the cells are built against (always 1 in the
-   * week mode — ISO weeks are Monday-first). */
   weekStart: number;
-  /** Whether each week row leads with the week-number column. */
   showWeekColumn: boolean;
-  /** Short weekday labels in grid order. */
   weekdayLabels: string[];
-  /** "Month Year" formatter behind each pane's aria-label. */
   titleFormatter: Intl.DateTimeFormat;
-  /** Week-column header label (the calendar.weekNumber string). */
   weekNumberLabel: string;
-  /** Whether whole-ISO-week rows are picked (picker="week"). */
   weekMode: boolean;
-  /** Parsed "YYYY-Www" value in the week mode, else null. */
   weekValue: ISOWeek | null;
-  /** Consumer slot classes. */
   classNames?: CalendarClassNames;
-  /** Selected "YYYY-MM-DD" value. */
   value: string;
   isRangeEndpoint: (dateStr: string) => boolean;
   isInRange: (dateStr: string) => boolean;
@@ -81,12 +59,6 @@ export type MonthPaneView = {
   onSelect?: (date: string) => void;
 };
 
-/** One month pane: weekday header row + chunked week rows. Shared by
- * the single- and dual-month layouts; `pane` is the pane's own view so
- * keyboard month hops anchor on the focused grid. In the week mode
- * every row of the (Monday-first) grid is one ISO week: the week
- * column is always shown, a day pick commits the row's
- * `"YYYY-Www"` value and the whole selected week renders selected. */
 export function renderMonthPane(
   pane: { year: number; month: number },
   paneRef: RefObject<HTMLDivElement | null>,
@@ -113,10 +85,6 @@ export function renderMonthPane(
     onSelect,
   } = view;
   const cells = buildMonthCells(pane.year, pane.month, weekStart);
-  // Chunk the flat 7-aligned cell list into week rows (display:
-  // contents, so layout is unchanged) — `role="grid"` requires row →
-  // columnheader / gridcell structure (ARIA 1.2, axe
-  // aria-required-children).
   const weeks: typeof cells[] = [];
   for (let i = 0; i < cells.length; i += 7) {
     weeks.push(cells.slice(i, i + 7));
@@ -146,9 +114,6 @@ export function renderMonthPane(
         ))}
       </div>
       {weeks.map((week, weekIndex) => {
-        // The row's ISO week: with the week mode's Monday-first grid
-        // the first cell is the week's Monday, so the whole row shares
-        // one identity.
         const rowWeek = getISOWeek(
           week[0]!.year,
           week[0]!.month,
@@ -229,9 +194,6 @@ export function renderMonthPane(
   );
 }
 
-/** The period-grid render context renderPeriodGrid (and its month/year
- * wrappers plus the quarter grid) reads — label strings, the short
- * month names, consumer slot classes and the per-cell render. */
 export type PeriodGridView = {
   selectMonthLabel: string;
   selectYearLabel: string;
@@ -241,16 +203,62 @@ export type PeriodGridView = {
   cellRender?: CalendarCellRender;
 };
 
-/* Shared period-selector grid — the drill-down views' and the picker
- * modes' month/year grids are one 3×4 walk over twelve cells: months
- * of `anchor`'s year or years of `anchor`'s decade. Per-surface
- * behavior rides the projections: `isActive` paints the selected arm
- * (the value's own period in the picker modes, the viewed month/year
- * in the drill-down grids), `isDisabled` gates min/max/disabledDate
- * (absent on the drill-down month grid, which never disables), and
- * `onPick` commits the pick (or navigates, in the drill grids). Same
- * grid/gridcell semantics and roving keyboard as the day grid;
- * `cellRender` fires per cell with the mode it renders in. */
+type PeriodCellData =
+  | { 'data-haze-month': number }
+  | { 'data-haze-year': number }
+  | { 'data-haze-quarter': number };
+
+type PeriodCellSpec = {
+  cellKey: string | number;
+  label: ReactNode;
+  extra: ReactNode;
+  active: boolean;
+  dataSlot: string;
+  dataAttrs: PeriodCellData;
+  className?: string;
+  disabled?: boolean;
+  onPick: () => void;
+};
+
+function renderPeriodCell({
+  cellKey,
+  label,
+  extra,
+  active,
+  dataSlot,
+  dataAttrs,
+  className,
+  disabled,
+  onPick,
+}: PeriodCellSpec) {
+  return (
+    <span
+      role='gridcell'
+      key={cellKey}
+      aria-selected={active}
+      x-class={[cellContents]}
+    >
+      <button
+        type='button'
+        data-slot={dataSlot}
+        {...dataAttrs}
+        x-class={[dayBtn, focusRingVisible, active && daySelected, className]}
+        disabled={disabled}
+        onClick={onPick}
+      >
+        {extra === undefined ? (
+          label
+        ) : (
+          <span x-class={[dayContent]}>
+            {label}
+            {extra}
+          </span>
+        )}
+      </button>
+    </span>
+  );
+}
+
 function renderPeriodGrid(
   spec: {
     kind: 'month' | 'year';
@@ -294,34 +302,19 @@ function renderPeriodGrid(
               spec.kind
             );
             const label = month ? monthNames[value] : value;
-            return (
-              <span
-                role='gridcell'
-                key={value}
-                aria-selected={active}
-                x-class={[cellContents]}
-              >
-                <button
-                  type='button'
-                  data-slot={month ? 'month-cell' : 'year-cell'}
-                  {...(month
-                    ? { 'data-haze-month': value }
-                    : { 'data-haze-year': value })}
-                  x-class={[dayBtn, focusRingVisible, active && daySelected, month ? classNames?.monthCell : classNames?.yearCell]}
-                  disabled={spec.isDisabled?.(value)}
-                  onClick={() => spec.onPick(value)}
-                >
-                  {extra === undefined ? (
-                    label
-                  ) : (
-                    <span x-class={[dayContent]}>
-                      {label}
-                      {extra}
-                    </span>
-                  )}
-                </button>
-              </span>
-            );
+            return renderPeriodCell({
+              cellKey: value,
+              label,
+              extra,
+              active,
+              dataSlot: month ? 'month-cell' : 'year-cell',
+              dataAttrs: month
+                ? { 'data-haze-month': value }
+                : { 'data-haze-year': value },
+              className: month ? classNames?.monthCell : classNames?.yearCell,
+              disabled: spec.isDisabled?.(value),
+              onPick: () => spec.onPick(value),
+            });
           })}
         </div>
       ))}
@@ -329,9 +322,6 @@ function renderPeriodGrid(
   );
 }
 
-/** The month grid behind both the quick-select drill-down (months of
- *  `quickYear`, picking navigates the day view) and the
- *  `picker="month"` mode (months of `viewYear`, picking selects). */
 export function renderMonthGrid(
   spec: {
     year: number;
@@ -357,10 +347,6 @@ export function renderMonthGrid(
   );
 }
 
-/** The year grid behind every decade surface — the date header's year
- *  drill-down and the quick-select toolbar's (picking navigates) and
- *  the `picker="year"` mode (picking selects): one 3×4 slice of the
- *  decade `decadeStart` opens. */
 export function renderYearGrid(
   spec: {
     decadeStart: number;
@@ -386,10 +372,6 @@ export function renderYearGrid(
   );
 }
 
-/** The `picker="quarter"` mode's grid: one row of four quarter cells
- *  (the month grid's cell chrome, one column per quarter). Extracted
- *  verbatim from Calendar.tsx (wave-6); per-cell behavior rides the
- *  projections like the period grids do. */
 export function renderQuarterGrid(
   spec: {
     year: number;
@@ -418,32 +400,17 @@ export function renderQuarterGrid(
             { year: spec.year, month: quarter * 3 - 3, day: 1 },
             'quarter'
           );
-          return (
-            <span
-              role='gridcell'
-              key={quarter}
-              aria-selected={selected}
-              x-class={[cellContents]}
-            >
-              <button
-                type='button'
-                data-slot='quarter-cell'
-                data-haze-quarter={quarter}
-                x-class={[dayBtn, focusRingVisible, selected && daySelected, classNames?.quarterCell]}
-                disabled={spec.isDisabled(quarter)}
-                onClick={() => spec.onPick(quarter)}
-              >
-                {extra === undefined ? (
-                  `Q${quarter}`
-                ) : (
-                  <span x-class={[dayContent]}>
-                    Q{quarter}
-                    {extra}
-                  </span>
-                )}
-              </button>
-            </span>
-          );
+          return renderPeriodCell({
+            cellKey: quarter,
+            label: `Q${quarter}`,
+            extra,
+            active: selected,
+            dataSlot: 'quarter-cell',
+            dataAttrs: { 'data-haze-quarter': quarter },
+            className: classNames?.quarterCell,
+            disabled: spec.isDisabled(quarter),
+            onPick: () => spec.onPick(quarter),
+          });
         })}
       </div>
     </div>

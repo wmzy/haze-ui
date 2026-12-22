@@ -24,7 +24,6 @@ describe('DateField', () => {
     expect(month()).toHaveAttribute('aria-valuemax', '12');
     expect(day()).toHaveAttribute('aria-valuemin', '1');
     expect(day()).toHaveAttribute('aria-valuemax', '31');
-    // Roving tabindex: one tab stop inside the field.
     expect(year()).toHaveAttribute('tabindex', '0');
     expect(month()).toHaveAttribute('tabindex', '-1');
     expect(day()).toHaveAttribute('tabindex', '-1');
@@ -46,10 +45,8 @@ describe('DateField', () => {
     const onChange = vi.fn();
     render(<DateField onChange={onChange} />);
     await user.type(year(), '2026');
-    // Four digits gathered: focus jumped to the month.
     expect(month()).toHaveFocus();
     await user.type(month(), '3');
-    // 3 has no valid two-digit continuation (30+ > 12): complete at once.
     expect(day()).toHaveFocus();
     await user.type(day(), '9');
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -70,7 +67,6 @@ describe('DateField', () => {
     await user.type(month(), '2');
     expect(month()).toHaveTextContent('12');
     expect(day()).toHaveFocus();
-    // Nothing complete yet: no commit for partial entry.
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -78,7 +74,6 @@ describe('DateField', () => {
     const user = userEvent.setup();
     render(<DateField value='2026-01-28' />);
     await user.type(month(), '15');
-    // "15" is not a month: the 5 restarts the entry.
     expect(month()).toHaveTextContent('05');
   });
 
@@ -88,17 +83,14 @@ describe('DateField', () => {
     render(<DateField value='2026-12-30' onChange={onChange} />);
     await user.click(month());
     await user.keyboard('[ArrowUp]');
-    // 12 wraps up to January.
     expect(month()).toHaveTextContent('01');
     expect(onChange).toHaveBeenLastCalledWith('2026-01-30');
     await user.click(day());
     await user.keyboard('[ArrowDown]');
-    // 30 steps to 29 (no wrap mid-range).
     expect(day()).toHaveTextContent('29');
     expect(onChange).toHaveBeenLastCalledWith('2026-01-29');
     await user.click(month());
     await user.keyboard('[ArrowDown]');
-    // 1 wraps down to December.
     expect(month()).toHaveTextContent('12');
     expect(onChange).toHaveBeenLastCalledWith('2026-12-29');
   });
@@ -169,7 +161,6 @@ describe('DateField', () => {
     await user.click(day());
     await user.keyboard('[Backspace]');
     expect(day()).toHaveTextContent('dd');
-    // Segment-to-segment moves keep the other values.
     expect(year()).toHaveTextContent('2026');
     expect(month()).toHaveTextContent('03');
     expect(onChange).not.toHaveBeenCalled();
@@ -184,7 +175,6 @@ describe('DateField', () => {
     expect(day()).toHaveTextContent('30');
     expect(group()).toHaveAttribute('data-invalid');
     expect(onChange).not.toHaveBeenCalled();
-    // Fixing the day commits and clears the invalid flag.
     await user.keyboard('[Backspace]10');
     expect(onChange).toHaveBeenCalledWith('2026-02-10');
     expect(group()).not.toHaveAttribute('data-invalid');
@@ -213,7 +203,6 @@ describe('DateField', () => {
     await user.click(month());
     await user.keyboard('[ArrowDown]');
     expect(onChange).toHaveBeenCalledWith('2026-12-31');
-    // The echoed control value re-parses into the segments.
     expect(month()).toHaveTextContent('12');
   });
 
@@ -225,12 +214,10 @@ describe('DateField', () => {
       expect(segment).toHaveAttribute('aria-disabled', 'true');
       expect(segment).toHaveAttribute('tabindex', '-1');
     }
-    // Keyboard entry is a no-op.
     await user.type(day(), '15');
     await user.keyboard('[ArrowUp]');
     expect(onChange).not.toHaveBeenCalled();
     expect(day()).toHaveTextContent('09');
-    // Tab skips the field entirely.
     await user.tab();
     expect(year()).not.toHaveFocus();
   });

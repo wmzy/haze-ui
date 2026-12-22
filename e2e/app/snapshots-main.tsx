@@ -1,26 +1,3 @@
-/**
- * Fixture for the pixel-baseline e2e spec (e2e/snapshots.spec.ts): every
- * non-overlay component mounted in a fully determined state — controlled
- * values, no timers, no network (avatars use initials, markdown has no
- * images). The spec screenshots one `[data-snap]` section per component,
- * so variants that matter (checked/unchecked, on/off, all colors) live in
- * the same section as a single baseline frame.
- *
- * Two sections opt out of animations via `frozen`: Spinner's spin and
- * Skeleton's shimmer are *infinite* keyframes, and Playwright freezes
- * infinite animations at their current phase — an arbitrary rotation /
- * opacity — when capturing. Pinning them to their unanimated base frame
- * keeps those baselines byte-stable while still covering shape, color
- * and size.
- *
- * The expansion sections cover the newer interactive surfaces: the
- * Button variant×size matrix, the multiple Select trigger (chip pills),
- * single + range Slider, and a width-bounded DataTable with pinned
- * columns (the spec scrolls it to its midpoint before capturing). The
- * `darkfields` section re-declares the theme on its own wrapper
- * (`darkTheme`) — the token classes apply to any ancestor, so a nested
- * dark island covers theme regressions without a second fixture page.
- */
 import { css } from '@linaria/core';
 
 import { Accordion, AccordionItem } from '../../src/lib/components/Accordion';
@@ -124,7 +101,6 @@ const tabsWidth = css`
   width: 360px;
 `;
 
-/* Button matrix: one baseline for the full variant×size grid. */
 const matrix = css`
   display: grid;
   grid-template-columns: repeat(3, auto);
@@ -132,9 +108,6 @@ const matrix = css`
   gap: var(--haze-space-2) var(--haze-space-4);
 `;
 
-/* Dark theme island: re-declares every token on the wrapper (the theme
-   classes are plain custom-property sets) and paints its own background,
-   so the nested components render as they would inside a dark app. */
 const darkPanel = css`
   background: var(--haze-color-bg);
   border: 1px solid var(--haze-color-border);
@@ -146,16 +119,10 @@ const sliderWidth = css`
   width: 260px;
 `;
 
-/* Two triggers side by side (260 + 260 + gap) fit the 40rem shell. */
 const selectMultiWidth = css`
   width: 260px;
 `;
 
-/* Narrower than the declared column widths, so the fixed left/right
-   columns actually pin against a scrolling middle. The table itself
-   must size to its <colgroup> sum: shrink-to-fit would instead squeeze
-   the declared widths into the 520px container (auto table layout
-   treats <col> widths as preferences), leaving nothing to scroll. */
 const dataTableWidth = css`
   width: 520px;
 
@@ -179,9 +146,6 @@ const MARKDOWN = [
   '> Contrast floors verified at 4.5:1.',
 ].join('\n\n');
 
-/* Widths deliberately overflow the 520px wrapper so the pinned columns
-   have a scrollport to stick against; the spec scrolls to the midpoint
-   before capturing. */
 type PackageRow = {
   id: number;
   module: string;

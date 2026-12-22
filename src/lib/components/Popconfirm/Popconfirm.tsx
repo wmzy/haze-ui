@@ -26,62 +26,31 @@ import { useFocusWhenShown } from '../../utils/use-focus-when-shown';
 import Button from '../Button/Button';
 import { useStrings } from '../LocaleProvider';
 
-/**
- * Imperative handle exposed through the React 19 `ref` prop (the
- * floating-overlay family contract — Popover, DropdownMenu, Dialog,
- * Drawer, BottomSheet). `open`/`close` are state writes going through
- * the same `useFloating` path as the trigger's own clicks; `open`
- * respects `disabled` exactly like the trigger.
- */
 type PopconfirmHandle = {
-  /** Show the confirmation panel (a no-op while `disabled`). */
   open: () => void;
-  /** Close the panel through the animated exit path. */
   close: () => void;
-  /** Focus the trigger element. */
   focusTrigger: () => void;
 };
 
-/** Logical placements the panel supports (the floating engine's set minus `point`, which is ContextMenu's pointer mode). */
 type PopconfirmPlacement = Exclude<FloatingPlacement, 'point'>;
 
 type PopconfirmProps = {
-  /** Panel heading — the confirmation question itself. */
   title?: ReactNode;
-  /** Secondary explanation under the title. */
   description?: ReactNode;
-  /** OK button label; defaults to the `confirmDialog.confirm` locale key. */
   okText?: string;
-  /** Cancel button label; defaults to the `confirmDialog.cancel` locale key. */
   cancelText?: string;
-  /** OK button tone. `danger` remaps the solid Button skin onto the danger token family. */
   okVariant?: 'primary' | 'danger';
-  /** Decorative glyph rendered beside the title. */
   icon?: ReactNode;
-  /**
-   * Sent when the action is confirmed. A returned promise puts the OK
-   * button into its busy phase (Button `loading`); the panel closes
-   * once the promise resolves and stays open (busy lifted) if it
-   * rejects — the antd contract: only a resolved async handler closes.
-   */
   onConfirm?: () => void | Promise<unknown>;
-  /** Sent when the action is cancelled; the same async contract as `onConfirm`, busy on the cancel button. */
   onCancel?: () => void | Promise<unknown>;
-  /** Panel placement relative to the trigger (logical, inline-relative). */
   placement?: PopconfirmPlacement;
-  /** Whether the panel is open (controlled or uncontrolled). */
   open?: ControlOrValue<boolean>;
-  /** Inert trigger: no pointer or keyboard open while set. */
   disabled?: boolean;
-  /** Consumer class for the floating panel. */
   className?: string;
-  /** The trigger content. */
   children: ReactNode;
-  /** Imperative handle (`open`/`close`/`focusTrigger`) — the overlay family's React 19 command-object ref. */
   ref?: Ref<PopconfirmHandle>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'title' | 'className'>;
 
-/** Disabled trigger skin — the arm only matches while `aria-disabled` is set. */
 const triggerDisabled = css`
   &[aria-disabled='true'] {
     opacity: 0.5;
@@ -90,9 +59,6 @@ const triggerDisabled = css`
   }
 `;
 
-/* Call-site deltas on the shared panel surface (utils/panel-skin): the
- * popconfirm width bounds and padding step — the surface's border-box
- * sizing keeps both bounds covering the padding too. */
 const panelDeltas = css`
   padding: var(--haze-space-4);
   min-width: var(--haze-popconfirm-min-width, 220px);
@@ -136,14 +102,7 @@ const actions = css`
   margin-top: var(--haze-space-4);
 `;
 
-/**
- * `okVariant='danger'`: remaps the solid skin's primary tokens onto
- * the danger family on the OK button itself (the shared
- * utils/danger-remap class ConfirmDialog's `variant='danger'` also
- * wears).
- */
 
-/** Thenable check for the async handler contract (plain objects with a `then`, not just `Promise` instances). */
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return (
     typeof value === 'object' &&
@@ -170,8 +129,6 @@ export default function Popconfirm({
   ...rest
 }: PopconfirmProps) {
   const [open, setOpen] = useControl(openControl, false);
-  // Busy phase of the async action contract: which action button is
-  // awaiting its handler. Purely internal UI state, never a prop.
   const [pending, setPending] = useState<'ok' | 'cancel' | null>(null);
   const strings = useStrings('confirmDialog');
   const okLabel = okText ?? strings.confirm;
@@ -190,24 +147,11 @@ export default function Popconfirm({
     animated: true,
   });
 
-  // Focus return: records the element focused at open (the trigger in
-  // every real flow) and hands focus back on close, unless the user has
-  // deliberately focused elsewhere (light-dismiss click). autoFocus is
-  // disabled — the panel itself is focused below, gated on the panel
-  // actually being shown.
   const setScope = useFocusScope({ enabled: open, autoFocus: false });
   const setPanelRef = useMergedRefs(panelRef, setScope);
 
-  // Imperative surface: `open()` honors `disabled` (trigger parity);
-  // `close()` and `focusTrigger()` stay unconditional.
   useFloatingHandle({ ref, setOpen, triggerRef, disabled });
 
-  // One shared exit for both actions: fire the handler, then close —
-  // immediately for a sync handler, after the returned promise resolves
-  // for an async one (with the pressed button busy in between). A
-  // rejected promise lifts the busy phase but keeps the panel open for
-  // a retry; the rejection itself is deliberately swallowed here (the
-  // consumer's handler already knows it failed).
   const runAction = (which: 'ok' | 'cancel') => {
     if (pending === which) return;
     const result = (which === 'ok' ? onConfirm : onCancel)?.();
@@ -227,30 +171,16 @@ export default function Popconfirm({
     );
   };
 
-  // Move focus into the panel whenever it is actually shown, so
-  // Enter/Escape work from the moment it opens and no close path can
-  // strand focus (a native popover is display:none until showPopover()
-  // runs — an ungated focus call is silently dropped, hence the
-  // `floating.shown` gate). The panel container is the target: Enter
-  // confirms and Escape cancels at the panel level, while Tab reaches
-  // the action buttons, which keep their native key activation.
   useFocusWhenShown(open && floating.shown, () => panelRef.current);
 
   const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
-      // Cancel is the panel's Escape contract. preventDefault keeps the
-      // native tier's close-request away (a browser-side close would
-      // skip onCancel); stopPropagation keeps the fallback tier's
-      // document-level Escape close away for the same reason.
       event.preventDefault();
       event.stopPropagation();
       runAction('cancel');
       return;
     }
     if (event.key === 'Enter' && event.target === event.currentTarget) {
-      // Enter confirms when the panel itself holds focus. On a focused
-      // action button the native activation fires instead (target
-      // differs), so the handler stays out of the way.
       event.preventDefault();
       runAction('ok');
     }
@@ -265,17 +195,11 @@ export default function Popconfirm({
         controlsId={id}
         haspopup='dialog'
         disabled={disabled}
-        // The disabled skin's arm only matches while `aria-disabled` is
-        // set (see triggerDisabled above).
         className={triggerDisabled}
         onEscape={() => runAction('cancel')}
       >
         {children}
       </FloatingTriggerSpan>
-      {/* {...rest} first, wiring after: consumer attributes ride along on
-       * the panel, but the component's own contract (id, role, aria
-       * wiring, keyboard model) always wins — the same precedence as
-       * FormItem's `as`. */}
       <FloatingPanel
         ref={setPanelRef}
         behavior={floating}

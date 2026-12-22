@@ -1,30 +1,3 @@
-/**
- * Curated icon re-exports from [lucide-react](https://lucide.dev) — the
- * `haze-ui/icons` subpath.
- *
- * Curation strategy: the ~100 most common UI glyphs (navigation chevrons,
- * form feedback, media, communication, files, commerce), re-exported as
- * individual named exports in alphabetical order. The full lucide catalog
- * (1800+ icons) stays one `lucide-react` import away — import it directly
- * when a rare glyph is needed; this barrel only fixes the common vocabulary
- * and keeps the default choice obvious.
- *
- * Tree-shaking: `lucide-react` is a regular dependency with
- * `sideEffects: false`, and the lib build emits `preserveModules` output
- * with `lucide-react` external — an icon that is never imported costs zero
- * bytes (and consumers who import none of haze-ui's icons never pull the
- * package into their graph at all; it tree-shakes away entirely).
- *
- * Pairing with the `Icon` component:
- *
- * ```tsx
- * import { Icon } from 'haze-ui';
- * import { Check } from 'haze-ui/icons';
- *
- * <Icon icon={Check} />            // 20px (md) by default
- * <Icon icon={Check} size='sm' />  // 16px — see hazeIconSize below
- * ```
- */
 
 export { ArrowDown } from 'lucide-react';
 export { ArrowLeft } from 'lucide-react';
@@ -128,10 +101,4 @@ export { Zap } from 'lucide-react';
 export { ZoomIn } from 'lucide-react';
 export { ZoomOut } from 'lucide-react';
 
-/**
- * Pixel sizes the `Icon` component maps its `size` prop to (`sm`/`md`/`lg`
- * → 16/20/24) — kept in lockstep with `components/Icon/Icon.tsx`. Use it
- * when an icon lands outside `<Icon>` (e.g. a lucide glyph sized directly
- * next to haze-ui components) so both paths agree on the size scale.
- */
 export const hazeIconSize = Object.freeze({ sm: 16, md: 20, lg: 24 } as const);

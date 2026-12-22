@@ -11,7 +11,6 @@ import { row, codeBlock } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Toggle ────────────────────────────────────────────────────
 export default function ToggleDemo() {
   return (
     <DemoPage

@@ -80,7 +80,6 @@ describe('useMergedRefs', () => {
 
     rerender(<Field internal={internal} consumer={consumer} />);
 
-    // Still exactly the one attach: no (null, node) round trip.
     expect(consumer).toHaveBeenCalledOnce();
     expect(internal.current).toBe(
       screen.getByRole('textbox', { name: 'field' })
@@ -121,7 +120,6 @@ describe('useCallbackRef', () => {
   });
 });
 
-/** A component with its own input handle that also forwards the consumer's ref. */
 function Field({
   internal,
   consumer,

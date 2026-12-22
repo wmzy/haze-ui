@@ -12,15 +12,10 @@ type ResultStatus =
   | '500';
 
 type ResultProps = {
-  /** Determines the default illustration. Default 'info'. */
   status?: ResultStatus;
-  /** Custom illustration replacing the status default. */
   icon?: ReactNode;
-  /** Primary statement, rendered semibold at `--haze-text-xl`. */
   title?: ReactNode;
-  /** Secondary explanation below the title. */
   subTitle?: ReactNode;
-  /** Action area (buttons, links) below the content. */
   extra?: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'title'>;
 
@@ -57,11 +52,6 @@ const extraStyle = css`
   margin-top: var(--haze-space-6);
 `;
 
-// Geometric-minimal status illustrations on the Empty defaultImage blueprint:
-// token strokes/fills only, no hardcoded colors. The four semantic statuses
-// use their status colors; the 403/404/500 pages use text-secondary with
-// primary accents. All are decorative (aria-hidden) — the title/subTitle
-// carry the message.
 const statusIcons: Record<ResultStatus, ReactNode> = {
   success: (
     <svg

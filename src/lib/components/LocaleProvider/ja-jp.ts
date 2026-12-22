@@ -1,15 +1,5 @@
 import type { HazeStrings } from './locale';
 
-/**
- * Japanese (ja-JP) copy for every user-visible literal in the library.
- * `LocaleProvider` selects this pack automatically for Japanese BCP 47
- * tags ('ja', 'ja-JP', 'ja_JP', …).
- *
- * Keys mirror `defaultStrings` 1:1 — the `HazeStrings` annotation fails
- * the build when either pack drifts out of sync. `{name}` placeholders
- * must survive translation verbatim; they are expanded by
- * `formatString` at runtime.
- */
 const jaJP: HazeStrings = {
   alert: {
     close: '閉じる',

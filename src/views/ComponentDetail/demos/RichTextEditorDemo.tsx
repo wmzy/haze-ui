@@ -15,7 +15,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── RichTextEditor ────────────────────────────────────────────
 export default function RichTextEditorDemo() {
   const [value, , valueCtrl] = useControl<string>(
     undefined,

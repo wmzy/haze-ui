@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Segmented ──────────────────────────────────────────────────
 export default function SegmentedDemo() {
   return (
     <DemoPage

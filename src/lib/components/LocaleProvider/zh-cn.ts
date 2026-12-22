@@ -1,15 +1,5 @@
 import type { HazeStrings } from './locale';
 
-/**
- * Simplified Chinese (zh-CN) copy for every user-visible literal in
- * the library. `LocaleProvider` selects this pack automatically for
- * Chinese BCP 47 tags ('zh', 'zh-CN', 'zh_TW', …).
- *
- * Keys mirror `defaultStrings` 1:1 — the `HazeStrings` annotation
- * fails the build when either pack drifts out of sync. `{name}`
- * placeholders must survive translation verbatim; they are expanded
- * by `formatString` at runtime.
- */
 const zhCN: HazeStrings = {
   alert: {
     close: '关闭',

@@ -20,7 +20,6 @@ function renderToolbar(orientation?: 'vertical') {
   );
 }
 
-/** Enabled roving items in DOM order (disabled ones drop out). */
 function items(): [HTMLElement, HTMLElement, HTMLElement] {
   const bold = screen.getByRole('button', { name: 'Bold' });
   const italic = screen.getByRole('button', { name: 'Italic' });
@@ -65,10 +64,8 @@ describe('Toolbar', () => {
     await user.keyboard('{ArrowRight}');
     expect(italic).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    // Skips the separator and the disabled Strikethrough item.
     expect(underline).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    // Wraps back to the first item.
     expect(bold).toHaveFocus();
   });
 
@@ -78,7 +75,6 @@ describe('Toolbar', () => {
     const [bold, italic, underline] = items();
     bold.focus();
     await user.keyboard('{ArrowLeft}');
-    // Wraps from the first item to the last.
     expect(underline).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(italic).toHaveFocus();
@@ -102,7 +98,6 @@ describe('Toolbar', () => {
     bold.focus();
     await user.keyboard('{ArrowDown}');
     expect(italic).toHaveFocus();
-    // The horizontal axis is inert in a vertical toolbar.
     await user.keyboard('{ArrowUp}');
     expect(bold).toHaveFocus();
     await user.keyboard('{ArrowRight}');
@@ -238,7 +233,6 @@ describe('ToolbarToggle', () => {
     expect(underline).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(italic).toHaveFocus();
-    // Space activates the focused toggle without breaking the roving stop.
     await user.keyboard(' ');
     expect(italic).toHaveAttribute('aria-pressed', 'true');
     expect(italic).toHaveFocus();
@@ -253,9 +247,7 @@ describe('ToolbarButton as polymorphism', () => {
     expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', '/docs');
     expect(link).toHaveAttribute('data-track', 'tb');
-    // the button-only default is gated — anchors don't carry it
     expect(link).not.toHaveAttribute('type');
-    // the toolbar wiring follows the rendered element
     expect(link).toHaveAttribute('data-haze-toolbar-item', '');
     expect(link).toHaveAttribute('tabindex', '-1');
   });
@@ -285,7 +277,6 @@ describe('ToolbarToggle as polymorphism', () => {
     expect(link).toHaveAttribute('data-track', 'tt');
     expect(link).not.toHaveAttribute('type');
     expect(link).toHaveAttribute('aria-pressed', 'false');
-    // clicking still toggles on the anchor shape
     await user.click(link);
     expect(link).toHaveAttribute('aria-pressed', 'true');
   });

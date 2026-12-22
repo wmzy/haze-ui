@@ -2,7 +2,6 @@ import { act, render, screen } from '@testing-library/react';
 
 import Countdown from './Countdown';
 
-// 固定时钟基点：所有 deadline 相对 BASE 表达，边界断言才有确定值。
 const BASE = new Date('2026-10-16T12:00:00Z').getTime();
 
 describe('Countdown', () => {
@@ -37,7 +36,6 @@ describe('Countdown', () => {
     render(<Countdown value={BASE + 9500} />);
     expect(screen.getByText('00:00:10')).toBeInTheDocument();
 
-    // 首个定时器瞄准 500ms 后的整秒边界（9.5s → 9.0s），不是自由跑的 1s。
     act(() => {
       vi.advanceTimersByTime(499);
     });
@@ -53,7 +51,6 @@ describe('Countdown', () => {
     });
     expect(screen.getByText('00:00:08')).toBeInTheDocument();
 
-    // 走完最后 8 秒（每链节一步）到零停表。
     for (let i = 0; i < 8; i += 1) {
       act(() => {
         vi.advanceTimersByTime(1000);
@@ -67,8 +64,6 @@ describe('Countdown', () => {
     render(<Countdown value={BASE + 1200} onFinish={onFinish} />);
     expect(onFinish).not.toHaveBeenCalled();
 
-    // setTimeout 链：每个 act 只推进一个链节（定时器在 React 渲染
-    // flush 后才挂上，跨链节的推进要分步）。
     act(() => {
       vi.advanceTimersByTime(200);
     });
@@ -81,7 +76,6 @@ describe('Countdown', () => {
     expect(screen.getByText('00:00:00')).toBeInTheDocument();
     expect(onFinish).toHaveBeenCalledTimes(1);
 
-    // 过期后不再排程——继续走时间也不重复触发。
     act(() => {
       vi.advanceTimersByTime(5000);
     });
@@ -107,7 +101,6 @@ describe('Countdown', () => {
     });
     expect(onFinish).toHaveBeenCalledTimes(1);
 
-    // 新的未来 deadline：重新起表，onFinish 可再次触发。
     rerender(<Countdown value={BASE + 1500} onFinish={onFinish} />);
     expect(screen.getByText('00:00:01')).toBeInTheDocument();
     act(() => {
@@ -142,7 +135,6 @@ describe('Countdown', () => {
     );
     expect(screen.getByTestId('r').tagName).toBe('STRONG');
     expect(screen.getByTestId('r')).toHaveTextContent('1m');
-    // render 产物不是字符串——可访问名称回落到完整文字描述。
     expect(screen.getByTestId('r').parentElement).toHaveAttribute(
       'aria-label',
       '1 minute, 0 seconds remaining',
@@ -152,8 +144,6 @@ describe('Countdown', () => {
   it('keeps per-second updates out of live regions', () => {
     render(<Countdown value={BASE + 3600_000} />);
     const root = screen.getByText('01:00:00');
-    // StreamA11y 取舍：每秒文本跳动不做 live 播报（SR 刷屏），完整
-    // 剩余时间只暴露在可查询的 accessible name 上。
     expect(root).not.toHaveAttribute('aria-live');
     expect(root).not.toHaveAttribute('role');
     expect(document.querySelectorAll('[aria-live], [role="status"], [role="timer"]')).toHaveLength(0);
@@ -175,7 +165,6 @@ describe('Countdown', () => {
   });
 
   it('has no axe violations', async () => {
-    // axe-core 内部依赖真实定时器——fake timers 下会挂起。
     vi.useRealTimers();
     const { axe } = await import('jest-axe');
     const { container } = render(

@@ -26,7 +26,6 @@ import {
 
 const SIZES = ['sm', 'md', 'lg'] as const;
 
-/** Fires toasts through the container — must sit inside ToastContainer. */
 function ToastActions() {
   const toast = useToast();
   return (
@@ -49,7 +48,6 @@ function ToastActions() {
   );
 }
 
-// ─── ConfigProvider ────────────────────────────────────────────
 export default function ConfigProviderDemo() {
   const [size, setSize] = useState<(typeof SIZES)[number]>('lg');
   const [compact, setCompact] = useState(false);

@@ -33,7 +33,6 @@ describe('mask engine', () => {
     expect(unmask('(123) 456-7890', PHONE)).toBe('1234567890');
     expect(unmask('(123', PHONE)).toBe('123');
     expect(unmask('', PHONE)).toBe('');
-    // Values without literals resolve positionally.
     expect(unmask('1234567890', PHONE)).toBe('1234567890');
   });
 
@@ -58,7 +57,6 @@ describe('applyMaskEdit engine', () => {
   });
 
   it('accepts a digit mid-string keeping later content and caret', () => {
-    // Caret before the 5, typing 9 inserts into slot 3.
     expect(applyEdit('(123) 456', '(123) 9456', 7, PHONE)).toEqual({
       type: 'edit',
       value: '(123) 945-6',
@@ -90,7 +88,6 @@ describe('applyMaskEdit engine', () => {
   });
 
   it('skips over a literal the user typed themselves', () => {
-    // '(' belongs to the mask — no value change, caret jumps to the slot.
     expect(applyEdit('(123) 456', '(123)) 456', 5, PHONE)).toEqual({
       type: 'skip',
       caret: 6,
@@ -98,7 +95,6 @@ describe('applyMaskEdit engine', () => {
   });
 
   it('backspaces a slot char mid-string with the caret at the hole', () => {
-    // Deleting the '4' of (123) 456.
     expect(applyEdit('(123) 456', '(123) 56', 6, PHONE)).toEqual({
       type: 'edit',
       value: '(123) 56',
@@ -107,7 +103,6 @@ describe('applyMaskEdit engine', () => {
   });
 
   it('backspace over a literal deletes the preceding slot char', () => {
-    // Caret after the space of (123) 45, backspacing hits the literal.
     expect(applyEdit('(123) 45', '(123)45', 5, PHONE, 'backward')).toEqual({
       type: 'edit',
       value: '(124) 5',
@@ -129,7 +124,6 @@ describe('applyMaskEdit engine', () => {
   });
 
   it('replaces a selection in one edit', () => {
-    // User selected '456' and typed '789'.
     expect(applyEdit('(123) 456-7890', '(123) 789-7890', 9, PHONE)).toEqual({
       type: 'edit',
       value: '(123) 789-7890',
@@ -164,8 +158,6 @@ describe('MaskedInput', () => {
     render(<MaskedInput mask={PHONE} value="(123) 456" aria-label="phone" />);
     const input = screen.getByRole<HTMLInputElement>('textbox');
     input.focus();
-    // Caret before the 5 (position 7): typing 8 inserts into slot 4 and
-    // the caret lands right after the inserted 8 (position 8).
     await user.type(input, '8', { skipClick: true, initialSelectionStart: 7 });
     expect(input).toHaveValue('(123) 485-6');
     expect(input.selectionStart).toBe(8);
@@ -176,7 +168,6 @@ describe('MaskedInput', () => {
     render(<MaskedInput mask={PHONE} value="(123) 456" aria-label="phone" />);
     const input = screen.getByRole<HTMLInputElement>('textbox');
     input.focus();
-    // Backspacing the 4 (caret before the 5).
     await user.type(input, '{backspace}', {
       skipClick: true,
       initialSelectionStart: 7,
@@ -190,7 +181,6 @@ describe('MaskedInput', () => {
     render(<MaskedInput mask={PHONE} value="(123) 45" aria-label="phone" />);
     const input = screen.getByRole<HTMLInputElement>('textbox');
     input.focus();
-    // Right before the 4 (position 6), after the space.
     await user.type(input, '{backspace}', {
       skipClick: true,
       initialSelectionStart: 6,
@@ -248,8 +238,6 @@ describe('MaskedInput', () => {
   });
 
   it('normalizes a non-conforming external value', () => {
-    // Uncontrolled sugar ignores later plain `value` props by design —
-    // the normalization contract lives on the controlled Core.
     const onChange = vi.fn();
     const { rerender } = render(
       <MaskedInputCore value="" onChange={onChange} mask={PHONE} aria-label="core" />
@@ -330,7 +318,6 @@ describe('MaskedInputCore', () => {
     const input = screen.getByRole<HTMLInputElement>('textbox');
     fireEvent.input(input, { target: { value: '(123' } });
     expect(onChange).toHaveBeenCalledWith('(123');
-    // Controlled: the DOM follows the value the parent sends back.
     rerender(
       <MaskedInputCore value="(123" onChange={onChange} mask={PHONE} aria-label="core" />
     );

@@ -12,7 +12,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── CopyButton / Snippet ──────────────────────────────────────
 export default function CopyButtonDemo() {
   return (
     <DemoPage

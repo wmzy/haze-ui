@@ -9,17 +9,12 @@ type TimePickerCoreProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
-  /** Forwarded to the `<input>` element. */
   ref?: Ref<HTMLInputElement>;
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
   'value' | 'onChange' | 'type' | 'placeholder'
 >;
 
-/* Native core input deltas on the shared picker field skin
-   (utils/field-skin.ts): the editable input fills its host and carries
-   the disabled and placeholder arms. Composed with `pickerFieldInput`
-   at the input — additive properties only. */
 const input = css`
   width: 100%;
 

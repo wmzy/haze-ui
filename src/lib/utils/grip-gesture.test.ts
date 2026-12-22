@@ -68,7 +68,6 @@ describe('axisKeyDelta', () => {
     expect(
       axisKeyDelta('End', { orientation: 'horizontal', rtl: false, step: 5 })
     ).toBe(PARK_DELTA);
-    // RTL does not remap parking keys: Home always parks the lead at lo.
     expect(
       axisKeyDelta('Home', { orientation: 'horizontal', rtl: true, step: 5 })
     ).toBe(-PARK_DELTA);
@@ -79,7 +78,6 @@ describe('axisKeyDelta', () => {
 
   it('returns null for keys the platform should keep', () => {
     for (const key of ['Enter', 'Tab', ' ', 'a', 'ArrowDown']) {
-      // ArrowDown is not a horizontal-axis key.
       expect(
         axisKeyDelta(key, { orientation: 'horizontal', rtl: false, step: 5 })
       ).toBeNull();
@@ -96,8 +94,6 @@ describe('PARK_DELTA clamp math', () => {
     const current = 40;
     const lo = 10;
     const hi = 70;
-    // Finite start + MAX_SAFE_INTEGER stays finite, so clamp saturates
-    // exactly onto the pin instead of collapsing to Infinity.
     expect(Number.isFinite(current + PARK_DELTA)).toBe(true);
     expect(Number.isFinite(current - PARK_DELTA)).toBe(true);
     expect(clamp(current - PARK_DELTA, lo, hi)).toBe(lo);
@@ -105,7 +101,6 @@ describe('PARK_DELTA clamp math', () => {
   });
 
   it('parks an already-pinned lead as a no-op rather than an overshoot', () => {
-    // Home on a lead already sitting at lo stays exactly at lo.
     expect(clamp(30 - PARK_DELTA, 30, 70)).toBe(30);
   });
 });

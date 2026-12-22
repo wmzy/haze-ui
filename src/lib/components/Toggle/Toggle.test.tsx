@@ -106,8 +106,6 @@ describe('ToggleCore', () => {
   });
 
   it("wears Button's shared variant surfaces: ghost at rest, solid pressed", () => {
-    // Toggle composes utils/button-variant-skin's arms instead of local
-    // copies — the surfaces swap exclusively with the pressed state.
     const { rerender } = render(
       <ToggleCore pressed={false} onPressedChange={() => undefined} aria-label="core" />
     );
@@ -164,9 +162,7 @@ describe('Toggle as polymorphism', () => {
     expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', '/bold');
     expect(link).toHaveAttribute('data-order', 'first');
-    // the button-only default is gated — anchors don't carry it
     expect(link).not.toHaveAttribute('type');
-    // the pressed-state wiring follows the rendered element
     expect(link).toHaveAttribute('aria-pressed', 'false');
     expect(link).toHaveAttribute('data-slot', 'toggle');
   });

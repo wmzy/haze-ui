@@ -3,15 +3,8 @@ import type { ControlOrValue } from 'react-use-control';
 import { createContext, useContext, useMemo } from 'react';
 import { useControl } from 'react-use-control';
 
-/**
- * Radio-group state shared by the Menu and DropdownMenu families
- * (the same seam as utils/submenu): the group owns the single selected
- * value through `useControl`, the items read it and request changes.
- */
 type MenuRadioGroupState = {
-  /** Currently selected value ('' = nothing selected). */
   value: string;
-  /** Selects `next`; a no-op (no event) when already selected. */
   select: (next: string) => void;
 };
 
@@ -21,7 +14,6 @@ const MenuRadioGroupContext = createContext<MenuRadioGroupState | undefined>(
 
 export const MenuRadioGroupProvider = MenuRadioGroupContext.Provider;
 
-/** Group-side state: controllable `value` + change notification. */
 export function useMenuRadioGroup(
   value: ControlOrValue<string> | undefined,
   onValueChange?: (value: string) => void
@@ -40,7 +32,6 @@ export function useMenuRadioGroup(
   );
 }
 
-/** Item-side state: whether this item is the selected one, plus select. */
 export function useMenuRadioItem(itemValue: string): {
   checked: boolean;
   select: () => void;

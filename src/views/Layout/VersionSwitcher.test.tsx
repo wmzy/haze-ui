@@ -3,18 +3,6 @@ import userEvent from '@testing-library/user-event';
 
 import VersionSwitcher from './VersionSwitcher';
 
-/*
- * 通道/版本与清单都是构建产物（version-info 读 git、versions.json 读
- * GitHub API），测试里全部 mock 固定，避免环境漂移影响断言（与
- * VersionBadge.test 同一思路，getter 保证每个用例读到当次状态）。
- * 组件在模块顶层就读 versions.json，mock getter 会在测试文件的 const
- * 初始化之前执行，因此可变状态必须放进 vi.hoisted。
- * i18n 的 chrome.version 键由 wave manifest 补进词典，这里直接钉住
- * 标签文案，测试不依赖 manifest 应用时序。
- *
- * 跳转 URL 用 hash 形式：jsdom 只实现 same-document 导航，hash assign
- * 能真实落地，正好断言「选中 → 跳到该条目 url」的接线。
- */
 const { channelState, defaultEntries, manifestState } = vi.hoisted(() => {
   type Entry = { version: string; url: string };
   const channelState: { channel: 'stable' | 'dev'; version: string } = {
@@ -56,8 +44,6 @@ vi.mock('@/views/i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/views/i18n')>();
   return {
     ...actual,
-    // 渲染期才调用真实 hook（mock 工厂在模块加载期执行，此时调用
-    // useContext 会因没有 React dispatcher 而抛错）。
     useSiteLocale: () => {
       const base = actual.useSiteLocale();
       return {
@@ -164,7 +150,6 @@ describe('VersionSwitcher (current version missing from manifest)', () => {
   beforeEach(() => {
     channelState.channel = 'stable';
     channelState.version = 'v9.9.9';
-    // 旧快照内嵌的清单可能不含「当前版本」（生成时该版本尚未发布）。
     manifestState.entries = [
       { version: 'v2.0.0', url: '#latest' },
       { version: 'dev', url: '#dev' },

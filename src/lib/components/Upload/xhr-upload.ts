@@ -1,22 +1,13 @@
 import type { UploadRequest, UploadRequestOptions } from './types';
 
 type XhrUploadConfig = {
-  /** Upload endpoint URL. */
   action: string;
-  /** HTTP method — defaults to `POST`. */
   method?: string;
-  /** Extra request headers. */
   headers?: Record<string, string>;
-  /** Form field name carrying the file — defaults to `file`. */
   name?: string;
-  /** Extra form fields appended alongside the file. */
   data?: Record<string, string | Blob>;
 };
 
-/** Builds the executor used when only `action` (plus optional
- * `method`/`headers`/`name`/`data`) is given: a multipart FormData
- * upload via XHR with progress wired to `xhr.upload.onprogress` and
- * abort wired to `xhr.abort()`. */
 function createXhrRequest(config: XhrUploadConfig): UploadRequest {
   return (file: File, options: UploadRequestOptions) =>
     new Promise<void>((resolve, reject) => {

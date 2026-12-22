@@ -107,7 +107,6 @@ const starCount = css`
   font-weight: var(--haze-weight-normal);
 `;
 
-/* 页头版本徽标：链接到当前文档对应 tag 的源码 tree。 */
 const versionTag = css`
   color: var(--haze-color-text-muted);
   font-family: var(--haze-font-mono);
@@ -140,7 +139,6 @@ const sidebar = css`
   }
 `;
 
-/* 品牌行：品牌字标 + 版本徽标（VersionBadge，链接 Changelog）。 */
 const brandRow = css`
   display: flex;
   align-items: center;
@@ -182,7 +180,6 @@ const navLink = css`
   }
 `;
 
-/* 指南链接的一行摘要（仅 zh 模式渲染；en 侧边栏保持原样）。 */
 const navSummary = css`
   padding: 0 var(--haze-space-4);
   margin-top: calc(-1 * var(--haze-space-1));
@@ -234,7 +231,6 @@ const mainContent = css`
   background: var(--haze-color-bg);
 `;
 
-/* 与 MOBILE_QUERY 保持同一断点；CSS 负责隐藏，JS 负责汉堡/Drawer。 */
 const menuBtnWrap = css`
   display: flex;
 
@@ -253,8 +249,6 @@ const MOBILE_QUERY = '(max-width: 768px)';
 
 const ALL_ITEMS: ComponentItem[] = COMPONENT_GROUPS.flatMap((g) => g.items);
 
-/* 搜索候选以展示名小写为键（与 props.json 的 routeKey 一致），便于命中
- * 位置直接对展示名高亮；ALIASES 按 route 键入，这里换算到搜索键。 */
 const SEARCH_NAMES = ALL_ITEMS.map((item) => item.name.toLowerCase());
 
 const ITEM_BY_SEARCH_NAME = new Map(
@@ -270,8 +264,6 @@ for (const item of ALL_ITEMS) {
 const REPO = 'wmzy/haze-ui';
 const STAR_CACHE_KEY = 'haze-ui-stars';
 
-/* Localized group title: zh overrides sit in the locale dictionary keyed
- * by the canonical English group name; unknown groups fall back to it. */
 function groupLabel(groups: Record<string, string>, name: string): string {
   return groups[name] ?? name;
 }
@@ -285,7 +277,6 @@ function useStarCount(): number | null {
       if (cached.v != null && cached.t && Date.now() - cached.t < 3600_000)
         return cached.v;
     } catch {
-      /* ignore */
     }
     return null;
   });
@@ -303,9 +294,7 @@ function useStarCount(): number | null {
           );
         }
       })
-      .catch(() => {
-        /* offline */
-      });
+      .catch(() => undefined);
   }, []);
 
   return count;
@@ -314,7 +303,6 @@ function useStarCount(): number | null {
 type SidebarNavProps = {
   search: string;
   onSearchChange: (value: string) => void;
-  /** 抽屉内导航后收起（桌面侧边栏不传）。 */
   onNavigate?: () => void;
 };
 
@@ -326,8 +314,6 @@ function SidebarNav({ search, onSearchChange, onNavigate }: SidebarNavProps) {
   );
   const searching = search.trim() !== '';
 
-  /* 指南摘要行：仅非 en 语言渲染（en 侧边栏保持零变化），摘要文本走词典。
-   * 放在 Link 外侧，避免污染链接的 accessible name。 */
   const guideSummary = (summary: string) =>
     locale !== 'en' ? <div className={navSummary}>{summary}</div> : null;
 
@@ -593,12 +579,9 @@ export default function Layout() {
   const stars = useStarCount();
 
   const [search, setSearch] = useState('');
-  // Drawer 的 open 是 ControlOrValue：传原始布尔值等于非受控初值（后续
-  // prop 变化会被忽略），要随汉堡按钮切换必须传 Control。
   const [, setDrawerOpen, drawerOpenCtrl] = useControl(undefined, false);
   const isMobile = useMediaQuery(MOBILE_QUERY);
 
-  // 断点回到桌面时收起抽屉，常驻侧边栏接管导航。
   useEffect(() => {
     if (!isMobile) setDrawerOpen(false);
   }, [isMobile, setDrawerOpen]);
@@ -613,7 +596,6 @@ export default function Layout() {
       x-class={[themeClass, spacing, typography]}
       style={activeCustomThemeStyle}
     >
-      {/* dev 通道（/dev/ 子树部署）提示横幅；stable 构建不挂载。 */}
       {isDevDocs && <DevDocsBanner />}
       <header className={header}>
         <div className={menuBtnWrap}>

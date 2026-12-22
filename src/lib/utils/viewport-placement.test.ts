@@ -2,7 +2,6 @@ import { expect } from 'vitest';
 
 import { addViewportPlacementListener } from './viewport-placement';
 
-/** Capture the internal listener the wiring registers for each event. */
 function captureListeners(subscribe: () => () => void) {
   const addSpy = vi.spyOn(window, 'addEventListener');
   const removeSpy = vi.spyOn(window, 'removeEventListener');
@@ -23,7 +22,6 @@ function captureListeners(subscribe: () => () => void) {
   };
 }
 
-/** 假 rAF：只排队回调，cancel 按 handle 真正丢帧，测试显式逐帧驱动。 */
 function installFakeRaf() {
   const frames = new Map<number, FrameRequestCallback>();
   let nextHandle = 0;
@@ -85,7 +83,6 @@ describe('addViewportPlacementListener', () => {
     fakeRaf.flush();
     expect(place).toHaveBeenCalledOnce();
 
-    // Frame done — the next burst schedules a fresh one.
     listeners.get('scroll')!(new Event('scroll'));
     expect(fakeRaf.pending()).toBe(1);
     fakeRaf.flush();
@@ -106,7 +103,6 @@ describe('addViewportPlacementListener', () => {
     expect(removed).toBe(2);
     expect(fakeRaf.pending()).toBe(0);
 
-    // A frame fired after teardown must not place.
     fakeRaf.flush();
     expect(place).not.toHaveBeenCalled();
   });

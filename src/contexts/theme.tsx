@@ -46,7 +46,6 @@ function migrateTheme(t: Record<string, unknown>): CustomTheme | null {
   if (rec.light && rec.dark && typeof rec.light === 'object' && typeof rec.dark === 'object') {
     return t as unknown as CustomTheme;
   }
-  // migrate flat tokens → both light and dark
   const flat = tokens as Record<string, string>;
   return {id: t.id, name: t.name, tokens: {light: {...flat}, dark: {...flat}}};
 }

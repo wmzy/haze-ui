@@ -1592,7 +1592,7 @@ function BannerSection() {
         <Banner color='info'>This is an informational banner.</Banner>
         <Banner color='success'>Operation completed successfully.</Banner>
         <Banner color='warning'>Please review your settings.</Banner>
-        <Banner color='danger' onClose={() => { /* dismiss */ }}>Something went wrong.</Banner>
+        <Banner color='danger' onClose={() => undefined}>Something went wrong.</Banner>
       </div>
     </div>
   );
@@ -1670,7 +1670,7 @@ function TagGroupSection() {
       <TagGroup>
         <TagGroupItem>React</TagGroupItem>
         <TagGroupItem>TypeScript</TagGroupItem>
-        <TagGroupItem onClose={() => { /* remove */ }}>Closable</TagGroupItem>
+        <TagGroupItem onClose={() => undefined}>Closable</TagGroupItem>
       </TagGroup>
     </div>
   );

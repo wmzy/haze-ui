@@ -9,12 +9,6 @@ import BottomSheet from './BottomSheet';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/**
- * jsdom 30 没有 matchMedia；viewTransition 的 reduced-motion 守卫在组件
- * 顶层订阅 prefers-reduced-motion（useViewTransitionFlip）。安装可翻转的
- * 完整 stub（默认不匹配），afterEach 卸载——真实 MQL 语义：matches 在
- * 调用时读当前值，change 同步派发 listener。
- */
 function installReducedMotionMedia() {
   const listeners = new Set<() => void>();
   let matches = false;
@@ -22,7 +16,7 @@ function installReducedMotionMedia() {
   window.matchMedia = ((query: string) => {
     if (query !== REDUCED_MOTION_QUERY) throw new Error(`unexpected query: ${query}`);
     return {
-      matches, // matchMedia 每次被调用时读取闭包当前值，语义同真实 MQL
+      matches,
       media: query,
       onchange: null,
       addEventListener: (type: string, listener: () => void) => {
@@ -54,9 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'matchMedia');
-  // view-transition 用例在 document 上挂的 stub 清理回「引擎不支持」态
   Reflect.deleteProperty(document, 'startViewTransition');
-  // 键盘用例挂的 visualViewport stub 同样清回「引擎不支持」态
   Reflect.deleteProperty(window, 'visualViewport');
 });
 
@@ -89,7 +81,6 @@ describe('BottomSheet', () => {
     render(<BottomSheet open>Content</BottomSheet>);
     const overlay = screen.getByText('Content').closest('[class]')?.parentElement;
     if (overlay) await user.click(overlay);
-    // Presence 退场跨 rAF，jsdom 无 CSS 时长也需异步等待卸载
     await waitFor(() =>
       expect(screen.queryByText('Content')).not.toBeInTheDocument()
     );
@@ -194,7 +185,6 @@ describe('BottomSheet imperative handle', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     act(() => ref.current!.close());
-    // Presence 退场跨 rAF，jsdom 无 CSS 时长也需异步等待卸载
     await waitFor(() =>
       expect(screen.queryByText('Sheet content')).not.toBeInTheDocument()
     );
@@ -209,8 +199,6 @@ describe('BottomSheet imperative handle', () => {
       </BottomSheet>
     );
     act(() => ref.current!.close());
-    // BottomSheet 没有原生 close 事件可等：所有关闭路径（遮罩点击、
-    // Escape、handle）都走同一个 handleClose，onClose 同步发出一次。
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.queryByText('Sheet content')).not.toBeInTheDocument()
@@ -259,9 +247,7 @@ describe('BottomSheet imperative handle', () => {
       </>
     );
     const opener = screen.getByText('Open sheet');
-    // user.click 会把焦点移到按钮上，handle.open 后它就是被记录的 opener
     await user.click(opener);
-    // autoFocus 把焦点移进了 sheet
     expect(screen.getByText('Sheet action')).toHaveFocus();
     act(() => ref.current!.focusTrigger());
     expect(opener).toHaveFocus();
@@ -274,8 +260,6 @@ describe('BottomSheet imperative handle', () => {
         <p>Sheet content</p>
       </BottomSheet>
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -286,19 +270,9 @@ describe('BottomSheet imperative handle', () => {
   });
 });
 
-/**
- * jsdom 没有 startViewTransition——按组件的真实消费面 stub：捕获旧快照
- * 后同步调用 update callback（真实浏览器是异步调用；这里同步即可验证
- * 「callback 内 flushSync 同步 setState」的契约）。返回带
- * ready/finished 的假 ViewTransition 供组件挂 no-op catch。
- * mountedAfterUpdate 记录 update 返回那一刻 sheet 是否已在 DOM——
- * BottomSheet 的关闭态本就不在文档里，探针用存在性而非 data-state。
- */
 function stubStartViewTransition(mountedAfterUpdate: boolean[]) {
   const spy = vi.fn((update: () => void) => {
     update();
-    // flushSync 的效果就体现在这里：update 返回时新状态已同步提交进
-    // DOM（没有 flushSync 的话此刻还是旧值）
     mountedAfterUpdate.push(screen.queryByRole('dialog') !== null);
     return {
       ready: Promise.resolve(),
@@ -324,7 +298,6 @@ describe('BottomSheet view transitions', () => {
     act(() => ref.current!.open());
 
     expect(spy).toHaveBeenCalledTimes(1);
-    // update callback 返回时 sheet 已挂载——flushSync 的同步提交语义
     expect(mountedAfterUpdate).toEqual([true]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -341,7 +314,6 @@ describe('BottomSheet view transitions', () => {
       fireEvent.click(screen.getByRole('dialog').parentElement!);
     });
     expect(spy).toHaveBeenCalledTimes(1);
-    // handleClose：VT 包翻转，onClose 仍同步恰好一次
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -361,14 +333,12 @@ describe('BottomSheet view transitions', () => {
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(1);
 
-    // Esc：翻转走 VT（第 2 次）
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(spy).toHaveBeenCalledTimes(2);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
 
-    // 重开（第 3 次）、handle.close（第 4 次）——同一出口
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(3);
     act(() => ref.current!.close());
@@ -384,7 +354,6 @@ describe('BottomSheet view transitions', () => {
     render(<BottomSheet open>Content</BottomSheet>);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(spy).not.toHaveBeenCalled();
-    // 无 VT：状态直接落地，不经 update callback
     expect(mountedAfterUpdate).toEqual([]);
   });
 
@@ -415,7 +384,6 @@ describe('BottomSheet view transitions', () => {
   });
 
   it('falls back to direct flips when the engine lacks startViewTransition', async () => {
-    // 无 stub（afterEach 也保证清理）：jsdom 原生没有该 API
     expect(typeof document.startViewTransition).not.toBe('function');
     const ref = createRef<BottomSheetHandle>();
     render(
@@ -432,9 +400,6 @@ describe('BottomSheet view transitions', () => {
   });
 });
 
-// ─── swipe-to-dismiss 手势 ─────────────────────────────────────────
-// jsdom 无布局：阈值依赖的 sheet 高度用 rect mock 给出真实值（dnd-kit
-// 键盘排序测试同型），否则 getBoundingClientRect 恒 0、阈值塌缩到 1px。
 function mockSheetHeight(sheet: HTMLElement, height: number) {
   sheet.getBoundingClientRect = () =>
     ({ width: 320, height, top: 0, left: 0, right: 320, bottom: height, x: 0, y: 0, toJSON: () => ({}) });
@@ -449,17 +414,14 @@ describe('BottomSheet swipe-to-dismiss', () => {
       </BottomSheet>
     );
     const sheet = screen.getByRole('dialog');
-    mockSheetHeight(sheet, 400); // 阈值 = min(88, 400/4) = 88
+    mockSheetHeight(sheet, 400);
 
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 100, button: 0 });
     fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 150 });
-    // 拖拽实时跟随（位移 = clientY 差值）
     expect(sheet.style.transform).toBe('translateY(50px)');
-    fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 300 }); // 200 ≥ 88
+    fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 300 });
 
-    // 与遮罩点击/Escape/handle.close 同一个 handleClose：恰好一次
     expect(onClose).toHaveBeenCalledTimes(1);
-    // 走既有 Presence 退场：sheet 最终卸载
     await waitFor(() =>
       expect(screen.queryByText('Sheet content')).not.toBeInTheDocument()
     );
@@ -476,11 +438,10 @@ describe('BottomSheet swipe-to-dismiss', () => {
     mockSheetHeight(sheet, 400);
 
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 100, button: 0 });
-    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 140 }); // 40 < 88
+    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 140 });
     expect(sheet.style.transform).toBe('translateY(40px)');
     fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 140 });
 
-    // 回弹：translate 归零，动画时长走 motion token（reduce 下自动归零）
     expect(sheet.style.transform).toBe('');
     expect(sheet.style.transition).toBe(
       'transform var(--haze-duration-fast) var(--haze-ease)'
@@ -502,7 +463,6 @@ describe('BottomSheet swipe-to-dismiss', () => {
     const scroller = screen.getByTestId('scroller');
     mockSheetHeight(sheet, 400);
 
-    // 嵌套滚动容器未滚到顶：同样的下拉不接管（touch 惯例）
     scroller.scrollTop = 60;
     fireEvent.pointerDown(scroller, { pointerId: 1, clientY: 100, button: 0 });
     fireEvent.pointerMove(scroller, { pointerId: 1, clientY: 300 });
@@ -510,7 +470,6 @@ describe('BottomSheet swipe-to-dismiss', () => {
     fireEvent.pointerUp(scroller, { pointerId: 1, clientY: 300 });
     expect(onClose).not.toHaveBeenCalled();
 
-    // sheet 自身滚动容器同理
     fireEvent.pointerDown(sheet, { pointerId: 2, clientY: 100, button: 0 });
     sheet.scrollTop = 40;
     fireEvent.pointerMove(sheet, { pointerId: 2, clientY: 300 });
@@ -518,7 +477,6 @@ describe('BottomSheet swipe-to-dismiss', () => {
     expect(sheet.style.transform).toBe('');
     expect(onClose).not.toHaveBeenCalled();
 
-    // 滚回顶部后，同样的手势恢复接管并关闭
     sheet.scrollTop = 0;
     fireEvent.pointerDown(sheet, { pointerId: 3, clientY: 100, button: 0 });
     fireEvent.pointerMove(sheet, { pointerId: 3, clientY: 300 });
@@ -535,7 +493,7 @@ describe('BottomSheet swipe-to-dismiss', () => {
     const sheet = screen.getByRole('dialog');
     mockSheetHeight(sheet, 400);
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 300, button: 0 });
-    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 100 }); // 向上
+    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 100 });
     fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 100 });
     expect(sheet.style.transform).toBe('');
     expect(screen.getByText('Sheet content')).toBeInTheDocument();
@@ -551,10 +509,8 @@ describe('BottomSheet swipe-to-dismiss', () => {
     const sheet = screen.getByRole('dialog');
     mockSheetHeight(sheet, 400);
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 100, button: 0 });
-    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 400 }); // 已在拖拽中
+    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 400 });
     expect(sheet.style.transform).toBe('translateY(300px)');
-    // 引擎抢走手势（原生滚动/多指）：不关闭，回弹。
-    // RTL 的 fireEvent 事件表没有 pointercancel，直接派发原生事件
     fireEvent(
       sheet,
       new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 })
@@ -573,7 +529,6 @@ describe('BottomSheet swipe-to-dismiss', () => {
     );
     const sheet = screen.getByRole('dialog');
     mockSheetHeight(sheet, 400);
-    // 超阈值的完整拖拽序列：无位移、无关闭——pointer 监听根本未挂
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 100, button: 0 });
     fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 400 });
     fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 400 });
@@ -583,12 +538,6 @@ describe('BottomSheet swipe-to-dismiss', () => {
   });
 });
 
-// ─── 虚拟键盘避让 ──────────────────────────────────────────────────
-/**
- * jsdom 没有 visualViewport——按组件的真实消费面 stub：可变
- * height/offsetTop + resize/scroll 监听（dispatch 同步派发）。
- * 键盘弹出 = 视口高度收缩；键盘上推 = offsetTop 增加。
- */
 function installVisualViewport(initial: { height: number; offsetTop?: number }) {
   const listeners = {
     resize: new Set<() => void>(),
@@ -616,12 +565,10 @@ function installVisualViewport(initial: { height: number; offsetTop?: number }) 
     configurable: true,
   });
   return {
-    /** 模拟键盘弹出/收起：视口高度变化并派发 resize。 */
     resize(nextHeight: number) {
       base.height = nextHeight;
       for (const listener of [...listeners.resize]) listener();
     },
-    /** 模拟键盘上推视口：offsetTop 变化并派发 scroll。 */
     pushBy(nextOffsetTop: number) {
       base.offsetTop = nextOffsetTop;
       for (const listener of [...listeners.scroll]) listener();
@@ -640,27 +587,20 @@ describe('BottomSheet virtual keyboard', () => {
     );
     const sheet = screen.getByRole('dialog');
 
-    // 键盘未弹出：inset 0，仅 dvh 基线（无 transform 写入）。
-    // jsdom 的 CSS 引擎会把 calc(100dvh - 0px) 归一化去掉 calc 壳
-    // （31.x 起把 - 0px 进一步改写为 + 0px），断言取语义片段而非
-    // 整个序列化串
     expect(sheet.style.maxHeight).toContain('80dvh');
     expect(sheet.style.maxHeight).toMatch(/100dvh [+-] 0px/);
     expect(sheet.style.transform).toBe('');
 
-    // 聚焦 input + 键盘弹出（视口收缩 400 → inset = innerHeight - 400）
     fireEvent.focus(screen.getByLabelText('Name'));
     const inset = window.innerHeight - 400;
     act(() => keyboard.resize(400));
 
-    // inset 以自定义属性暴露，同时驱动上移与最大高度钳制
     expect(sheet.style.getPropertyValue('--haze-sheet-kb-inset')).toBe(
       `${inset}px`
     );
     expect(sheet.style.maxHeight).toContain(`100dvh - ${inset}px`);
     expect(sheet.style.transform).toBe(`translateY(-${inset}px)`);
 
-    // 键盘收起：回到基线
     act(() => keyboard.resize(window.innerHeight));
     expect(sheet.style.getPropertyValue('--haze-sheet-kb-inset')).toBe('0px');
     expect(sheet.style.transform).toBe('');
@@ -676,14 +616,12 @@ describe('BottomSheet virtual keyboard', () => {
     const sheet = screen.getByRole('dialog');
     act(() => keyboard.resize(500));
     act(() => keyboard.pushBy(100));
-    // inset = innerHeight - 500 - 100（上推的偏移同样算键盘占用）
     expect(sheet.style.transform).toBe(
       `translateY(-${window.innerHeight - 500 - 100}px)`
     );
   });
 
   it('degrades to the dvh baseline when visualViewport is missing', () => {
-    // 无 stub：SSR/jsdom 环境静默降级，不抛错
     render(
       <BottomSheet open virtualKeyboard>
         <p>Sheet content</p>
@@ -705,7 +643,7 @@ describe('BottomSheet virtual keyboard', () => {
       </BottomSheet>
     );
     const sheet = screen.getByRole('dialog');
-    expect(keyboard.listenerCount()).toBe(2); // resize + scroll
+    expect(keyboard.listenerCount()).toBe(2);
 
     fireEvent.keyDown(sheet, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -714,7 +652,6 @@ describe('BottomSheet virtual keyboard', () => {
     );
     expect(keyboard.listenerCount()).toBe(0);
 
-    // 卸载后的视口变化不再触达组件（无监听可派发）
     expect(() => act(() => keyboard.resize(300))).not.toThrow();
   });
 
@@ -732,11 +669,9 @@ describe('BottomSheet virtual keyboard', () => {
     mockSheetHeight(sheet, 400);
 
     fireEvent.pointerDown(sheet, { pointerId: 1, clientY: 100, button: 0 });
-    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 140 }); // 40 < 88
-    // 拖拽位移叠加在键盘上移之上：40 - inset
+    fireEvent.pointerMove(sheet, { pointerId: 1, clientY: 140 });
     expect(sheet.style.transform).toBe(`translateY(${40 - inset}px)`);
     fireEvent.pointerUp(sheet, { pointerId: 1, clientY: 140 });
-    // 回弹落点是键盘上方的 resting 位，而不是 0
     expect(sheet.style.transform).toBe(`translateY(-${inset}px)`);
     expect(onClose).not.toHaveBeenCalled();
   });

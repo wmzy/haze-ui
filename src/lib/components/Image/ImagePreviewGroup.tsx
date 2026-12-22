@@ -13,35 +13,13 @@ import {
 } from './ImageGalleryContext';
 import { resolveImagePreviewConfig } from './image-preview-config';
 
-/**
- * AntD `Image.PreviewGroup` counterpart: wrap `Image` children in a
- * gallery and every child with `preview` enabled delegates its click to
- * ONE shared overlay — opened straight at the clicked image — with
- * prev/next arrows, an `n / total` counter, ArrowLeft/ArrowRight keys
- * (wrap-around) and a keyboard-focusable thumbnail strip (drop it with
- * `showThumbnails={false}`). The group's `preview` config governs the
- * shared overlay (zoom/rotate) and mirrors Image's own prop shape;
- * `preview={false}` renders every child inert.
- */
 
 type GalleryEntry = GalleryImage & { id: number };
 
 type ImagePreviewGroupProps = {
   children: ReactNode;
-  /**
-   * The gallery's active image. A plain number is the uncontrolled
-   * starting position; pass a control to drive navigation from the
-   * outside (thumbnail clicks, arrows and keys all commit through it).
-   */
   index?: ControlOrValue<number>;
-  /**
-   * Shared overlay configuration, same shape as Image's `preview` prop:
-   * `true` (default) turns on every control, an object opts out per
-   * control (`zoom: false`, `rotate: false`), `false` disables the
-   * overlay for every child.
-   */
   preview?: boolean | ImagePreviewConfig;
-  /** The thumbnail strip is rendered (default true). */
   showThumbnails?: boolean;
 };
 
@@ -54,9 +32,6 @@ export default function ImagePreviewGroup({
   const { enabled: previewEnabled, zoom: zoomEnabled, rotate: rotateEnabled } =
     resolveImagePreviewConfig(preview);
 
-  // Entries state drives the overlay render; entriesRef gives the
-  // register/unregister/activate callbacks a synchronous view of the
-  // same list (lookup by id) without stale-closure misses.
   const [entries, setEntries] = useState<GalleryEntry[]>([]);
   const entriesRef = useRef<GalleryEntry[]>([]);
   const idRef = useRef(0);
@@ -65,8 +40,6 @@ export default function ImagePreviewGroup({
   const [, setIndex, indexCtrl] = useControl(indexControl, 0);
 
   const register = useCallback((image: GalleryImage) => {
-    // Registration happens from child mount effects (sibling order =
-    // document order), never during this component's render.
     const id = ++idRef.current;
     entriesRef.current = [...entriesRef.current, { ...image, id }];
     setEntries(entriesRef.current);

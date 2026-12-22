@@ -1,36 +1,3 @@
-/**
- * Demo 构建前运行：产出文档站全局版本切换器（页头 VersionSwitcher）
- * 的数据源 src/generated/versions.json。
- *
- * 三通道部署（.github/workflows/deploy.yml）下文档同时存在于：
- * - stable（release 构建）→ gh-pages 根 /haze-ui/；
- * - dev（main 构建）→ /haze-ui/dev/ 子树；
- * - 历史版本 → /haze-ui/v/{version}/ 只读快照。
- *
- * 清单形态（与 deploy.yml 稳定通道写入站点根 versions.json 的产物同构）：
- * {
- *   "latest": "v1.34.1",
- *   "entries": [
- *     { "version": "v1.34.1", "url": "/haze-ui/" },
- *     { "version": "v1.33.0", "url": "/haze-ui/v/v1.33.0/" },
- *     { "version": "dev",     "url": "/haze-ui/dev/" }
- *   ]
- * }
- * - latest 恒指站点根（每次 stable 发布都会重刷根，无需探测）；
- * - 其余条目仅收录线上确实存在的 /v/{version}/ 快照：GitHub Releases
- *   只说明「发过版」，不保证该版本的文档被归档过（归档机制上线前的
- *   版本、stable 部署未跑的发布都没有快照，线上以 404.html 兜底），
- *   因此逐个 HEAD 探测线上路径，避免切换器提供死链；
- * - dev 通道是固定项，恒在最后。
- *
- * 降级策略（脚本永不非零退出，构建不因它失败）：
- * - Releases API 拉取失败（离线/限流）：若 versions.json 已存在则原样
- *   保留；不存在则用 git tag（退 package.json version）写最小兜底清单；
- * - 单个探测请求失败按「快照不存在」处理（宁缺勿死链）。
- *
- * 幂等：内容未变化时不写文件（versions.json 入库，避免本地 build:demo
- * 弄脏工作区——与 write-version.mjs 同一契约）。
- */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -41,22 +8,15 @@ const target = resolve(defaultRoot(), 'src/generated/versions.json');
 const pkg = JSON.parse(readFileSync(resolve(defaultRoot(), 'package.json'), 'utf8'));
 
 const REPO = 'wmzy/haze-ui';
-/** 线上站点：探测快照存在性用完整 origin；清单内 url 为同源绝对路径。 */
 const SITE_ORIGIN = 'https://wmzy.github.io';
 const SITE_BASE = '/haze-ui/';
-/** 最多收录的 release 数：切换器场景足够，同时控制探测请求数。 */
 const MAX_RELEASES = 30;
 const FETCH_TIMEOUT_MS = 15_000;
 const PROBE_TIMEOUT_MS = 10_000;
-/** 限流/瞬时故障退避重试（匿名 API 每小时 60 次，CI 里容易撞上）。 */
 const API_ATTEMPTS = 3;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/**
- * 带退避的 fetch：网络异常、429、5xx 重试；其余状态（含 404）原样
- * 返回，由调用方按语义处理。最终仍失败则抛出最后一个错误。
- */
 async function fetchWithRetry(url, headers) {
   let lastError = new Error(`fetch failed: ${url}`);
   for (let attempt = 1; attempt <= API_ATTEMPTS; attempt += 1) {
@@ -78,7 +38,6 @@ async function fetchWithRetry(url, headers) {
   throw lastError;
 }
 
-/** GitHub Releases（新→旧）里的版本 tag（v 前缀语义化 tag，去重）。 */
 async function fetchReleaseTags() {
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -102,7 +61,6 @@ async function fetchReleaseTags() {
   return tags;
 }
 
-/** HEAD 探测线上 /v/{version}/ 快照：Pages 对缺失路径返回 404 状态。 */
 async function snapshotExists(tag) {
   try {
     const res = await fetch(`${SITE_ORIGIN}${SITE_BASE}v/${tag}/`, {
@@ -115,7 +73,6 @@ async function snapshotExists(tag) {
   }
 }
 
-/** 兜底 latest：git 最近 tag → package.json version（补 v 前缀）→ 'dev'。 */
 function fallbackLatest() {
   try {
     const tag = execFileSync('git', ['describe', '--tags', '--abbrev=0'], {
@@ -124,7 +81,6 @@ function fallbackLatest() {
     }).trim();
     if (tag) return tag;
   } catch {
-    // 无 git / 无 tag：退 package.json。
   }
   const version = String(pkg.version ?? '');
   return version && version !== '0.0.0-development'
@@ -132,7 +88,6 @@ function fallbackLatest() {
     : 'dev';
 }
 
-/** 离线兜底清单：latest → 根 + dev 固定项（两地址不依赖归档存在）。 */
 function fallbackManifest() {
   const latest = fallbackLatest();
   if (latest === 'dev') {
@@ -189,7 +144,6 @@ async function main() {
   try {
     current = readFileSync(target, 'utf8');
   } catch {
-    // 首次生成。
   }
   if (current === next) {
     console.log('generate-versions: versions.json up to date');
@@ -201,7 +155,5 @@ async function main() {
 }
 
 main().catch((error) => {
-  // 兜底中的兜底：清单缺失只降级切换器 UI，任何未预期异常都不该让
-  // demo 构建失败。
   console.warn(`generate-versions: unexpected failure — ${error?.message ?? error}`);
 });

@@ -12,15 +12,10 @@ import { panelSurface } from '../../utils/panel-skin';
 import { citationIndexBadge, citationLink } from '../../utils/citation-skin';
 
 type InlineCitationProps = {
-  /** Citation number shown in the badge and card header. */
   index?: number;
-  /** When present the card title becomes an external link (new tab). */
   href?: string;
-  /** Source title rendered in the card; links out when `href` is set. */
   title?: ReactNode;
-  /** Excerpt quoted from the source, rendered under the title. */
   snippet?: ReactNode;
-  /** Controllable open state of the source card. */
   open?: ControlOrValue<boolean>;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'title' | 'children'>;
@@ -52,21 +47,12 @@ const badge = css`
     background: var(--haze-color-primary-subtle);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed below
-     at the trigger's x-class — it also brings the forced-colors
-     Highlight arm the local copy never had. */
 
-  /* Forced-colors: the UA would force the border onto CanvasText while
-     the subtle background collapses — keep the badge separated from the
-     text it floats beside. */
   @media (forced-colors: active) {
     border-color: CanvasText;
   }
 `;
 
-/* Call-site deltas on the shared panel surface (utils/panel-skin): the
- * citation card's width bounds and padding step — the surface's
- * border-box sizing keeps both bounds covering the padding too. */
 const panelDeltas = css`
   min-width: 200px;
   max-width: 320px;
@@ -79,10 +65,6 @@ const cardHeader = css`
   gap: var(--haze-space-2);
 `;
 
-/* Call-site delta on the shared citation link (utils/citation-skin):
-   the card title keeps weight-medium whether it links out or not.
-   citationLink declares no font-weight, so the two classes compose
-   order-independently. */
 const titleWeight = css`
   font-weight: var(--haze-weight-medium);
 `;
@@ -146,7 +128,6 @@ export default function InlineCitation({
         className={panelDeltas}
       >
         <div data-slot='citation-header' x-class={cardHeader}>
-          {/* Duplicates the trigger badge — decorative in the card. */}
           <span data-slot='citation-index' aria-hidden='true' x-class={citationIndexBadge}>
             [{index}]
           </span>

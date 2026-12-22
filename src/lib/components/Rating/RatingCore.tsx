@@ -15,10 +15,6 @@ type RatingCoreProps = {
   count?: number;
   allowHalf?: boolean;
   className?: string;
-  /**
-   * Forwarded to the group's focus target — the star that is the roving
-   * tab stop (the current rating, or the first star).
-   */
   ref?: Ref<HTMLSpanElement>;
 };
 
@@ -32,10 +28,6 @@ const star = css`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* 28px hit box (the old 1.75rem). The scale skips a 7 step, so the
-     box is the exact space-6 + space-1 sum — 28px at defaults and
-     1.75rem under remScale, same math as the literal it replaces, and
-     density-aware like every other token-ful geometry. */
   width: calc(var(--haze-space-6) + var(--haze-space-1));
   height: calc(var(--haze-space-6) + var(--haze-space-1));
   cursor: pointer;
@@ -47,16 +39,7 @@ const star = css`
     transform: scale(1.1);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible, composed on
-     the star below. */
 
-  /* Forced-colors: star glyphs draw with currentColor (fill for the
-     active state, stroke for the rest), which the UA already resolves
-     to CanvasText — the fill/stroke shape keeps active and inactive
-     stars distinguishable with no extra boxes. The system color is
-     restated for determinism; only the ring's outline-offset delta
-     rides here (the Highlight outline itself comes from the shared
-     focusRingVisible). */
   @media (forced-colors: active) {
     color: CanvasText;
 
@@ -81,8 +64,6 @@ export default function RatingCore({
   const [hoverValue, setHoverValue] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const strings = useStrings('rating');
-  // The consumer's ref rides the current roving tab-stop star; as the
-  // rating moves, the ref detaches and re-attaches to the new stop.
   const attachStop = useCallbackRef(ref);
 
   const handleClick = (index: number) => {
@@ -91,14 +72,6 @@ export default function RatingCore({
 
   const displayValue = hoverValue ?? value;
 
-  /**
-   * Radiogroup keyboard contract (WAI-ARIA): the inline-axis arrows and
-   * ↑/↓ step the selection (half steps with `allowHalf`), Home/End jump
-   * to the extremes, Space/Enter confirm the focused star, and focus
-   * follows the selection. Under `dir="rtl"` the inline arrows mirror
-   * (← increases), read from the DOM at event time so the keys follow
-   * the mirrored star order.
-   */
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const step = allowHalf ? 0.5 : 1;
     const radios = Array.from(
@@ -111,7 +84,6 @@ export default function RatingCore({
       onChange(next);
       radios[focusIndex]?.focus();
     };
-    // Selection delta per key; 0 = no rating key.
     const inlineNext =
       getDirection(containerRef.current) === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const inlinePrev = inlineNext === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
@@ -135,7 +107,6 @@ export default function RatingCore({
       return;
     }
     if (event.key === ' ' || event.key === 'Enter') {
-      // Spans synthesize no click — complete the radio activation here.
       const index = radios.indexOf(
         (event.target as HTMLElement).closest('[role="radio"]')!
       );
@@ -155,8 +126,6 @@ export default function RatingCore({
         const filled = displayValue >= i + 1;
         const halfFilled =
           allowHalf && displayValue >= i + 0.5 && displayValue < i + 1;
-        // Roving tabindex: the star matching the current value is the
-        // tab stop (the first one when nothing is rated yet).
         const isStop = value > 0 ? Math.ceil(value) - 1 === i : i === 0;
 
         return (
@@ -173,9 +142,6 @@ export default function RatingCore({
             onMouseEnter={() => setHoverValue(i + 1)}
             onMouseLeave={() => setHoverValue(null)}
           >
-            {/* 18px is deliberately off the space scale — no step or
-                step-sum lands on 18 (space-4 + 2 would just wrap a
-                literal), so the attribute stays a documented literal. */}
             <svg
               data-slot="icon"
               width="18"

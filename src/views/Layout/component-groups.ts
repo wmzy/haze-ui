@@ -1,12 +1,3 @@
-/*
- * Demo 侧边栏的组件分组，按 9 组组织全部组件（后续 llms.txt 复用同一份）。
- *
- * 数据契约：与 src/generated/props.json 对账——每个 component 的 routeKey
- * 必须恰好归入一组，不重不漏。assertGroupCoverage() 在模块加载时执行，
- * props.json 新增组件而分组未同步时，文档站启动即 throw，而不是静默漏掉
- * 导航入口。'form'（FormItem）有 demo 路由但无 props.json 条目，作为已知
- * 附加项不参与对账。
- */
 
 import generatedProps from '@/generated/props.json';
 
@@ -224,10 +215,6 @@ export const COMPONENT_GROUPS: ComponentGroup[] = [
   },
 ];
 
-/*
- * 搜索别名：route → 常见叫法。评分时与组件名同权参与四档匹配
- * （见 ./search-score.ts），让 "modal" 也能搜出 Dialog。
- */
 export const ALIASES: Record<string, string[]> = {
   dialog: ['modal', 'popup'],
   popover: ['floating'],
@@ -256,18 +243,7 @@ export const ALIASES: Record<string, string[]> = {
   fullscreen: ['maximize', 'immersive'],
 };
 
-/*
- * routeKey 与 demo 路由同源：props.json 的 routeKey 由
- * scripts/generate-props.mjs 以 kebab(dirName) 生成，与本表的 route
- * （kebab(name)）天然一致，无需换算表——旧版「小写连写 vs kebab」分歧
- * （如 datatable vs data-table）已随 kebab 统一消除。
- */
 
-/**
- * 运行时守卫：props.json 里每个 component 恰好归入一组（不重不漏）、
- * 所有 route 全局唯一且为 kebab-case、ALIASES 的键都能对上某个 route。
- * 违反即 throw。
- */
 export function assertGroupCoverage(): void {
   const counts = new Map<string, number>();
   for (const group of COMPONENT_GROUPS) {

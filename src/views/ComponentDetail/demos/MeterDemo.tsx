@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Meter ─────────────────────────────────────────────────────
 export default function MeterDemo() {
   return (
     <DemoPage

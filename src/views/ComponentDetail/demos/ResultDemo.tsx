@@ -1,5 +1,3 @@
-// Direct component import until the barrel wiring lands with the Wave 3
-// shared-file patches (DescriptionsDemo/JsonViewDemo precedent).
 import { Result } from '@/lib/components/Result';
 import { Button } from '@/lib';
 
@@ -12,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Result ─────────────────────────────────────────────────────
 export default function ResultDemo() {
   return (
     <DemoPage

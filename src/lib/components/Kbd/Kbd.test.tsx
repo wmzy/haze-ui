@@ -15,7 +15,6 @@ describe('Kbd', () => {
     const { container: mdContainer } = render(<Kbd size='md'>K</Kbd>);
     const smClasses = (smContainer.firstChild as HTMLElement).className.split(' ');
     const mdClasses = (mdContainer.firstChild as HTMLElement).className.split(' ');
-    // sm and md share the base class but each contributes its own size class.
     expect(mdClasses.length).toBe(smClasses.length);
     expect(smClasses).not.toEqual(mdClasses);
   });

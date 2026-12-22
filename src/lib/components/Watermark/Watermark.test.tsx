@@ -9,7 +9,6 @@ type DrawnContext = {
   textBaseline: string;
 };
 
-/** Minimal 2d-context mock: records draw calls, fakes metrics + encoding. */
 function mockCanvasContext() {
   const calls = {
     measureText: vi.fn((text: string) => ({ width: text.length * 8 })),
@@ -40,8 +39,6 @@ const overlayOf = (container: HTMLElement) =>
 
 describe('Watermark', () => {
   it('degrades to no watermark layer when the canvas context is unavailable', () => {
-    // jsdom has no 2d canvas context — quiet the not-implemented error and
-    // pin the exact degraded path the component must survive.
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const { container } = render(
       <Watermark content="Haze UI">
@@ -72,8 +69,6 @@ describe('Watermark', () => {
       0.5 * 14 * 1.3
     );
     expect(calls.rotate).toHaveBeenCalledWith((-30 * Math.PI) / 180);
-    // tile size = content metrics + gap: max line width 8*11=88 + 100 by
-    // 2 lines * 14 * 1.3 + 100 (devicePixelRatio is 1 in jsdom)
     expect(calls.scale).toHaveBeenCalledWith(1, 1);
     expect(calls.translate).toHaveBeenCalledWith(
       (88 + 100) / 2,
@@ -91,8 +86,6 @@ describe('Watermark', () => {
     const { calls, ctx } = mockCanvasContext();
     render(<Watermark content="draft" />);
     expect(calls.rotate).toHaveBeenCalledWith((-22 * Math.PI) / 180);
-    // jsdom exposes no --haze-color-text-muted, so the documented fallback
-    // color is what lands on the context.
     expect(ctx.fillStyle).toBe('rgba(0, 0, 0, 0.15)');
     expect(ctx.font).toBe('400 14px sans-serif');
     expect(ctx.textAlign).toBe('center');
@@ -122,7 +115,6 @@ describe('Watermark', () => {
     const overlay = overlayOf(container);
     expect(overlay).not.toBeNull();
     expect(overlay?.getAttribute('aria-hidden')).toBe('true');
-    // children come first; the overlay sits on top of them
     expect(overlay?.previousElementSibling?.tagName).toBe('BUTTON');
     expect(container.querySelector('button')).toBeInTheDocument();
   });

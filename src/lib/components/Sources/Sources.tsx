@@ -11,37 +11,19 @@ import { DisclosureChevron } from '../../utils/disclosure-chevron';
 import { quietIconButton } from '../../utils/quiet-button-skin';
 import { chevronPair } from '../../utils/timeline-skin';
 
-/** One cited source: a numbered entry whose title optionally links out. */
 type SourceItem = {
-  /** Stable identity — the list key and the unit of `expanded`. */
   id: string;
   title: ReactNode;
-  /** When present the title becomes an external link (safe rel, new tab). */
   url?: string;
-  /** Excerpt quoted from the source; revealed on hover/focus or `expanded`. */
   snippet?: ReactNode;
 };
 
 type SourcesProps = {
   items: SourceItem[];
-  /**
-   * Compact footnote form: an inline `nav` of `[1] [2] [3]` badges
-   * (each linking out when `url` is set) instead of the full list.
-   */
   compact?: boolean;
-  /**
-   * Ids of the items whose snippet stays expanded regardless of
-   * hover/focus. Controllable: pass a control to own the toggle state.
-   */
   expanded?: ControlOrValue<readonly string[]>;
-  /** Accessible name for the list (`compact`: the nav landmark).
-   * Default from `sources.label` in the locale packs. */
   label?: string;
-  /** `aria-label` of a collapsed item's excerpt toggle button.
-   * Default from `sources.expand`. */
   expandLabel?: string;
-  /** `aria-label` of an expanded item's excerpt toggle button.
-   * Default from `sources.collapse`. */
   collapseLabel?: string;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'ol'>, 'children'>;
@@ -69,12 +51,6 @@ const title = css`
   color: var(--haze-color-text);
 `;
 
-/* Excerpt toggle: the shared quietIconButton chrome
- * (utils/quiet-button-skin) plus the compact 20px seat. Deliberate
- * convergence: the skin's bg-muted hover wash and 3px keyboard ring
- * replace what was a color-only hover with no focus indicator at all;
- * the transition timing converges on the skin's plain ease (was
- * var(--haze-ease)). */
 const toggleBtn = css`
   width: var(--haze-space-5);
   height: var(--haze-space-5);
@@ -95,10 +71,6 @@ const snippetBase = css`
     visibility var(--haze-duration-fast) var(--haze-ease);
 `;
 
-/* Hidden by default; the item's hover/focus-within reveals it (the
-   ChatMessage actions-row pattern — visibility participates so the
-   collapsed excerpt is not announced). The hover selectors out-specify
-   this plain class, so no expanded/hover conflict is possible. */
 const snippetHidden = css`
   opacity: 0;
   visibility: hidden;
@@ -139,8 +111,6 @@ const compactBadge = css`
   }
 `;
 
-/** The badge alone is a poor accessible name for a link; prefer the
- * source title when it is a plain string. */
 function compactBadgeLabel(itemTitle: ReactNode, number: number): string {
   return typeof itemTitle === 'string'
     ? `${number}. ${itemTitle}`
@@ -242,12 +212,6 @@ export default function Sources({
                   onClick={() => toggle(source.id)}
                   x-class={[quietIconButton, toggleBtn]}
                 >
-                  {/* Rotation rides the glyph itself: the transition is
-                      built into DisclosureChevron, the open arm is
-                      timeline-skin's shared chevronPair class applied
-                      directly here — no competing `transform`
-                      declaration exists on the svg, so the bare class
-                      wins and the animation is unchanged. */}
                   <DisclosureChevron
                     size={10}
                     x-class={[itemExpanded && chevronPair.open]}

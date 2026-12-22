@@ -68,7 +68,6 @@ export default function Demo() {
       buildStackblitzProject('button', source).files['package.json']!
     );
     expect(pkg.dependencies['lucide-react']).toBeDefined();
-    // 子路径导入（react-icons/fi）归并到包名
     expect(pkg.dependencies['react-icons']).toBeDefined();
   });
 
@@ -77,7 +76,6 @@ export default function Demo() {
     const main = project.files['src/main.tsx']!;
     expect(main).toContain("import 'haze-ui/css/tokens.css'");
     expect(main).not.toMatch(/haze-ui\/css\/(?!tokens)/);
-    // 工程文件树依然完整
     expect(Object.keys(project.files)).toContain('src/App.tsx');
   });
 });
@@ -121,12 +119,9 @@ describe('buildStackblitzProject (props playground input)', () => {
   it('serializes the props state into App.tsx as JSX attributes', () => {
     const app = buildStackblitzProject(input).files['src/App.tsx']!;
     expect(app).toContain("import { Button } from 'haze-ui';");
-    // 字符串（含枚举值）→ 双引号字面量
     expect(app).toContain('variant="solid"');
     expect(app).toContain('note="plain text"');
-    // 含双引号的字符串走花括号 + JSON 转义（JSX 属性字面量没有 \ 转义）
     expect(app).toContain('label={"Press \\"me\\""');
-    // boolean true → 裸属性；false / number → 花括号表达式
     expect(app).toMatch(/\n\s+square\n/);
     expect(app).toContain('disabled={false}');
     expect(app).toContain('count={7}');

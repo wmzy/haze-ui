@@ -43,7 +43,6 @@ const twoBranches: TreeNodeData[] = [
   },
 ];
 
-/** Applies every reported move — the controlled demo pattern. */
 function StatefulSortableTree({
   initial,
   initialExpanded,
@@ -65,10 +64,6 @@ function StatefulSortableTree({
   );
 }
 
-/** jsdom rects are all 0×0 at (0,0) and dnd-kit's keyboard coordinate
- *  getter + collision detection work off rect geometry — give every
- *  sortable row wrapper a distinct stacked rect before any keyboard
- *  drag (the SortableTagGroup test precedent). */
 function giveRowsDistinctRects() {
   const rows = screen.getByRole('tree').querySelectorAll('[data-sortable-row]');
   rows.forEach((rowEl, index) => {
@@ -88,12 +83,10 @@ function giveRowsDistinctRects() {
   });
 }
 
-/** Visible row titles in DOM order. */
 function rowTitles(): string[] {
   return screen.getAllByRole('treeitem').map((row) => row.textContent);
 }
 
-/** Lift `title`, press an arrow `steps` times, drop (or Escape). */
 async function keyboardDrag(
   user: ReturnType<typeof userEvent.setup>,
   title: string,
@@ -220,10 +213,8 @@ describe('SortableTree', () => {
       <StatefulSortableTree initial={twoBranches} initialExpanded={['p1', 'p2']} />
     );
     giveRowsDistinctRects();
-    // rows: P1, C1a, C1b, P2, C2a, C2b — drag C1a onto C2a (3 steps down)
     await keyboardDrag(user, 'C1a', 3);
     expect(rowTitles()).toEqual(['P1', 'C1b', 'P2', 'C2a', 'C1a', 'C2b']);
-    // C1a now nests under P2 (a root), one level down from it
     const moved = screen.getByRole('treeitem', { name: 'C1a' });
     expect(moved).toHaveAttribute('aria-level', '2');
   });
@@ -232,13 +223,8 @@ describe('SortableTree', () => {
     const user = userEvent.setup();
     render(<StatefulSortableTree initial={twoBranches} initialExpanded={['p1']} />);
     giveRowsDistinctRects();
-    // rows: P1, C1a, C1b, P2 — pressing down walks the dragged rect one
-    // row at a time; while it sits inside its own subtree the drop target
-    // resolves to the dragged row itself (a no-op), and one press past
-    // the subtree lands over P2
     await keyboardDrag(user, 'P1', 2);
     expect(rowTitles()).toEqual(['P2', 'P1', 'C1a', 'C1b']);
-    // the children stayed attached and nested under the moved parent
     expect(screen.getByRole('treeitem', { name: 'C1a' })).toHaveAttribute('aria-level', '2');
     expect(screen.getByRole('treeitem', { name: 'C1b' })).toHaveAttribute('aria-level', '2');
   });
@@ -250,8 +236,6 @@ describe('SortableTree', () => {
       <SortableTree treeData={twoBranches} expandedKeys={['p1']} onMove={onMove} />
     );
     giveRowsDistinctRects();
-    // one press down moves the dragged rect onto C1a's row — inside the
-    // dragged subtree, where the only candidate left is the dragged row
     await keyboardDrag(user, 'P1', 1);
     expect(onMove).not.toHaveBeenCalled();
     expect(rowTitles()).toEqual(['P1', 'C1a', 'C1b', 'P2']);
@@ -276,7 +260,6 @@ describe('SortableTree', () => {
     const onMove = vi.fn<(info: SortableTreeMoveInfo) => void>();
     render(<SortableTree treeData={flatRoots} onMove={onMove} />);
     giveRowsDistinctRects();
-    // B dragged up onto A is its current position — nothing to report
     await keyboardDrag(user, 'B', 1, 'drop', 'up');
     expect(onMove).not.toHaveBeenCalled();
     expect(rowTitles()).toEqual(['A', 'B', 'C']);
@@ -300,9 +283,9 @@ describe('SortableTree', () => {
     );
     giveRowsDistinctRects();
     screen.getByRole('treeitem', { name: 'A' }).focus();
-    await user.keyboard(' '); // lift — must not also check
+    await user.keyboard(' ');
     await user.keyboard('{ArrowDown}');
-    await user.keyboard(' '); // drop — must not also check
+    await user.keyboard(' ');
     expect(onCheck).not.toHaveBeenCalled();
     expect(rowTitles()).toEqual(['B', 'A', 'C']);
   });
@@ -317,7 +300,7 @@ describe('SortableTree', () => {
     const dragged = screen.getByRole('treeitem', { name: 'P1' });
     dragged.focus();
     await user.keyboard(' ');
-    await user.keyboard('{ArrowRight}'); // would expand P2 in the tree keymap
+    await user.keyboard('{ArrowRight}');
     await user.keyboard('{ArrowDown}');
     await user.keyboard(' ');
     expect(onExpand).not.toHaveBeenCalled();
@@ -345,12 +328,9 @@ describe('SortableTree', () => {
   it('reorders from a subtree the user expanded by click (uncontrolled mirror)', async () => {
     const user = userEvent.setup();
     render(<StatefulSortableTree initial={twoBranches} />);
-    // expand both collapsed parents by clicking their switchers
-    // (uncontrolled expansion — mirrored through onExpand)
     await user.click(screen.getAllByRole('button', { name: 'Expand' })[0]!);
     await user.click(screen.getAllByRole('button', { name: 'Expand' })[0]!);
     giveRowsDistinctRects();
-    // rows: P1, C1a, C1b, P2, C2a, C2b — drag C1a onto C1b
     await keyboardDrag(user, 'C1a', 1);
     expect(rowTitles()).toEqual(['P1', 'C1b', 'C1a', 'P2', 'C2a', 'C2b']);
   });
@@ -363,11 +343,9 @@ describe('SortableTree', () => {
       .getAllByRole('treeitem')[0]!
       .querySelectorAll('span[aria-hidden="true"]');
     expect(grips.length).toBeGreaterThan(0);
-    // rows carry no whole-row drag affordance in handle mode
     expect(
       screen.getAllByRole('treeitem')[0]!.closest('[data-sortable-row]')
     ).not.toHaveClass(rowDraggable);
-    // keyboard drags stay on the row itself
     giveRowsDistinctRects();
     await keyboardDrag(user, 'A', 1);
     expect(onMove).toHaveBeenCalledWith({ key: 'a', parentKey: null, index: 1 });

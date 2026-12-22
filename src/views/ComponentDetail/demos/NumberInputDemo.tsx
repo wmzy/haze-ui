@@ -13,7 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── NumberInput ───────────────────────────────────────────────
 export default function NumberInputDemo() {
   const [, , valueCtrl] = useControl(undefined, 5);
   const [value] = useControl(valueCtrl);

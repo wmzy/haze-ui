@@ -32,24 +32,16 @@ const TREE: TreeNodeData[] = [
   },
 ];
 
-/** Lazy roots for the loadData case — no children in the static data. */
 const ROOTS: TreeNodeData[] = [
   { key: 'p1', title: 'Parent 1' },
   { key: 'p2', title: 'Parent 2' },
 ];
 
-/**
- * The trigger is a native button re-roled to combobox (the Select
- * trigger contract): naming is name-from-author, so content-based name
- * queries do not match — resolve it unlabeled and assert text inside.
- */
 const triggerOf = () => screen.getByRole('combobox');
 
-/** A tree item row by (partial) name. */
 const item = (name: string | RegExp) =>
   screen.getByRole('treeitem', { name });
 
-/** The expand/collapse switcher inside a row. */
 const switcher = (row: HTMLElement, label: string) =>
   within(row).getByRole('button', { name: label });
 
@@ -60,11 +52,9 @@ describe('TreeSelect', () => {
     expect(within(trigger).getByText('Pick a node')).toBeInTheDocument();
     expect(trigger).toHaveAttribute('aria-haspopup', 'tree');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    // aria-controls resolves to the panel content host.
     expect(
       document.getElementById(trigger.getAttribute('aria-controls')!)
     ).toBeInTheDocument();
-    // The panel tree rides along, hidden by the floating behavior.
     expect(screen.getByRole('tree')).toBeInTheDocument();
   });
 
@@ -107,7 +97,6 @@ describe('TreeSelect', () => {
     expect(within(trigger).getByText('Parent 2')).toBeInTheDocument();
 
     await user.click(trigger);
-    // The committed row is focused on open (single mode).
     expect(item(/Parent 2/)).toHaveFocus();
     await user.click(switcher(item(/Parent 2/), 'Expand'));
     await user.click(item('Child 4'));
@@ -125,14 +114,11 @@ describe('TreeSelect', () => {
     const trigger = triggerOf();
 
     await user.click(trigger);
-    // Checking a parent commits the whole subtree, parent included.
     await user.click(within(item(/Parent 1/)).getByRole('checkbox'));
     expect(onChange).toHaveBeenCalledWith(['p1', 'c1', 'c2']);
     expect(within(trigger).getByText('Parent 1')).toBeInTheDocument();
     expect(within(trigger).getByText('Child 2')).toBeInTheDocument();
 
-    // Unchecking one child demotes the parent to half-checked and
-    // drops it from the value; the stale chips leave with it.
     await user.click(switcher(item(/Parent 1/), 'Expand'));
     expect(within(item(/Parent 1/)).getByRole('checkbox')).toHaveAttribute(
       'aria-checked',
@@ -178,8 +164,6 @@ describe('TreeSelect', () => {
         placeholder='Pick'
       />
     );
-    // The bare parent key seeds the full checked set (AntD value
-    // semantics): all three chips are committed up front.
     const trigger = triggerOf();
     expect(within(trigger).getByText('Parent 1')).toBeInTheDocument();
     expect(within(trigger).getByText('Child 2')).toBeInTheDocument();
@@ -230,8 +214,6 @@ describe('TreeSelect', () => {
       />
     );
     const trigger = triggerOf();
-    // Removing the parent chip unchecks its subtree; the unrelated
-    // leaf stays. (The × affordances follow chip order.)
     await user.click(within(trigger).getAllByText('×')[0]!);
     expect(onChange).toHaveBeenCalledWith(['c3']);
     expect(within(trigger).queryByText('Child 1')).not.toBeInTheDocument();
@@ -275,7 +257,6 @@ describe('TreeSelect', () => {
     await user.type(search, 'Child 3');
     expect(item(/Child 3/)).toBeInTheDocument();
     expect(screen.queryByRole('treeitem', { name: /Child 1/ })).not.toBeInTheDocument();
-    // The ancestor path to the hit stays visible.
     expect(item(/Parent 2/)).toBeInTheDocument();
 
     await user.click(item(/Child 3/));
@@ -291,13 +272,11 @@ describe('TreeSelect', () => {
     await user.click(trigger);
     const search = screen.getByRole('textbox', { name: 'Search nodes' });
     await user.type(search, 'Child 3');
-    await user.click(trigger); // close via the trigger toggle
+    await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
     expect(screen.getByRole('textbox', { name: 'Search nodes' })).toHaveValue('');
-    // The filter died with the query — Parent 1's branch (dropped
-    // entirely while filtering) is back alongside Parent 2.
     expect(item(/Parent 1/)).toBeInTheDocument();
     expect(item(/Parent 2/)).toBeInTheDocument();
   });
@@ -313,7 +292,6 @@ describe('TreeSelect', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(item(/Parent 1/)).toHaveFocus();
 
-    // Expand the focused parent, walk into its children.
     await user.keyboard('{ArrowRight}');
     await user.keyboard('{ArrowDown}');
     expect(item('Child 1')).toHaveFocus();
@@ -415,12 +393,10 @@ describe('TreeSelect', () => {
     expect(loadData).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'p1' })
     );
-    // The loaded child mounts once the promise resolves.
     const leaf = await screen.findByRole('treeitem', { name: 'Child 1' });
     await user.click(leaf);
     const trigger = triggerOf();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    // Label resolution sees the lazily loaded node — not the raw key.
     expect(within(trigger).getByText('Child 1')).toBeInTheDocument();
   });
 

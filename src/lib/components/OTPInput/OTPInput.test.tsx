@@ -31,8 +31,6 @@ describe('OTPInput', () => {
   });
 
   it('marks every cell as a one-time-code field for autofill', () => {
-    // autoComplete="one-time-code" is what browsers and password managers
-    // key SMS/email OTP autofill off — the segmented inputs must carry it.
     const { container } = render(<OTPInput length={4} />);
     const inputs = container.querySelectorAll('input');
     expect(inputs.length).toBeGreaterThan(0);
@@ -53,8 +51,6 @@ describe('OTPInput', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     render(<OTPInput value="12" length={4} />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -128,7 +124,6 @@ describe('OTPInput native form participation', () => {
       "[data-slot='native-input']"
     )!;
     expect(bridge.type).toBe('hidden');
-    // cells + exactly one bridge
     expect(container.querySelectorAll('input')).toHaveLength(5);
   });
 });

@@ -286,7 +286,6 @@ const CHANNELS: {key: ChannelKey; short: string; min: number; max: number; step:
 
 const CHANNEL_NAMES: Record<ChannelKey, string> = {l: 'lightness', c: 'chroma', h: 'hue'};
 
-/** Parse a hex or oklch() color string; null when the value is not one of those. */
 function parseColorValue(value: string): Oklch | null {
   const v = value.trim();
   const parse = v.startsWith('#')
@@ -302,7 +301,6 @@ function parseColorValue(value: string): Oklch | null {
   }
 }
 
-/** Replace one OKLCH channel, preserving the others (including alpha). */
 function withChannel(color: Oklch, key: ChannelKey, v: number): Oklch {
   if (key === 'l') return {...color, l: v};
   if (key === 'c') return {...color, c: v};
@@ -467,7 +465,6 @@ function ThemeEditorInner() {
     URL.revokeObjectURL(url);
   }, []);
 
-  /** Export the mode currently being edited (defaults + edits) as a W3C design tokens file. */
   const handleExportW3cTokens = useCallback(() => {
     const registry: TokenDef[] = TOKEN_REGISTRY.map((token) =>
       activeMode === 'light'
@@ -484,7 +481,6 @@ function ThemeEditorInner() {
     URL.revokeObjectURL(url);
   }, [activeMode, edits, defaults, themeName]);
 
-  /** Current export payload: standalone CSS overrides for both modes. */
   const exportCss = useMemo(
     () => exportThemeCss({light: lightEdits, dark: darkEdits}, {scope: exportScope}),
     [lightEdits, darkEdits, exportScope],
@@ -500,7 +496,6 @@ function ThemeEditorInner() {
     });
   }, [exportCss, copy, toast]);
 
-  /** Download the same CSS payload the Copy button writes, as haze-theme.css. */
   const handleDownloadCss = useCallback(() => {
     if (!exportCss) return;
     const blob = new Blob([exportCss], {type: 'text/css'});
@@ -534,7 +529,7 @@ function ThemeEditorInner() {
         saveTheme(imported);
         setActiveTheme(imported.id);
         handleEdit(imported);
-      } catch { /* invalid file */ }
+      } catch {  }
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -793,7 +788,6 @@ function ThemeEditorInner() {
   );
 }
 
-/** useToast consumers must be descendants of ToastContainer (ToastDemo pattern). */
 export default function ThemeEditor() {
   return (
     <ToastContainer>

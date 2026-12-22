@@ -30,21 +30,6 @@ import {
 import { filterComponents } from './search-score';
 import { MAX_DOC_RESULTS, SEARCH_INDEX, searchDocs } from './search-index';
 
-/*
- * Global ⌘K/Ctrl+K command palette for the docs header: opens via the
- * search button or the `mod+k` hotkey and navigates through the app
- * router.
- *
- * Filtering is external (`shouldFilter={false}` on Command) so the ranked
- * order survives. An empty query keeps the grouped sidebar structure.
- * A query renders two tiers: components first — fuzzy-filtered by
- * name/alias with the same 4-tier scoring as the sidebar search
- * (./search-score) — then a trailing "Docs" group of full-text hits from
- * the build-time index (./search-index.ts: pages, demo section titles,
- * prop descriptions), substring-matched case-insensitively. Both tiers
- * are options of the single CommandList listbox, so the roving arrow
- * keys and Enter cross them seamlessly.
- */
 
 type PaletteEntry = { item: ComponentItem; group: string };
 
@@ -52,27 +37,20 @@ const ENTRIES: PaletteEntry[] = COMPONENT_GROUPS.flatMap((group) =>
   group.items.map((item) => ({ item, group: group.group }))
 );
 
-/* filterComponents 的词法拆分按小写词典工作（侧边栏同款约定）：候选
- * 键用小写展示名，命中后经此映射回显示条目（小写不改变字符位置，
- * 高亮 indices 对显示名同样成立）。 */
 const ENTRY_BY_NAME = new Map(
   ENTRIES.map((entry) => [entry.item.name.toLowerCase(), entry])
 );
 
-/* ALIASES is keyed by route; filterComponents keys by search name. */
 const ALIASES_BY_NAME: Record<string, string[]> = {};
 for (const entry of ENTRIES) {
   const aliases = ALIASES[entry.item.route];
   if (aliases) ALIASES_BY_NAME[entry.item.name.toLowerCase()] = aliases;
 }
 
-/* Localized group title: canonical English name → zh override when present. */
 function groupLabel(groups: Record<string, string>, name: string): string {
   return groups[name] ?? name;
 }
 
-/* Same component-token channel CommandDialog uses: strip the Dialog
- * panel padding/width so the Command palette owns the shell shape. */
 const panel = css`
   --haze-dialog-width: 640px;
   --haze-dialog-padding: 0;
@@ -85,7 +63,6 @@ const panelTitle = css`
   font-size: var(--haze-text-sm);
 `;
 
-/* Borderless, full-width Command inside the Dialog shell. */
 const palette = css`
   --haze-command-width: none;
   --haze-command-border: none;
@@ -104,8 +81,6 @@ const matchGroup = css`
   white-space: nowrap;
 `;
 
-/* Docs-tier row: highlighted label with the owner/description context as
- * a muted, single-line-ellipsized second line. */
 const docRow = css`
   display: flex;
   flex-direction: column;
@@ -121,8 +96,6 @@ const docSub = css`
   text-overflow: ellipsis;
 `;
 
-/* Mirrors CommandList's own empty option (shouldFilter={false} disables
- * the built-in one): a disabled option keeps the listbox non-empty. */
 const emptyRow = css`
   display: flex;
   align-items: center;
@@ -133,8 +106,6 @@ const emptyRow = css`
   cursor: default;
 `;
 
-/* Header trigger styled like the GitHub button: icon + label + the
- * hotkey hint as a Kbd badge. */
 const searchBtn = css`
   display: inline-flex;
   align-items: center;
@@ -173,13 +144,8 @@ export default function CommandPalette() {
     setOpen(false);
   }, [setOpen]);
 
-  // Palette chords fire even while focus is in an input (CommandDialog's
-  // convention): ⌘K on macOS, Ctrl+K elsewhere.
   useHotkeys({ 'mod+k': toggle }, { allowInInput: true });
 
-  // Fresh query + focused input on every open (Dialog's focus scope
-  // already lands on the first tabbable; pin it explicitly like
-  // CommandDialog does).
   useEffect(() => {
     if (!open) return;
     setQuery('');
@@ -201,7 +167,6 @@ export default function CommandPalette() {
     [query, searching]
   );
 
-  // Full app route ('/components/button', '/guides/dark-mode', …).
   const go = useCallback(
     (route: string) => {
       void navigate(router, route);

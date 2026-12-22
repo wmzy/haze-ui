@@ -4,9 +4,6 @@ import { create } from 'qrcode';
 
 import QRCode from './QRCode';
 
-// Partial mock: the spy wraps the real implementation by default, so the
-// component tests exercise the real matrix encoding; individual tests
-// override with a synthetic matrix via mockImplementationOnce.
 vi.mock('qrcode', async (importOriginal) => {
   const actual = await importOriginal<typeof import('qrcode')>();
   return { ...actual, create: vi.fn(actual.create) };
@@ -14,8 +11,6 @@ vi.mock('qrcode', async (importOriginal) => {
 
 const VALUE = 'https://haze-ui.dev/docs';
 
-/** Path string the component should build from a matrix (mirrors the spec:
- *  one `M{x} {y}h1v1z` subpath per dark module, row-major). */
 function expectedPath(value: string, level: 'L' | 'M' | 'Q' | 'H') {
   const { modules } = create(value, { errorCorrectionLevel: level });
   let d = '';
@@ -40,11 +35,9 @@ describe('QRCode', () => {
     const { container: secondContainer } = render(<QRCode value={VALUE} />);
     const d2 = secondContainer.querySelector('path')?.getAttribute('d');
     expect(d2).toBe(d1);
-    // the path covers exactly the dark modules of the real matrix
     const dark = [...first.modules.data].reduce((n, bit) => n + (bit ? 1 : 0), 0);
     expect(d1?.match(/M/g)).toHaveLength(dark);
     expect(d1).toBe(expectedPath(VALUE, 'M'));
-    // top-left finder pattern cell is always dark
     expect(d1?.startsWith('M0 0h1v1z')).toBe(true);
   });
 
@@ -122,7 +115,6 @@ describe('QRCode', () => {
   it('exposes the encoded value as the svg image name, overridable via rest', () => {
     render(<QRCode value={VALUE} />);
     expect(screen.getByRole('img', { name: VALUE })).toBeInTheDocument();
-    // rest lands on the wrapper div — aria-hidden there silences the graphic
     render(
       <QRCode value={VALUE} data-testid='silent' aria-hidden='true' />
     );

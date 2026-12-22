@@ -17,26 +17,8 @@ type ChatMessageProps = {
   name?: ReactNode;
   timestamp?: ReactNode;
   status?: 'sending' | 'sent' | 'error';
-  /**
-   * Marks an assistant message as mid-generation: the bubble carries
-   * aria-busy and a visually hidden status live region announces what
-   * is already on screen — a "Generating" cue, a throttled snapshot
-   * while the text grows, and the complete message once it ends. Leave
-   * it false when the children announce themselves (StreamingText has
-   * this built in): two live regions would say everything twice.
-   */
   streaming?: boolean;
-  /**
-   * Opt in to the built-in copy action: a button in the hover/focus
-   * reveal bar that copies the message's text content (the bubble's
-   * rendered text) and flips to a success glyph for 1.5s.
-   */
   copyable?: boolean;
-  /**
-   * Custom action nodes (retry, edit, branch…) rendered beside the
-   * built-in copy button. Providing `actions` alone opts the message
-   * into the reveal bar without the copy button.
-   */
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -47,17 +29,11 @@ const actionsRow = css`
   align-items: center;
   gap: var(--haze-space-1);
   margin-top: var(--haze-space-1);
-  /* visibility participates in the transition so the hidden buttons are
-     not focusable/clickable while transparent (visibility interpolates
-     as a step at the transition's end). */
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--haze-duration-fast) var(--haze-ease),
     visibility var(--haze-duration-fast) var(--haze-ease);
 
-  /* Reveal via an attribute-marked host (Select's clear-button pattern):
-     interpolating another Linaria class into a selector compiles to a
-     broken bare type selector in the wyw-in-js pipeline. */
   [data-chat-actions]:hover &,
   [data-chat-actions]:focus-within & {
     opacity: 1;
@@ -76,12 +52,6 @@ const wrapperUser = css`
   flex-direction: row-reverse;
 `;
 
-/* Deliberately not the Avatar component: its `sm` box matches this
-   slot (32px = 2rem), but Avatar types the fallback letter at
-   text-xs/weight-medium (plus user-select:none) while this slot renders
-   it at text-sm/normal — composing Avatar would shift those pixels, and
-   overriding back via an equal-specificity class resolves by stylesheet
-   order, which differs between dev injection and the split css. */
 const avatarSlot = css`
   flex-shrink: 0;
   width: 2rem;
@@ -151,22 +121,12 @@ const statusError = css`
   color: var(--haze-color-danger);
 `;
 
-/* Hover-bar actions: the shared quietIconButton chrome
- * (utils/quiet-button-skin) plus the compact 20px seat. Ring
- * convergence: the old 2px box-shadow ring becomes the shared 3px
- * chrome; the transition timing converges on the skin's plain ease
- * (was var(--haze-ease)). */
 const actionBtn = css`
   width: var(--haze-space-5);
   height: var(--haze-space-5);
   border-radius: var(--haze-radius-sm);
 `;
 
-/* Success tint for the 1.5s copied window. The data-slot compound arm
-   (0,2,0) outspecifies the shared skin's base ink — a same-property
-   override must not trust cross-module source order — while the :hover
-   arm (0,3,0) keeps the skin's hover ink decisive, preserving the
-   pre-share behavior (success at rest, text on hover). */
 const actionBtnCopied = css`
   &[data-slot='copy-button'] {
     color: var(--haze-color-success);
@@ -177,13 +137,6 @@ const actionBtnCopied = css`
   }
 `;
 
-/**
- * Visible text of an element with any nested live regions stripped.
- * Announcements and the copy action must read what is on screen, not
- * what has already been said aloud — a mirroring region (StreamingText's,
- * or this component's own) would otherwise double every snapshot and
- * every copied character.
- */
 function visibleText(root: HTMLElement | null): string {
   if (!root) return '';
   if (root.querySelector("[data-slot='live-region']") === null) {
@@ -220,13 +173,6 @@ export default function ChatMessage({
   const bubbleRef = useRef<HTMLDivElement>(null);
   const showActions = copyable || actions !== undefined;
 
-  // Screen-reader mirror for `streaming` assistant messages (see the
-  // prop doc): '' for a message that never streamed, the announcement
-  // lifecycle otherwise — cue, throttled snapshots, final full text
-  // (useStreamingAnnouncements reads the "Generating" cue from the
-  // streamingText locale section itself). Snapshots read the bubble's
-  // visible text (nested live regions stripped) so nothing already
-  // said aloud is repeated.
   const announced = useStreamingAnnouncements({
     active: streaming,
     getText: () => visibleText(bubbleRef.current),
@@ -258,10 +204,6 @@ export default function ChatMessage({
         >
           {children}
         </div>
-        {/* The live region sits OUTSIDE the aria-busy bubble on purpose:
-            busy marks a mutating subtree, and announcements from inside
-            one may be deferred until the flag clears — which would
-            silence the snapshots the region exists to deliver. */}
         {role === 'assistant' && (
           <span data-slot='live-region' role='status' x-class={[srOnly]}>
             {announced}

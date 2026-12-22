@@ -10,19 +10,16 @@ import { intro, section } from '../styles';
 
 import { CssVarsSection } from './shared';
 
-/** Throws during render when `broken` — the minimal failure fixture. */
 function Bomb({ broken }: { broken: boolean }) {
   if (broken) throw new Error('Exploded (simulated render error)');
   return <p>Content rendered safely.</p>;
 }
 
-/** Fake profile card — user #2 is the broken data source. */
 function UserCard({ id }: { id: number }) {
   if (id === 2) throw new Error(`Failed to load user #${id}`);
   return <p>Loaded user #{id} — profile rendered from the fetched data.</p>;
 }
 
-// ─── Basic capture ─────────────────────────────────────────────
 function BasicCapture() {
   const [broken, setBroken] = useState(false);
   return (
@@ -43,13 +40,10 @@ function BasicCapture() {
   );
 }
 
-// ─── resetKeys reset ───────────────────────────────────────────
 function ResetKeysDemo() {
   const [userId, setUserId] = useState(1);
   return (
     <Flex gap='var(--haze-space-2)' direction='column'>
-      {/* Shallow change of resetKeys (per-item Object.is) resets the
-          boundary while an error is showing — no Try again click needed. */}
       <ErrorBoundary resetKeys={[userId]}>
         <UserCard id={userId} />
       </ErrorBoundary>
@@ -66,7 +60,6 @@ function ResetKeysDemo() {
   );
 }
 
-// ─── Render-prop fallback ──────────────────────────────────────
 function RenderPropFallback() {
   const [broken, setBroken] = useState(true);
   return (
@@ -112,7 +105,6 @@ function RenderPropFallback() {
   );
 }
 
-// ─── onError reporting ─────────────────────────────────────────
 function OnErrorDemo() {
   const [log, setLog] = useState<string[]>([]);
   const [broken, setBroken] = useState(true);
@@ -120,7 +112,6 @@ function OnErrorDemo() {
     <Flex gap='var(--haze-space-2)' direction='column'>
       <ErrorBoundary
         onError={(error, info) => {
-          // Real apps forward this to Sentry/telemetry instead.
           setLog((entries) => [
             `${new Date().toLocaleTimeString()} — ${error.message} (${(
               info.componentStack ?? ''
@@ -154,13 +145,10 @@ function OnErrorDemo() {
   );
 }
 
-// ─── Nested boundaries ─────────────────────────────────────────
 function NestedBoundaries() {
   const [broken, setBroken] = useState(false);
   return (
     <Flex gap='var(--haze-space-2)' direction='column'>
-      {/* The inner boundary contains the blast radius — the outer sibling
-          keeps rendering even while the inner fallback shows. */}
       <ErrorBoundary fallback={<p>Outer boundary tripped (should not happen)</p>}>
         <p>Outer subtree — still alive.</p>
         <ErrorBoundary fallback={<p>Inner boundary caught the error.</p>}>
@@ -180,7 +168,6 @@ function NestedBoundaries() {
   );
 }
 
-// ─── ErrorBoundary ─────────────────────────────────────────────
 export default function ErrorBoundaryDemo() {
   return (
     <>

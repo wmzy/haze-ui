@@ -30,13 +30,6 @@ import ProfileBlock from './blocks/ProfileBlock';
 import SettingsBlock from './blocks/SettingsBlock';
 import { resolveBlockSource } from './block-sources';
 
-/*
- * Blocks 页：整页级组合（dashboard / 登录 / 设置 / AI 聊天 / 主从 CRUD）
- * 的画廊。每个 block 一张卡片 —— 页内静态预览（600px 滚动盒）+ 源码折叠
- * + Open in StackBlitz（多文件工程：block 源码原文件 + 薄入口 App.tsx）。
- * block 组件本身零文档站依赖（只 import '@/lib'），预览、源码与
- * StackBlitz 跑的是同一份文件。
- */
 
 type BlockId =
   | 'dashboard'
@@ -54,9 +47,7 @@ type BlockId =
 type BlockDef = {
   id: BlockId;
   Component: ComponentType;
-  /** 预览盒滚动行为：dashboard 的 AppShell 自管内容滚动。 */
   overflow: 'auto' | 'hidden';
-  /** StackBlitz 工程需要引入的 css family 闭包（含传递依赖）。 */
   cssFamilies: string[];
 };
 
@@ -169,7 +160,6 @@ const BLOCKS: BlockDef[] = [
   },
 ];
 
-/** 打开 block 的多文件 StackBlitz 工程；sdk 加载失败时静默放弃。 */
 async function openBlockInStackBlitz(block: BlockDef, source: string): Promise<void> {
   const entry = resolveBlockSource(block.id);
   if (!entry) return;
@@ -194,7 +184,6 @@ export default function App() {
       { newWindow: true }
     );
   } catch {
-    // 文档页不受影响，用户可改用 Copy 手动搭建
   }
 }
 
@@ -292,7 +281,6 @@ function BlockCard({ block }: { block: BlockDef }) {
   const [open, , openControl] = useControl(false);
   const { copied, copy } = useClipboard();
   const entry = resolveBlockSource(block.id);
-  // block entries are module constants — tokenizing once per mounted card.
   const highlighted = useMemo(
     () => (entry ? highlightTsx(entry.source) : null),
     [entry]

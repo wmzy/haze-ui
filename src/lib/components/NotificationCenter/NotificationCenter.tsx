@@ -18,116 +18,50 @@ import { Icon } from '../Icon';
 import { useStrings } from '../LocaleProvider';
 import { formatString } from '../LocaleProvider/locale';
 
-/**
- * Persistent notification center: a bell trigger with an unread-count
- * badge opening a floating panel that lists notifications — the durable
- * counterpart to Toast's transient stack (AntD `notification` /
- * Mantine `notifications` shape, declarative data instead of an
- * imperative `open()` API: the `items` prop is the source of truth and
- * `onMarkAllRead` / `onClearAll` hand the mutations back to the app).
- *
- * Panel positioning, light-dismiss and Escape ride the shared floating
- * engine (`utils/floating.tsx`); keyboard navigation reuses the Menu
- * system (`utils/menuKeyboard`) — arrows / Home / End / typeahead walk
- * the rows and the footer actions as one roving list, Escape / Tab
- * close and return focus to the trigger. No z-index is declared here:
- * every tier the panel can render on already resolves through the
- * `tokens/z-index.ts` ladder inside the floating path classes.
- */
 
-/** Semantic status of a notification — tints the kind icon. */
 type NotificationCenterSeverity = 'info' | 'success' | 'warning' | 'danger';
 
-/** Origin of a notification (the AI-workbench differentiation): picks
- *  the leading glyph through the shared `Icon` wrapper. */
 type NotificationCenterKind = 'task' | 'agent' | 'system';
 
-/** One notification entry of the data-driven `items` prop. */
 type NotificationCenterItem = {
-  /** Stable identity (React key). */
   key: string;
-  /** Primary line. */
   title: ReactNode;
-  /** Secondary line under the title. */
   description?: ReactNode;
-  /** Muted trailing line/label (already formatted — "2m ago"). */
   timestamp?: ReactNode;
-  /** Status tint of the kind icon (built-in `'info'`). */
   severity?: NotificationCenterSeverity;
-  /** Leading glyph (built-in `'system'`). */
   kind?: NotificationCenterKind;
-  /** Read state — unread entries carry the dot accent and feed the
-   *  trigger's badge count (built-in unread, like a fresh feed). */
   read?: boolean;
 };
 
-/**
- * Semantic slot classes (AntD v6 `classNames` shape), mirroring the
- * data-slot names: consumer classes append at the end of each part's
- * class list. A ConfigProvider `NotificationCenter.classNames` section
- * merges under the prop, per key.
- */
 type NotificationCenterClassNames = {
-  /** The wrapper `<span>` (`data-slot='notification-center'`). */
   root?: string;
-  /** The bell `<button>` (`data-slot='trigger'`). */
   trigger?: string;
-  /** The count badge wrapper (`data-slot='badge'`). */
   badge?: string;
-  /** The floating panel (`data-slot='content'`). */
   panel?: string;
-  /** The panel heading row (`data-slot='header'`). */
   header?: string;
-  /** The heading itself (`data-slot='title'`). */
   title?: string;
-  /** The list (`data-slot='list'`). */
   list?: string;
-  /** Every notification row (`data-slot='notification-item'`). */
   item?: string;
-  /** The kind/severity icon wrap (`data-slot='item-icon'`). */
   itemIcon?: string;
-  /** A row's title/description column (`data-slot='item-body'`). */
   itemBody?: string;
-  /** A row title (`data-slot='item-title'`). */
   itemTitle?: string;
-  /** A row description (`data-slot='item-description'`). */
   itemDescription?: string;
-  /** A row timestamp (`data-slot='item-timestamp'`). */
   itemTimestamp?: string;
-  /** The unread dot (`data-slot='unread-dot'`). */
   unreadDot?: string;
-  /** The footer action row (`data-slot='actions'`). */
   actions?: string;
-  /** The mark-all-read button (`data-slot='mark-all-read'`). */
   markAllRead?: string;
-  /** The clear-all button (`data-slot='clear-all'`). */
   clearAll?: string;
-  /** The empty state (`data-slot='empty'`). */
   empty?: string;
 };
 
 type NotificationCenterProps = {
-  /** The notification feed — declarative source of truth. */
   items?: NotificationCenterItem[];
-  /** Panel visibility — controlled or uncontrolled, default closed. */
   open?: ControlOrValue<boolean>;
-  /**
-   * Badge count ceiling: higher unread counts render as `{max}+`
-   * (built-in `99`; `0` keeps the badge rendered with a bare count).
-   */
   maxBadgeCount?: number;
-  /** Fires when the footer's mark-all-read is activated. */
   onMarkAllRead?: () => void;
-  /** Fires when the footer's clear-all is activated. */
   onClearAll?: () => void;
-  /**
-   * Slot classes (see {@link NotificationCenterClassNames}); merged
-   * over any ConfigProvider `NotificationCenter.classNames` section,
-   * per key.
-   */
   classNames?: NotificationCenterClassNames;
   className?: string;
-  /** Forwarded to the root wrapper `<span>`. */
   ref?: Ref<HTMLSpanElement>;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'className' | 'children'>;
 
@@ -136,21 +70,12 @@ const container = css`
   display: inline-flex;
 `;
 
-/* Bell trigger: the shared quietIconButton chrome (utils/quiet-button-skin)
- * plus the local seat geometry — the badge wrapper anchors to this relative
- * box. Ring and ink converge on the skin: the old 2px offset outline and the
- * text-secondary ink give way to the shared 3px box-shadow ring and the
- * muted→text shift (deliberate unification across the quiet buttons). The
- * forced-colors Highlight fallback rides the skin's ring arm too (it used
- * to be a local doubled-pseudo companion that outspecified the skin's
- * outline:none) — no local focus arm remains. */
 const triggerBtn = css`
   position: relative;
   padding: var(--haze-space-2);
   border-radius: var(--haze-radius-md);
 `;
 
-/** Corner seat for the count badge — logical insets so RTL mirrors. */
 const badgeWrap = css`
   position: absolute;
   inset-block-start: 0;
@@ -158,12 +83,6 @@ const badgeWrap = css`
   pointer-events: none;
 `;
 
-/* Call-site deltas on the shared panel surface (utils/panel-skin): the
- * column lane the header/list/footer stack along, plus the width bounds
- * and padding step — the surface's border-box sizing keeps both bounds
- * covering the padding too. Zero property overlap with the surface: the
- * union reproduces the former local panelVisuals declaration-identical
- * (open-state rendering unchanged). */
 const panelDeltas = css`
   display: flex;
   flex-direction: column;
@@ -221,7 +140,6 @@ const notificationItem = css`
   }
 `;
 
-/** Unread rows carry a subtle wash besides the dot accent. */
 const itemUnread = css`
   background: var(--haze-color-primary-subtle);
 
@@ -249,8 +167,6 @@ const itemIconWrap = css`
   border-radius: var(--haze-radius-md);
 `;
 
-/* Severity tint of the kind icon — Alert's subtle/status pairing, picked
- * from the shared status skin (utils/status-skin.ts). */
 const severityColors = {
   info: statusSubtleColors.info,
   success: statusSubtleColors.success,
@@ -293,12 +209,6 @@ const panelActions = css`
   border-top: 1px solid var(--haze-color-border);
 `;
 
-/* Footer actions: the shared quietIconButton chrome plus the compact
- * text-button metrics. The skin's hover arm is :not(:disabled)-guarded,
- * so a disabled action keeps the resting muted ink with no local
- * re-mute patch — only the not-allowed cursor stays local. Ring
- * convergence as on the trigger: 2px offset outline → the shared 3px
- * box-shadow ring, its forced-colors Highlight fallback included. */
 const actionBtn = css`
   appearance: none;
   padding: var(--haze-space-1) var(--haze-space-2);
@@ -317,7 +227,6 @@ const emptyState = css`
   color: var(--haze-color-text-muted);
 `;
 
-/** `task` kind — checklist square. */
 function TaskGlyph() {
   return (
     <svg
@@ -340,7 +249,6 @@ function TaskGlyph() {
   );
 }
 
-/** `agent` kind — bot face with antenna. */
 function AgentGlyph() {
   return (
     <svg
@@ -361,7 +269,6 @@ function AgentGlyph() {
   );
 }
 
-/** `system` kind — cpu/core. */
 function SystemGlyph() {
   return (
     <svg
@@ -389,11 +296,6 @@ const kindGlyphs = {
   system: <SystemGlyph />,
 } as const;
 
-/**
- * The roving list the Menu keyboard layer walks: notification rows plus
- * the footer actions, in DOM order — rows first (the auto-focus target),
- * actions after (End reaches them), disabled actions skipped.
- */
 const PANEL_ITEM_SELECTOR =
   ":where([data-slot='notification-item'], [data-slot='mark-all-read'], [data-slot='clear-all']):not([disabled])";
 
@@ -410,17 +312,12 @@ export default function NotificationCenter({
 }: NotificationCenterProps) {
   const [open, setOpen] = useControl(openControl, false);
   const strings = useStrings('notificationCenter');
-  // ConfigProvider `NotificationCenter.classNames` merges under the
-  // prop, per key — an explicit slot on the component wins.
   const config = useConfigDefaults('NotificationCenter');
   const resolvedClassNames = mergeClassNames(config, classNames);
 
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Panel wiring (floating + roving tabindex + menu keyboard + focus
-  // scope) rides the shared hook — the declaration-order race contract
-  // lives there (utils/menu-panel).
   const { floating, handleKeyDown: handlePanelKeyDown, setPanelRef } = useMenuPanel({
     open,
     setOpen,

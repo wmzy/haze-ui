@@ -2,13 +2,6 @@ import type {Name} from 'react-f0rm';
 
 const numericSegment = /^-?\d+$/;
 
-/**
- * 把 `Name`（`'user.tags'` / `'items[0].name'` / 段数组）解析为段数组，
- * 语法镜像 react-f0rm 的路径解析器（数组段只能方括号：`items[0]`；
- * 点分数字段抛 TypeError；带引号段 `items["0"]` 表示字符串键）。
- * f0rm 未导出它的解析器，这里集中一份为「操作前物化」提供一致的
- * 段视图——上游解析器若变，只需同步这一处。
- */
 export function toSegments(name: Name): (string | number)[] {
   if (Array.isArray(name)) return name;
   const segments: (string | number)[] = [];

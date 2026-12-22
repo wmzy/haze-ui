@@ -11,7 +11,6 @@ function items(count: number) {
   ));
 }
 
-/** Column texts of the rendered masonry, outer column → inner cards. */
 function columnTexts(container: HTMLElement): string[][] {
   const root = container.firstChild as HTMLElement;
   return Array.from(root.children).map((column) =>
@@ -51,9 +50,6 @@ describe('Masonry', () => {
     const columns = columnTexts(container).map((col) =>
       col.map((text) => Number(text.replace('card ', '')))
     );
-    // item i lands at row floor(i/3), column i%3 — reading row by row
-    // walks the cards in source order (CSS multicolumn would fill
-    // column-major instead)
     expect(columns[0]).toEqual([0, 3, 6]);
     expect(columns[1]).toEqual([1, 4]);
     expect(columns[2]).toEqual([2, 5]);
@@ -99,8 +95,6 @@ describe('distributeIndices', () => {
   });
 
   it('packs the shortest column when estimates diverge', () => {
-    // heights: item0=10, then 1 each — column 0 is tall, everything
-    // else stacks on column 1 until it passes 10
     const heights = [10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
     expect(distributeIndices(11, 2, (i) => heights[i] ?? 1)).toEqual([
       [0],
@@ -113,9 +107,6 @@ describe('distributeIndices', () => {
   });
 
   it('clamps negative estimates to zero', () => {
-    // clamped, item 0 leaves column 0 at height 0 so the tie stacks
-    // item 1 leftmost; unclamped (-5) column 0 would be "shorter" and
-    // item 1 would land on column 1 instead
     expect(distributeIndices(2, 2, (i) => (i === 0 ? -5 : 1))).toEqual([[0, 1], []]);
   });
 

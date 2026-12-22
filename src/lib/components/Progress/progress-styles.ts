@@ -4,16 +4,6 @@ import { statusSolidColors } from '../../utils/status-solid-skin';
 import { statusStrokeColors } from '../../utils/status-stroke-skin';
 import { trackSizeLg, trackSizeMd, trackSizeSm } from '../../utils/track-size-skin';
 
-/**
- * Shared Progress skin — the bar and circle chrome (base, per-size and
- * per-color classes) the `Progress` component wears. Living in their
- * own module keeps the component file free of style internals
- * (react-refresh boundary) and lets the size maps ship as public
- * constants (`barSizes` / `circleSizes`, the shadcn `buttonVariants`
- * precedent) for consumers composing custom elements with the same
- * skin; split-css groups the emitted CSS into `haze-ui/css/progress.css`
- * with them.
- */
 
 export const barBase = css`
   width: 100%;
@@ -21,11 +11,6 @@ export const barBase = css`
   border-radius: var(--haze-radius-full);
   overflow: hidden;
 
-  /* Forced-colors: every fill color flattens onto Canvas — the
-     progress would vanish. Targeting the fill by its data-slot (not
-     the colorMap classes) keeps one rule ahead of them in the
-     cascade; the fill renders Highlight, the Windows-native
-     determinate-progress color. */
   @media (forced-colors: active) {
     & > [data-slot='fill'] {
       background: Highlight;
@@ -33,10 +18,6 @@ export const barBase = css`
   }
 `;
 
-/* The 4/8/12px ladder is the shared track size skin
- * (utils/track-size-skin.ts) — the steps Meter's trackSizes wears
- * identically; interpolated here so progress.css keeps emitting its
- * own rules. */
 export const barSizes = {
   sm: css`${trackSizeSm}`,
   md: css`${trackSizeMd}`,
@@ -49,19 +30,11 @@ export const barFill = css`
   transition: width var(--haze-duration-slow) ease;
 `;
 
-/* The fill's semantic color axes come from the shared status skin
- * (utils/status-skin.ts) — the same solid/stroke maps Progress
- * historically declared inline; aliased under their historical names
- * (`colorMap` / `circleColorMap`). */
 export const colorMap = statusSolidColors;
 
 export const circleBase = css`
   transform: rotate(-90deg);
 
-  /* Forced-colors: both strokes flatten onto Canvas — the ring would
-     vanish. The track renders GrayText and the arc Highlight,
-     targeted by data-slot so one rule outranks the colorMap classes
-     in the cascade. */
   @media (forced-colors: active) {
     & [data-slot='track'] {
       stroke: GrayText;

@@ -12,9 +12,7 @@ import {
 
 type Phase = 'loading' | 'error' | 'content';
 
-// ─── AsyncSection ──────────────────────────────────────────────
 export default function AsyncSectionDemo() {
-  // 模拟一次可重试的异步加载：loading → error →（重试）→ content。
   const [phase, setPhase] = useState<Phase>('loading');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 

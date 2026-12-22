@@ -11,19 +11,6 @@ import {GuideDocView, useGuideDoc} from '@/views/Guides/guide-content';
 import rawContracts from '@/generated/a11y-contracts.json';
 import {fill, useSiteLocale} from '@/views/i18n';
 
-/*
- * /guides/a11y-contracts — 每组件「键盘 + ARIA 契约」总览。
- *
- * 数据源是 src/generated/a11y-contracts.json（scripts/generate-a11y-contracts.mjs
- * 从每个组件的测试套件同源提取：getByRole/role 字面量 → roles、
- * toHaveAttribute('aria-…') → aria、userEvent 键语法/key 字面量 → keys、
- * it( 计数 → testCount）。契约的真实来源始终是组件测试——本页只是它的
- * 生成视图：测试新增断言，这里自动跟进；某列为空说明该套件尚未钉住
- * 这一面（展示为 —），而不是组件没有该行为。
- *
- * 文案（标题/导语/表头/过滤 chrome）来自 ./guide-content 的结构化
- * content（en/zh）；分组标题走 locale 字典的 componentGroups。
- */
 
 type A11yContract = {
   component: string;
@@ -165,12 +152,8 @@ const noMatch = css`
   padding: var(--haze-space-4) 0;
 `;
 
-/* The JSON stores the space key as ' ' (userEvent's bare-space spelling);
- * the table labels it like a keycap. */
 const keyLabel = (key: string): string => (key === ' ' ? 'Space' : key);
 
-/* Localized group title: locale overrides sit in the dictionary keyed by
- * the canonical English group name; unknown groups fall back to it. */
 function groupLabel(groups: Record<string, string>, name: string): string {
   return groups[name] ?? name;
 }

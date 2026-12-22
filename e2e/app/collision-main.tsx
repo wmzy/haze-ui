@@ -1,16 +1,3 @@
-/**
- * Collision harness for the floating primitives, driven by
- * e2e/floating-collision.spec.ts across three engines: chromium takes the
- * anchored tier (CSS anchor positioning + cross-axis translate nudge),
- * firefox and webkit take whichever tier their engine supports
- * (JS-positioned popover, or the absolute fallback without the popover
- * API) — the spec's assertions are tier-agnostic by design.
- *
- * Fixtures sit at the viewport edges inside a stage taller than the
- * viewport, so scroll re-placement is exercisable. They are absolutely
- * (not fixed) positioned on purpose: fixed elements ignore document
- * scroll, and the scroll test needs the triggers themselves to move.
- */
 import { css } from '@linaria/core';
 import { createRoot } from 'react-dom/client';
 
@@ -30,7 +17,6 @@ import { typography } from '../../src/lib/tokens/typography';
 
 const stage = css`
   position: relative;
-  /* Taller than the viewport: the scroll test needs real scroll range. */
   min-height: 160vh;
   margin: 0;
   background: #ffffff;
@@ -42,48 +28,26 @@ const corner = css`
   position: absolute;
 `;
 
-/*
- * Top-right corner: the bottom-span popover opens below the trigger and
- * past the right edge — the cross-axis shift (tier-1 translate nudge /
- * tier-2 computeFloatingPosition clamp) must pull it back inside.
- */
 const cornerTopRight = css`
   top: 8px;
   right: 8px;
 `;
 
-/*
- * Bottom edge: no room below the trigger (the stage is the only content
- * below it), so the menu must flip above. Document-relative top keeps
- * the fixture at the viewport's bottom edge on load while still moving
- * with document scroll.
- */
 const cornerBottom = css`
   top: calc(100vh - 56px);
   left: 8px;
 `;
 
-/*
- * Left edge, vertically centered: a position="left" tooltip bubble would
- * overflow the left edge; it must flip to the trigger's right side.
- */
 const edgeLeft = css`
   top: 45vh;
   left: 8px;
 `;
 
-/*
- * Flush with the top-left corner: the panel's natural position breaks
- * the 16px collision padding on the left edge; the padded shift must
- * restore the margin on every side.
- */
 const paddedCorner = css`
   top: 4px;
   left: 4px;
 `;
 
-/* Bare menu button gets a hit area. The Popover/Tooltip triggers stay
- * plain text spans: their `className` props style the panel/wrapper. */
 const menuTrigger = css`
   padding: 6px 12px;
 `;

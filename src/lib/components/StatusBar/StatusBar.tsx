@@ -5,22 +5,16 @@ import { css } from '@linaria/core';
 import { focusRingVisible } from '../../utils/focus-ring';
 
 type StatusBarProps = {
-  /** Items pinned to the leading edge of the bar. */
   left?: ReactNode;
-  /** Items pinned to the trailing edge of the bar. */
   right?: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'footer'>, 'children'>;
 
 type StatusItemProps = {
   children: ReactNode;
-  /** Keeps the item visible below the mobile breakpoint where lesser items fold away. */
   priority?: boolean;
-  /** Presence upgrades the item to a real button; called on activation (click, Enter, Space). */
   onSelect?: () => void;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'children' | 'onSelect'>;
 
-/* Compact VSCode-style strip: one 24px row on a subtle background with a
- * hairline top border. Items inherit the bar's smallest text size. */
 
 const bar = css`
   box-sizing: border-box;
@@ -42,9 +36,6 @@ const group = css`
   min-width: 0;
 `;
 
-/* The auto inline-start margin keeps the trailing group glued to the end
- * edge even when the leading group is absent — justify-content alone
- * would strand a lone right group at the start of the bar. */
 const groupEnd = css`
   margin-inline-start: auto;
 `;
@@ -70,13 +61,7 @@ const item = css`
     color: var(--haze-color-text);
   }
 
-  /* Keyboard ring: utils/focus-ring's focusRingVisible (composed into
-     the shared class array both render branches wear) — it also brings
-     the forced-colors Highlight arm the local copy never had. */
 
-  /* Same mobile breakpoint as AppShell: informational items fold away,
-   * priority items stay on screen. Attribute-driven so the rule needs no
-   * class-order coordination between the two render branches. */
   @media (max-width: 768px) {
     &:not([data-priority]) {
       display: none;

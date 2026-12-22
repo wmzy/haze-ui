@@ -54,15 +54,11 @@ describe('CopyButton', () => {
   });
 
   it('reverts to idle after copiedTimeout (fake timers)', async () => {
-    // fireEvent, not userEvent: under fake timers user-event's own
-    // pointer choreography waits on a timer that never fires (the
-    // Carousel/Toast precedent for fake-timer interaction).
     vi.useFakeTimers();
     const clipboard = stubClipboard(() => Promise.resolve());
     try {
       render(<CopyButton value="hello" copiedTimeout={1000} />);
       fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
-      // flush the async clipboard microtask chain
       await act(async () => {
         await Promise.resolve();
       });
@@ -106,9 +102,6 @@ describe('CopyButton', () => {
   });
 
   it('stays idle when both copy paths fail', async () => {
-    // writeText rejects and jsdom has no document.execCommand, so the
-    // legacy fallback throws inside its try/catch — copy() resolves
-    // false and the copied state never engages.
     const user = userEvent.setup();
     const clipboard = stubClipboard(() => Promise.reject(new Error('denied')));
     try {
@@ -209,13 +202,10 @@ describe('CopyButton', () => {
     const user = userEvent.setup();
     const clipboard = stubClipboard(() => Promise.resolve());
     try {
-      // 'region' fires for any content outside a landmark — an
-      // artifact of the bare test document, not the component.
       const options = { rules: { region: { enabled: false } } };
       const { unmount } = render(<CopyButton value="hello" aria-label="Copy value" />);
       let results = await axe(document.body, options);
       expect(results.violations).toEqual([]);
-      // the copied shape (swapped label + status announcement) too
       await user.click(screen.getByRole('button'));
       results = await axe(document.body, options);
       expect(results.violations).toEqual([]);
@@ -288,8 +278,6 @@ describe('Snippet', () => {
 
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
-    // 'region' fires for any content outside a landmark — an artifact
-    // of the bare test document, not the component.
     const options = { rules: { region: { enabled: false } } };
     const { unmount } = render(<Snippet value="pnpm add haze-ui" />);
     const results = await axe(document.body, options);
@@ -312,9 +300,7 @@ describe('CopyButton as polymorphism', () => {
       expect(link.tagName).toBe('A');
       expect(link).toHaveAttribute('href', '/copy-link');
       expect(link).toHaveAttribute('data-track', 'copy');
-      // the button-only default is gated — anchors don't carry it
       expect(link).not.toHaveAttribute('type');
-      // the copy wiring follows the rendered element
       await user.click(link);
       expect(clipboard.fn).toHaveBeenCalledWith('secret');
       expect(link).toHaveAttribute('data-copied', 'true');

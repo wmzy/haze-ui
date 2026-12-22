@@ -30,54 +30,15 @@ import { getDirection } from './direction';
 import { whenExitSettles } from './presence';
 import { addViewportPlacementListener } from './viewport-placement';
 
-/**
- * Internal floating-panel primitives shared by Popover, DropdownMenu,
- * ContextMenu, Datepicker, Combobox, Menu and Tooltip. Not exported from
- * the library entry — the public surface is curated behind the
- * `haze-ui/headless` subpath; consumers compose their own panels on top.
- *
- * RTL note: placement names are LOGICAL relative to the writing
- * direction. Under `dir="rtl"` every placement mirrors on the inline
- * axis — 'left' renders beside the trigger's physical right, and the
- * start/end alignments of the vertical placements swap ('bottom' hugs
- * the trigger's right edge, 'bottom-end' its left). Under LTR the names
- * resolve to the historical physical geometry, pixel-identical. The
- * direction is read from the DOM (`[dir]` resolution — see
- * utils/direction.ts), so the mirror always matches what the CSS
- * logical properties painted.
- *
- * Three rendering tiers, chosen by feature detection:
- *
- *   1. popover API + CSS anchor positioning (Chromium): the panel is a
- *      native top-layer `popover=auto` element positioned declaratively
- *      via `position-area`, tracking its trigger for free.
- *   2. popover API only (Firefox / Safari): top-layer panel placed from
- *      the trigger's rect in JS, re-placed on scroll/resize.
- *   3. neither (jsdom, ancient engines): absolutely positioned panel
- *      inside the trigger's relative container, hidden via a class, with
- *      outside-pointerdown and Escape closing bound in JS.
- */
 
-/**
- * Time window (ms) in which a browser-side popover close is attributed to
- * the trigger's pointerdown, and the follow-up click suppressed. A real
- * light-dismiss sequence (pointerdown → close → click) completes well
- * inside it; see the race note at the toggle listener below.
- */
 const CLICK_WINDOW = 500;
 
-/** Lazy feature detection so tests can flip between native and fallback. */
 export function supportsNativePopover(): boolean {
   return (
     typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype
   );
 }
 
-/**
- * Anchor positioning requires the popover API first: jsdom's
- * `CSS.supports` returns true for arbitrary declarations, so it must never
- * be trusted on its own.
- */
 export function supportsAnchorPositioning(): boolean {
   return (
     supportsNativePopover() &&
@@ -87,56 +48,24 @@ export function supportsAnchorPositioning(): boolean {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Path classes. The primitive owns the positioning skeleton; each consumer
-// passes its visual skin through FloatingPanel's `visualClass`.
-// ---------------------------------------------------------------------------
 
-/**
- * Native path base: undo the UA sheet for `[popover]` (`inset: 0;
- * margin: auto`) so the panel lands where the positioning strategy below
- * puts it instead of the viewport center.
- */
 const floatingNative = css`
   inset: auto;
   margin: 0;
 `;
 
-/**
- * Native + anchor positioning: the panel tracks its trigger across
- * scroll/resize/viewport changes for free. `--haze-floating-anchor` (set
- * inline per instance) carries the unique anchor name; the position-area
- * and gap come from the per-placement classes below.
- */
 const floatingAnchored = css`
   position-anchor: var(--haze-floating-anchor);
 `;
 
-/**
- * Native without anchor positioning (older engines): fixed panel placed
- * from the trigger's rect by the position effect below. Still top layer —
- * free of clipping and z-index management.
- */
 const floatingFixed = css`
   position: fixed;
 `;
 
-/**
- * Fallback path: panel visually hidden while closed. Exported so tests
- * can assert the (animated-delayed) hidden handover like any consumer.
- */
 export const floatingHidden = css`
   display: none;
 `;
 
-/**
- * Animated panels fade in/out through `data-state` — opacity only.
- * Transform is banned on floating panels: both JS-positioned tiers
- * measure the panel's rect, and getBoundingClientRect includes
- * transforms, so a translating/scaling panel would poison placement.
- * `forwards` keeps a finished fade-out at opacity 0 until the hidden
- * handover lands (a one-frame flash-back would otherwise show).
- */
 const floatingAnimated = css`
   &[data-state='open'] {
     animation: haze-floating-in var(--haze-duration-fast) var(--haze-ease);
@@ -160,22 +89,6 @@ const floatingAnimated = css`
   }
 `;
 
-/**
- * Anchored path: declarative placement relative to the trigger.
- *
- * position-area semantics trap: `left`/`right` name the region BESIDE the
- * anchor (the panel hugs the anchor-adjacent edge of that region), not an
- * alignment under it — `bottom left` renders the panel detached to the
- * left of the trigger in Chromium. Under-anchor alignments are expressed
- * with the spans: `span-right` puts the panel's left edge at the
- * trigger's left edge (start-aligned), `span-left` its right edge at the
- * trigger's right edge (end-aligned). Both match the tier-2 geometry
- * ('bottom'/'bottom-span' align start, 'bottom-end' align end) and the
- * fallback tier's top:100%;left:0 / right:0 classes; the spans also give
- * the panel a real cell, without which Chromium never engages
- * position-try-fallbacks (flip-block) on the degenerate side-column
- * cell.
- */
 const anchoredBottom = css`
   position-area: bottom span-right;
   margin-top: var(--haze-space-1);
@@ -212,20 +125,6 @@ const anchoredRight = css`
   position-try-fallbacks: flip-inline;
 `;
 
-/**
- * Anchored path, logical position-area values: identical geometry to the
- * physical classes above under LTR, and mirrored for free under RTL —
- * the logical keywords resolve against the panel's containing block
- * (the viewport for fixed/top-layer panels), so no JS-side mirror is
- * needed on this path. Preferred whenever the engine understands the
- * logical keywords; the physical classes + `mirrorPlacement` cover
- * engines that shipped anchor positioning without them.
- *
- * Syntax trap (probed on Chromium 142): logical span keywords only
- * parse in the inline-axis slot with a logical block partner —
- * `bottom span-inline-end` is REJECTED while `span-inline-end block-end`
- * is accepted — so the block axis is spelled logically too.
- */
 const anchoredLogicalBottom = css`
   position-area: span-inline-end block-end;
   margin-block-start: var(--haze-space-1);
@@ -262,15 +161,8 @@ const anchoredLogicalRight = css`
   position-try-fallbacks: flip-inline;
 `;
 
-/** Lazy detection (jsdom's CSS.supports accepts anything — see above). */
 let logicalPositionArea: boolean | undefined;
 
-/**
- * Whether the anchored tier can use logical `position-area` keywords.
- * Probes the exact value shape the logical classes declare (see the
- * syntax trap above), gated on anchor positioning itself for the same
- * reason `supportsAnchorPositioning` gates on the popover API.
- */
 function supportsLogicalPositionArea(): boolean {
   if (logicalPositionArea === undefined) {
     logicalPositionArea =
@@ -283,11 +175,6 @@ function supportsLogicalPositionArea(): boolean {
   return logicalPositionArea;
 }
 
-/**
- * Fallback path: absolute positioning inside the trigger's container
- * (consumers render it `position: relative`). Matches the geometry the
- * anchored classes express.
- */
 const fallbackBottom = css`
   position: absolute;
   top: 100%;
@@ -342,7 +229,6 @@ const fallbackRight = css`
   margin-left: var(--haze-space-1);
 `;
 
-/** JS-positioned path (tier 2): only the gap margin is declarative. */
 const gapBelow = css`
   margin-top: var(--haze-space-1);
 `;
@@ -369,7 +255,6 @@ const anchoredPlacements = {
   right: anchoredRight,
 } as const;
 
-/** Same placements expressed with logical position-area values (RTL-free). */
 const anchoredLogicalPlacements = {
   bottom: anchoredLogicalBottom,
   'bottom-span': anchoredLogicalBottom,
@@ -402,23 +287,9 @@ const gapPlacements = {
 
 type AnchorablePlacement = keyof typeof anchoredPlacements;
 
-/**
- * Panel placement relative to the trigger, logical (inline-relative):
- * under `dir='rtl'` the horizontal placements and the start/end
- * alignments mirror (see the module's RTL note). `point` leaves
- * positioning entirely to the consumer (e.g. ContextMenu at the pointer coordinates).
- */
 export type FloatingPlacement = AnchorablePlacement | 'point';
 
-// ---------------------------------------------------------------------------
-// Behavior hook
-// ---------------------------------------------------------------------------
 
-/**
- * Never fires: the "mounted" snapshot is constant, so there is nothing to
- * subscribe to — `useSyncExternalStore` only needs its server/client
- * snapshot seam (below).
- */
 const subscribeNever = () => (): void => undefined;
 const snapshotMounted = () => true;
 const snapshotUnmounted = () => false;
@@ -426,22 +297,9 @@ const snapshotUnmounted = () => false;
 type UseFloatingOptions = {
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
-  /** Element the panel is anchored to; also the outside-close boundary. */
   triggerRef: RefObject<HTMLElement | null>;
-  /** The floating panel element. */
   panelRef: RefObject<HTMLElement | null>;
-  /**
-   * Fade the panel in/out via `data-state` (opacity only) and keep it
-   * visible until its exit animation settles, instead of hiding the
-   * instant `open` flips false. Enables `dataState`/`exited` below; in
-   * jsdom (no CSS durations) the exit settles within two frames, so
-   * tests observe the handover with waitFor.
-   */
   animated?: boolean;
-  /**
-   * Collision knobs consumed by useFloatingPosition on the JS-positioned
-   * tiers (the tier-2 flip/shift and the tier-1 cross-axis nudge).
-   */
   collision?: CollisionStrategy;
 };
 
@@ -449,67 +307,21 @@ export type FloatingBehavior = {
   open: boolean;
   native: boolean;
   anchored: boolean;
-  /**
-   * Whether the panel element is actually shown right now (native path:
-   * mirrored from `toggle` events; fallback path: identical to `open`).
-   * Differs from `open` across the commit→effect gap: `open` flips when
-   * React commits, while the popover only becomes focusable/paintable
-   * after the effect calls showPopover(). Consumers that move focus into
-   * the panel on open must gate on `shown`, or the focus call lands on a
-   * display:none element and is silently dropped (Chromium).
-   */
   shown: boolean;
-  /**
-   * Panel lifecycle phase for CSS: 'open' while `open` is true (enter
-   * animation), 'closed' the moment it flips false (exit animation runs
-   * while the panel is still visible). `undefined` when not animated.
-   * Render as the panel's `data-state` attribute.
-   */
   dataState: 'open' | 'closed' | undefined;
-  /**
-   * True when the panel is fully closed — nothing visible, nothing
-   * animating. Animated: false from the moment `open` flips true until
-   * the exit settles, then true again (and true before the first open).
-   * Non-animated: mirrors `!open`. Consumers that unmount panel content
-   * gate on `!open && exited`.
-   */
   exited: boolean;
-  /** Collision strategy FloatingPanel forwards to useFloatingPosition. */
   collision: CollisionStrategy | undefined;
-  /**
-   * Rendered writing direction of the trigger's subtree (`[dir]`
-   * resolution): drives the RTL mirror of the placement classes on the
-   * JS-positioned tiers. Read per render from the trigger element, so a
-   * panel that opens after mount always sees the live direction.
-   */
   direction: 'ltr' | 'rtl';
-  /** Unique CSS anchor name for this instance (anchored path). */
   anchorName: string;
-  /** Inline style for the trigger: declares `anchor-name`. */
   triggerStyle: CSSProperties | undefined;
-  /** Spread on the trigger: records pointerdown for race attribution. */
   onTriggerPointerDown: () => void;
-  /** Spread as the trigger's click handler: suppression-aware toggle. */
   onTriggerClick: () => void;
-  /** Spread on the panel: popover attribute + anchor custom property. */
   panelAttrs: { popover: 'auto' | undefined; style: CSSProperties | undefined };
-  /**
-   * Positioning-skeleton entries for the panel's x-class array. With
-   * `animated`, the fallback hidden class is only applied once the exit
-   * settled (`exited`), keeping the panel measurable/visible through its
-   * fade-out.
-   */
   panelClasses: (string | false)[];
   triggerRef: RefObject<HTMLElement | null>;
   panelRef: RefObject<HTMLElement | null>;
 };
 
-/**
- * Adapt an `open`/`onOpenChange` value pair (the picker families'
- * controlled-open seam) to the state-setter shape `useFloating` drives:
- * functional updates resolve against the current `open` before the
- * change surfaces through `onOpenChange`.
- */
 export function useOpenAdaptor(
   open: boolean,
   onOpenChange: (open: boolean) => void
@@ -520,15 +332,6 @@ export function useOpenAdaptor(
   );
 }
 
-/**
- * The self-owned-open counterpart of `useOpenAdaptor`: the component
- * holds the open state itself (useControl) and mirrors every flip
- * through `onOpenChange`. Generic over the state shape — DropdownMenu/
- * ContextMenu/submenu/CommandDialog/FloatButtonGroup/StepTimeline/
- * Trace drive booleans, Accordion drives its `openKeys` string[].
- * These components wore this adapter as hand-rolled callbacks with
- * byte-identical tails.
- */
 export function useOpenWithChange<T>(
   open: T,
   setOpen: Dispatch<SetStateAction<T>>,
@@ -545,48 +348,21 @@ export function useOpenWithChange<T>(
   );
 }
 
-/**
- * The imperative surface the floating-overlay family exposes through
- * the React 19 `ref` prop (same API choice as VirtualList): Popover's,
- * DropdownMenu's and Popconfirm's `*Handle` types are this shape with
- * family-specific docs.
- */
 type FloatingHandle = {
-  /** Show the panel, as if the trigger toggled it open. */
   open: () => void;
-  /** Close the panel through the animated exit path. */
   close: () => void;
-  /** Focus the trigger element. */
   focusTrigger: () => void;
 };
 
-/**
- * The shared imperative-handle half of the floating-overlay family
- * (Popover, DropdownMenu, Popconfirm). `open`/`close` only write the
- * state the floating engine reacts to — the same path as the trigger's
- * own clicks — leaving `showPopover`/`hidePopover` and the toggle-echo
- * reconciliation to the engine's effect.
- *
- * `setOpen` is the setter both directions route through: a plain
- * `useControl` writer (Popover, Popconfirm) or a `useOpenWithChange`
- * wrapper, so `onOpenChange` fires on imperative toggles too
- * (DropdownMenu shares it with the trigger and items). `disabled`
- * guards `open()` only — Popconfirm's trigger parity — and never
- * blocks `close()` or `focusTrigger()`.
- */
 export function useFloatingHandle({
   ref,
   setOpen,
   triggerRef,
   disabled = false,
 }: {
-  /** The component's imperative `ref` prop. */
   ref?: Ref<FloatingHandle>;
-  /** The setter `open()`/`close()` route through (see JSDoc above). */
   setOpen: Dispatch<SetStateAction<boolean>>;
-  /** The trigger element `focusTrigger()` focuses. */
   triggerRef: RefObject<HTMLElement | null>;
-  /** Blocks `open()` only — Popconfirm's `disabled` trigger parity. */
   disabled?: boolean;
 }): void {
   useImperativeHandle(
@@ -615,20 +391,8 @@ export function useFloating({
   collision,
 }: UseFloatingOptions): FloatingBehavior {
   const id = useId();
-  // useId() contains ":" which is invalid in a CSS dashed-ident; strip it.
   const anchorName = `--haze-floating-${id.replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  // Engine capabilities cannot be probed without a DOM. The server — and
-  // the hydration pass that must attribute-match it — renders the
-  // conservative fallback tier; `useSyncExternalStore`'s server snapshot
-  // is exactly that seam (false on the server AND during hydration's
-  // matching pass). After hydration the client snapshot flips it and
-  // React re-renders, changing the tier-dependent props (classes, anchor
-  // styles) and thereby writing them into the DOM — React 19 does not
-  // patch attribute mismatches itself, so prop churn is what repairs a
-  // hydrated panel. Client-only renders (createRoot) read the client
-  // snapshot from the very first render: no extra pass, no behavior
-  // change there.
   const engineKnown = useSyncExternalStore(
     subscribeNever,
     snapshotMounted,
@@ -638,60 +402,20 @@ export function useFloating({
   const native = engineKnown && supportsNativePopover();
   const anchored = engineKnown && supportsAnchorPositioning();
 
-  // Animated bookkeeping: `exited` starts matching `!open` (never opened
-  // ⇒ already exited) and flips false the moment `open` does. Returning
-  // to true happens only after the exit settles — via the native toggle
-  // handler (hidePopover) or the fallback effect below. Without the
-  // reset-on-open, a close right after the first open would see a stale
-  // `exited === true` and skip the exit animation entirely.
   const [exited, setExited] = useState(!open);
-  // Reset during render on the open flip (React-endorsed adjustment) so
-  // the first open frame already carries `exited === false`.
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) setExited(false);
   }
 
-  // Mirrors the panel's live popover visibility, maintained from `toggle`
-  // events (which cover browser-side closes too, unlike React state).
-  // Drives the show/hide guards: hidePopover() on an already-hidden
-  // popover throws InvalidStateError per spec.
   const shownRef = useRef(false);
-  // Render-visible mirror of shownRef so consumers can gate effects on
-  // actual panel visibility (see the `shown` field on FloatingBehavior).
   const [shown, setShown] = useState(false);
-  // The panel element those flags were recorded for — consumers may
-  // unmount the panel while closed (menus), and a fresh element starts
-  // hidden regardless of what the stale one showed.
   const panelElRef = useRef<HTMLElement | null>(null);
-  // Race bookkeeping: timestamp of a trigger pointerdown that predicts a
-  // light-dismiss close, and of a close attributed to that pointerdown.
-  // "Never" is -Infinity, not 0: in a browser performance.now() counts
-  // from navigation start (~0), so a 0 sentinel would swallow every
-  // trigger click in the first CLICK_WINDOW of a page's life (caught by
-  // Playwright; jsdom's clock starts at process spawn and never showed it).
   const pointerDismissAt = useRef(-Infinity);
   const suppressClickAt = useRef(-Infinity);
-  // Our own hidePopover(), whose queued `toggle` echo has not landed yet.
-  // Keyed by element: a stale request for a swapped-out panel must not be
-  // mistaken for the echo of a hide performed on the current one.
   const hideRequestedRef = useRef<{el: HTMLElement} | null>(null);
 
-  // Native path: React state drives the popover (mirroring Dialog's
-  // showModal()/close() pattern) and browser-side closes — Escape, light
-  // dismiss on any outside pointerdown — sync back through `toggle`,
-  // which does not bubble, hence the native listener. One effect on
-  // purpose: the listener must be bound before showPopover() runs.
-  //
-  // `toggle` events are QUEUED by the browser (delivered before the next
-  // rendering opportunity), not dispatched synchronously — a rapid
-  // React state flip can therefore land between our showPopover() /
-  // hidePopover() call and its echo. The handler must reconcile those
-  // echoes instead of re-syncing them back into state: echoing an "open"
-  // after a close would resurrect the closed state (reproduced by
-  // Enter→Space under parallel e2e load), and echoing a "closed" after a
-  // reopen would kill it.
   useEffect(() => {
     const el = panelRef.current;
     if (!el || !native) return;
@@ -700,25 +424,15 @@ export function useFloating({
       shownRef.current = false;
       setShown(false);
     }
-    // Cancels a pending animated hide when the effect re-runs (reopen,
-    // unmount, option flip) before the exit animation settles.
     let exitActive = true;
 
     const hideNow = () => {
       hideRequestedRef.current = {el};
       el.hidePopover();
     };
-    // Hide a currently-shown panel: immediately, or once the animated
-    // exit has settled. Shared by the effect body (React-driven close)
-    // and the toggle handler (late show-echo reconciliation below).
     const beginExit = () => {
       if (!shownRef.current || el !== panelRef.current) return;
       if (animated) {
-        // Animated exit: the popover stays shown with data-state=closed so
-        // the fade-out can play; hide it once the animation settles. A
-        // reopen cancels via exitActive; a browser-side close during the
-        // animation flips shownRef first, so the guard skips the
-        // (throwing) hidePopover on an already-hidden popover.
         const hideWhenSettled = () => {
           if (!exitActive || !shownRef.current || el !== panelRef.current) {
             return;
@@ -738,13 +452,7 @@ export function useFloating({
       shownRef.current = newState === 'open';
       setShown(shownRef.current);
       if (newState === 'closed') {
-        // An animated panel only counts as exited once it is really
-        // hidden — for an exit animation that is after it settles.
         if (animated) setExited(true);
-        // Echo of our own hidePopover: if a reopen flipped `open` back on
-        // before the queued event landed, re-show to match React (the
-        // panel is definitionally hidden right after a "closed" toggle,
-        // so this cannot throw). Never a browser-side close.
         const echo = hideRequestedRef.current?.el === el;
         hideRequestedRef.current = null;
         if (echo) {
@@ -752,12 +460,6 @@ export function useFloating({
           return;
         }
         if (open) {
-          // The trigger is not a declarative invoker (it is rarely a button
-          // wired via `popovertarget`), so while the popover is open a
-          // pointerdown on the trigger light-dismisses it; the click that
-          // follows would then toggle it right back open. Attribute closes
-          // inside the pointerdown window to the trigger and swallow that
-          // one click.
           if (performance.now() - pointerDismissAt.current < CLICK_WINDOW) {
             suppressClickAt.current = performance.now();
           }
@@ -765,12 +467,6 @@ export function useFloating({
           setOpen(false);
         }
       } else if (!open) {
-        // Echo of our own showPopover — with no declarative invoker,
-        // nothing but this effect can open the panel, so a browser-side
-        // "open" to sync back does not exist. If a close flipped `open`
-        // off before the queued event landed, the panel is physically
-        // shown while React wants it hidden: run the exit now instead of
-        // resurrecting the closed state.
         beginExit();
       }
     };
@@ -786,8 +482,6 @@ export function useFloating({
     };
   }, [native, open, setOpen, panelRef, animated]);
 
-  // Fallback path: the popover API's light dismiss and Escape close have
-  // no native equivalent, so approximate them in JS while open.
   useEffect(() => {
     if (native || !open) return;
     const isInside = (target: EventTarget | null) => {
@@ -810,11 +504,6 @@ export function useFloating({
     };
   }, [native, open, setOpen, triggerRef, panelRef]);
 
-  // Fallback path (no popover API): there is no toggle event and no
-  // hidePopover to defer — the animated exit is waited out here, after
-  // which `exited` re-renders the hidden class into panelClasses. Runs
-  // only while a not-yet-exited close is pending; a reopen cancels via
-  // the active flag.
   useEffect(() => {
     if (native || !animated || open || exited) return;
     let active = true;
@@ -842,12 +531,6 @@ export function useFloating({
     setOpen((prev) => !prev);
   }, [setOpen]);
 
-  // Direction for the JS-positioned placement mirror, resolved from the
-  // trigger's [dir] chain in an effect (ref reads stay out of render).
-  // Re-synced whenever the panel opens: the open render then always
-  // carries the live direction, and the initial 'ltr' only shows on the
-  // closed first paint — where it only matters on engines without
-  // logical position-area, the only ones needing the physical mirror.
   const [direction, setDirection] = useState<'ltr' | 'rtl'>('ltr');
   useEffect(() => {
     const next = getDirection(triggerRef.current);
@@ -858,7 +541,6 @@ export function useFloating({
     open,
     native,
     anchored,
-    // Fallback path has no toggle events: visibility === React state.
     shown: native ? shown : open,
     dataState: animated ? (open ? 'open' : 'closed') : undefined,
     exited: animated ? exited : !open,
@@ -869,15 +551,6 @@ export function useFloating({
     onTriggerPointerDown,
     onTriggerClick,
     panelAttrs: {
-      // The attribute ships even while the tier is unknown (server +
-      // hydration pass): it is pure progressive enhancement — real
-      // browsers support the API, and an engine without it ignores the
-      // attribute. React 19 never patches attribute mismatches, so the
-      // server markup MUST already carry it for a hydrated native-tier
-      // panel to be openable at all. Once mounted on an engine that
-      // positively lacks the API it is taken back off: UA stylesheets
-      // hide [popover] elements that are not :popover-open, which would
-      // defeat the fallback tier's open state.
       popover: native || !engineKnown ? 'auto' : undefined,
       style: anchored
         ? ({ '--haze-floating-anchor': anchorName } as CSSProperties)
@@ -887,7 +560,6 @@ export function useFloating({
       native && floatingNative,
       native && anchored && floatingAnchored,
       native && !anchored && floatingFixed,
-      // Animated fallbacks stay un-hidden until the exit settled above.
       !native && !open && (!animated || exited) && floatingHidden,
       !!animated && floatingAnimated,
     ],
@@ -896,23 +568,7 @@ export function useFloating({
   };
 }
 
-// ---------------------------------------------------------------------------
-// Placement classes + JS positioning (tier 2)
-// ---------------------------------------------------------------------------
 
-/**
- * x-class entries placing the panel relative to the trigger, per tier.
- *
- * `placement` is logical (see the module's RTL note): under `dir='rtl'`
- * it mirrors on the inline axis. The anchored tier prefers logical
- * `position-area` classes, which mirror themselves in CSS; engines
- * without the logical keywords get the physical class of the mirrored
- * placement. The JS-positioned tiers (gap margins, fallback offsets)
- * are physical declarations, so the mirror is applied to the lookup
- * here — the same `mirrorPlacement` `placeFloatingPanel` resolves
- * coordinates with, keeping the gap class and the JS math on the same
- * side.
- */
 export function floatingPlacementClasses(
   behavior: Pick<FloatingBehavior, 'native' | 'anchored'>,
   placement: FloatingPlacement,
@@ -938,12 +594,6 @@ function readGap(
   return parseFloat(getComputedStyle(panel)[margin]) || 0;
 }
 
-/**
- * Distance to slide a [start, start+size) span so it fits inside
- * [padStart, extent−padEnd): 0 when it already fits. An inverted range
- * (span wider than the padded extent) pins to the start edge, matching
- * computeFloatingPosition's clamp.
- */
 function shiftInto(
   start: number,
   size: number,
@@ -956,21 +606,6 @@ function shiftInto(
   return Math.min(Math.max(start, min), max) - start;
 }
 
-/**
- * Place a fixed panel from the trigger's rect (tier 2). Centers compute
- * from the panel's own rect, so this needs the panel to be laid out —
- * fine in real engines once shown, and unreachable in jsdom where the
- * fallback tier renders instead.
- *
- * Collision handling: a placement that would push the panel past the
- * (optionally padded) viewport edge flips to the opposite side when that
- * side has room, slides along the cross axis, and finally clamps into
- * view when neither side fits — all in computeFloatingPosition. With no
- * `collision` the output is pixel-identical to the legacy inline math
- * (the parity cases in collision.test.ts and the tier-2 regression
- * cases in Popover.test.tsx guard this). Exported for direct testing
- * like `supportsNativePopover` above.
- */
 export function placeFloatingPanel(
   panel: HTMLElement,
   trigger: HTMLElement,
@@ -981,17 +616,12 @@ export function placeFloatingPanel(
   const rect = trigger.getBoundingClientRect();
   const box = panel.getBoundingClientRect();
   const viewport = {width: window.innerWidth, height: window.innerHeight};
-  // The gap classes are the only declarative part of this tier — read
-  // them back as the clearance between trigger and panel edges.
   const gap = {
     below: readGap(panel, 'marginTop'),
     above: readGap(panel, 'marginBottom'),
     before: readGap(panel, 'marginRight'),
     after: readGap(panel, 'marginLeft'),
   };
-  // Logical placement → physical coordinates under the trigger's
-  // rendered direction; the gap sides flip with the same mirror the
-  // class pick in floatingPlacementClasses applied.
   const {top, left} = computeFloatingPosition({
     trigger: rect,
     panel: box,
@@ -1009,26 +639,6 @@ export function placeFloatingPanel(
   panel.style.left = `${left}px`;
 }
 
-/**
- * JS-assisted positioning:
- *
- * - Tier 2 (popover API, no anchor positioning): place the panel from
- *   the trigger's rect and re-place on scroll/resize while shown.
- * - Tier 1 (anchored): `position-area` + `position-try-fallbacks` handle
- *   the primary axis declaratively; the cross axis is measured here and
- *   nudged back into the padded viewport via `translate`, re-measured on
- *   scroll/resize. Collision padding applies to the cross axis only —
- *   the primary-axis flip is the browser's and cannot see padding
- *   (position-try has no padding concept), a documented limitation.
- *
- * Both tiers gate on actual visibility (`shown`), not `open`: child
- * effects run before the behavior effect that calls showPopover(), and a
- * native popover is `display: none` until then — placing on the `open`
- * commit would measure a zero-size rect and mis-center/mis-align the
- * panel on first open in real engines (jsdom's permissive mocks hide
- * it). The extra render pass after the toggle event is the price for
- * correct geometry.
- */
 export function useFloatingPosition({
   behavior,
   placement,
@@ -1036,7 +646,6 @@ export function useFloatingPosition({
 }: {
   behavior: FloatingBehavior;
   placement: FloatingPlacement;
-  /** Collision knobs; defaults to the behavior's own strategy. */
   collision?: CollisionStrategy;
 }): void {
   const { native, anchored, shown, triggerRef, panelRef } = behavior;
@@ -1092,38 +701,17 @@ export function useFloatingPosition({
   }, [native, anchored, shown, placement, collision, triggerRef, panelRef]);
 }
 
-// ---------------------------------------------------------------------------
-// Panel component
-// ---------------------------------------------------------------------------
 
 type FloatingPanelProps = {
-  /** Behavior record produced by `useFloating` at the floating root. */
   behavior: FloatingBehavior;
-  /**
-   * Placement relative to the trigger. Omit (or pass 'point') when the
-   * consumer positions the panel itself, e.g. ContextMenu at the pointer.
-   */
   placement?: FloatingPlacement;
-  /**
-   * Collision strategy for the JS-assisted tiers (tier-2 flip/shift,
-   * tier-1 cross-axis nudge); defaults to the behavior's own strategy.
-   */
   collision?: CollisionStrategy;
-  /** Consumer visual skin: border, background, shadow, padding. */
   visualClass?: string;
   className?: string;
   children?: ReactNode;
-  /** Merged with the anchor custom property the behavior may set. */
   style?: CSSProperties;
 } & Omit<ComponentProps<'div'>, 'className' | 'children' | 'style'>;
 
-/**
- * The panel element of a floating pair: applies the popover attribute,
- * the anchor custom property and the tier/placement classes, mirrors the
- * animated lifecycle as `data-state`, and runs the JS-assisted position
- * effect. Everything else (id, role, handlers, ref) is passed through to
- * the underlying div.
- */
 export function FloatingPanel({
   behavior,
   placement,
@@ -1168,62 +756,22 @@ export function FloatingPanel({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Trigger component
-// ---------------------------------------------------------------------------
 
 type FloatingTriggerSpanProps = {
-  /**
-   * Behavior record produced by `useFloating` at the floating root —
-   * supplies the trigger style (the anchor name) and the
-   * suppression-aware toggle handlers.
-   */
   behavior: Pick<
     FloatingBehavior,
     'triggerStyle' | 'onTriggerPointerDown' | 'onTriggerClick'
   >;
-  /** Whether the panel is open — drives `aria-expanded` (and the Escape arm below). */
   open: boolean;
-  /** The panel's id — wires `aria-controls`. */
   controlsId: string;
-  /**
-   * `aria-haspopup` value: 'true' for generic popover panels, 'dialog'
-   * when the panel carries the dialog role (Popconfirm).
-   */
   haspopup?: 'true' | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog';
-  /**
-   * Inert trigger: no pointer or keyboard activation while set;
-   * `tabindex='-1'` + `aria-disabled` report the state (Popconfirm's
-   * `disabled`).
-   */
   disabled?: boolean;
-  /**
-   * Plain `className` (not x-class): the span has no base class of its
-   * own, so an omitted slot must leave the attribute absent — undefined
-   * does exactly that, while x-class would compile to class="".
-   */
   className?: string;
-  /**
-   * Escape pressed while the panel is open — the consumer's own close
-   * semantics for the trigger-focused case (Popconfirm cancels). The
-   * default and the propagation are already stopped, so neither the
-   * native tier's close-request nor a document-level Escape close
-   * fires underneath it.
-   */
   onEscape?: () => void;
   children: ReactNode;
   ref?: Ref<HTMLSpanElement>;
 };
 
-/**
- * The trigger element of a click-toggled floating pair: a span
- * completing the button contract by hand (role + tabIndex,
- * aria-haspopup/expanded/controls, pointerdown/click through the
- * behavior's suppression-aware toggle, Enter/Space keydown activation).
- * Popover and Popconfirm render it verbatim; hover-driven triggers
- * (HoverCard) and native-button triggers (InlineCitation, ColorPicker)
- * keep their own elements.
- */
 export function FloatingTriggerSpan({
   behavior,
   open,
@@ -1237,18 +785,12 @@ export function FloatingTriggerSpan({
 }: FloatingTriggerSpanProps) {
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLSpanElement>) => {
     if (disabled) return;
-    // The trigger is a span, not a button: Enter/Space have no native
-    // activation, so the button contract is completed here.
-    // preventDefault on Space keeps the page from scrolling.
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       behavior.onTriggerClick();
       return;
     }
     if (event.key === 'Escape' && open && onEscape !== undefined) {
-      // Focus may sit on the trigger while the panel is open (Shift+Tab);
-      // Escape runs the consumer's close semantics from there too, on
-      // the same path as the panel's own handler.
       event.preventDefault();
       event.stopPropagation();
       onEscape();
@@ -1260,10 +802,6 @@ export function FloatingTriggerSpan({
       ref={ref}
       data-slot='trigger'
       className={className}
-      // aria-expanded requires an interactive role; a bare span resolves
-      // to role=generic, which ARIA 1.2 does not allow it on (axe
-      // aria-allowed-attr). The trigger span is the clickable trigger —
-      // role=button is its honest semantics.
       role='button'
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}

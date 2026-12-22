@@ -7,19 +7,8 @@ type VersionEntry = { version: string; url: string };
 
 type VersionsManifest = { latest: string; entries: VersionEntry[] };
 
-/**
- * scripts/generate-versions.mjs 的产物：latest → 站点根、归档版本 →
- * /v/{version}/、dev → /dev/（离线兜底时为最小清单）。
- */
 const manifest = versionsJson;
 
-/**
- * 页头全局版本切换器：三通道文档（stable 根 / dev 子树 / v/{version}
- * 快照）之间的跳转入口。当前值由 version-info 的通道与版本推导；
- * 清单缺当前项时（旧快照内嵌的清单、离线兜底清单）补一项指向当前
- * 页，保证 select 永不空显。选中即整页跳转——三个通道是独立构建的
- * 站点，路由不共享。
- */
 export default function VersionSwitcher() {
   const { t } = useSiteLocale();
   const current =

@@ -10,7 +10,6 @@ import {
   maxWidth360,
 } from './shared';
 
-// ─── Plan ──────────────────────────────────────────────────────
 export default function PlanDemo() {
   return (
     <DemoPage

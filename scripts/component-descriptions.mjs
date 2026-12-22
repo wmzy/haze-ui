@@ -1,41 +1,4 @@
-/**
- * The one hand-written blurb table behind both generated component indexes:
- *
- *   - llms.txt (scripts/generate-llms.mjs) — one bullet per demo sidebar
- *     entry of src/views/Layout/component-groups.ts;
- *   - the shadcn registry (scripts/generate-registry.mjs) — the
- *     `description` of every css-family item in registry/ + registry.json.
- *
- * Keys are css families (kebab-case component directories). That is also the
- * sidebar `route`, the props.json `cssFamily` and the registry item name —
- * one identity for all of them.
- *
- * Entry shapes:
- *   'text'              both outputs use the sentence verbatim.
- *   same('Text')        both outputs use the sentence; llms.txt spells it
- *                       with a lower-case first letter (its bullets read
- *                       "- **Name** — …"), the registry keeps the capital.
- *   { llms, registry }  the outputs word the blurb differently — each text
- *                       verbatim, nothing is normalised.
- *   { llms }            llms.txt only — the key must be in CSS_LESS.
- *   { registry }        registry only — the key must be in REGISTRY_ONLY.
- *
- * The self-check at the bottom runs on import, so an entry that is
- * one-sided without being listed, a listed key that is not one-sided, a
- * malformed entry or a stale exception fails both generators at start-up
- * (an uncaught `component-descriptions: …` error). Generate-registry also
- * re-checks CSS_LESS against the build's css-manifest on every run.
- */
 
-/**
- * Components without a stylesheet of their own (`noCss` in
- * dist/css-manifest.json): they have a demo page and an llms.txt bullet,
- * but the registry wraps css families only and never asks for a blurb.
- * This is the exhaustive list of keys allowed to skip the registry side.
- * generate-registry re-checks the premise on every run — once one of these
- * ships its own stylesheet the build fails until the registry blurb is
- * written and the key is removed here.
- */
 export const CSS_LESS = new Set([
   'config-provider',
   'date-time-picker',
@@ -46,21 +9,14 @@ export const CSS_LESS = new Set([
   'number-formatter',
 ]);
 
-/**
- * The other direction: registry items without a sidebar entry — the
- * theme-class family, which llms.txt describes in its Design tokens
- * section instead.
- */
 const REGISTRY_ONLY = new Set(['tokens']);
 
-/** One sentence for both outputs (see the entry shapes above). */
 const same = (registry) => ({
   llms: registry.charAt(0).toLowerCase() + registry.slice(1),
   registry,
 });
 
 export const COMPONENT_DESCRIPTIONS = {
-  // General
   avatar: same(
     'User avatar with image, size variants and fallback content when the image is missing.'
   ),
@@ -126,7 +82,6 @@ export const COMPONENT_DESCRIPTIONS = {
     llms: 'presentational number formatting powered by Intl: locale + formatOptions (currency, unit, percent) with prefix/suffix.',
   },
 
-  // Layout
   'app-shell': {
     llms: 'application frame with sticky header, collapsible sidebar (`ControlOrValue`), content and footer slots; CSS-Grid layout, sidebar turns overlay below 768px.',
     registry:
@@ -179,7 +134,6 @@ export const COMPONENT_DESCRIPTIONS = {
       'IDE-style application frame (`100dvh`): activityBar/sidebar/auxiliaryBar/panel/statusBar/tabBar slots with px-resizable collapsible regions and a maximizable bottom panel; below 768px sides become overlays and the tabBar takes over.',
   },
 
-  // Forms
   cascader: {
     llms: 'multi-level drill-down selector committing a path of option values; `onSearch` filters remotely while `loading` shows the pending state.',
     registry:
@@ -206,7 +160,6 @@ export const COMPONENT_DESCRIPTIONS = {
     registry:
       'Date input with popup calendar (`YYYY-MM-DD` value); `showTime` adds a time-of-day field. `DatepickerCore` is the headless core.',
   },
-  // sidebar route; the registry table used to key it `datetime-picker`
   'date-time-picker': {
     llms: 'date+time picker (Datepicker with the time row always on); `showSeconds` opt-in; value serializes "YYYY-MM-DD HH:mm[:ss]".',
   },
@@ -302,7 +255,6 @@ export const COMPONENT_DESCRIPTIONS = {
     'File picker with accumulating `File[]` value, `accept`/`multiple`, `directory` picking and `listType` rendering.'
   ),
 
-  // Overlays
   'bottom-sheet': same(
     'Mobile-style sheet sliding from the bottom screen edge.'
   ),
@@ -334,7 +286,6 @@ export const COMPONENT_DESCRIPTIONS = {
   popover: same('Floating popover anchored to a trigger element.'),
   tooltip: same('Hover/focus hint bubble.'),
 
-  // Data Display
   accordion: {
     llms: 'collapsible section list (`AccordionItem` with `title`).',
     registry: 'Collapsible section list with titled `AccordionItem` sections.',
@@ -435,7 +386,6 @@ export const COMPONENT_DESCRIPTIONS = {
       'Tiled canvas watermark layer over children (or `fullscreen`), theme-aware color.',
   },
 
-  // Navigation
   affix: same(
     'Fixes children to a viewport edge once scrolled past an offset.'
   ),
@@ -485,7 +435,6 @@ export const COMPONENT_DESCRIPTIONS = {
     'Guided walkthrough spotlighting `steps` behind a mask, controllable `current`.'
   ),
 
-  // Feedback
   alert: same('Inline status message box.'),
   'async-section': same(
     'Declarative loading / error / content states for async data.'
@@ -519,7 +468,6 @@ export const COMPONENT_DESCRIPTIONS = {
       'Toast notifications via `useToast` + `ToastContainer`, with the imperative `toast()` helper.',
   },
 
-  // AI & Chat
   'approval-card': same(
     'Approval gate with approve / deny actions for agent-initiated operations.'
   ),
@@ -602,7 +550,6 @@ export const COMPONENT_DESCRIPTIONS = {
       'Line-by-line agent reasoning trace: `Trace` + `TraceItem` steps with pending/running/done/error status, custom icons, collapsible `details` and sr-only status announcements.',
   },
 
-  // Utilities
   collapsible: {
     llms: 'unstyled open/close container with controllable `open` state.',
     registry:
@@ -634,20 +581,16 @@ export const COMPONENT_DESCRIPTIONS = {
       'Screen-reader-only content primitive: clipped off every visual axis while staying in the a11y tree (the icon-only-button label soup).',
   },
 
-  // No sidebar entry: the theme-class family.
   tokens: {
     registry:
       'Theme classes for haze-ui: `lightTheme`/`darkTheme`/`autoTheme` (zero-JS system-following) plus `spacing` and `typography`, applied to a root element to activate the `--haze-*` design tokens.',
   },
 };
 
-/** css family → llms.txt bullet text: one per demo sidebar entry. */
 export const LLMS_BLURBS = new Map();
 
-/** css family → registry item description: one per css family, tokens included. */
 export const REGISTRY_BLURBS = new Map();
 
-/** A bare string is both sides; anything else must be { llms?, registry? }. */
 function sidesOf(entry) {
   if (typeof entry === 'string') {
     return entry === '' ? 'an empty string' : { llms: entry, registry: entry };
@@ -680,8 +623,6 @@ for (const [family, entry] of Object.entries(COMPONENT_DESCRIPTIONS)) {
   if (sides.registry !== undefined) REGISTRY_BLURBS.set(family, sides.registry);
 }
 
-// A blurb on one side only is a sync bug unless the key is an acknowledged
-// exception — and an exception whose key has grown the other blurb is stale.
 const ONE_SIDED = [
   {
     side: 'llms.txt',

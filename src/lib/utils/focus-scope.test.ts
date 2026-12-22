@@ -1,10 +1,3 @@
-/**
- * useFocusScope 单测。文件按验收命令约定为 .ts，因此 harness 用
- * createElement（无 JSX）。
- *
- * jsdom 事实：body.focus() 是 no-op（断言 body 焦点经由 blur 回落）；
- * user-event 的 tab 遵循 keydown 的 preventDefault。
- */
 import { createElement } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,15 +11,11 @@ type HarnessProps = {
   returnFocus?: boolean;
   onMountAutoFocus?: (event: Event) => void;
   onUnmountAutoFocus?: (event: Event) => void;
-  /** 激活期间卸载 opener/outside（归还目标卸载回落 body 用） */
   hideOpener?: boolean;
-  /** 变化时 scope 节点卸载重挂（换节点用） */
   scopeKey?: number;
-  /** scope 内无 tabbable 子元素 */
   emptyScope?: boolean;
 };
 
-/** 最小宿主：opener/outside 在 scope 外，scope 内含 first/middle/last。 */
 function ScopeHarness(props: HarnessProps) {
   const {
     enabled,
@@ -72,7 +61,6 @@ function scopeButton(name: string): HTMLElement {
   return screen.getByRole('button', { name });
 }
 
-/** 索引取元素：取不到即测试失败（noUncheckedIndexedAccess 显式兜底）。 */
 function at<T>(els: readonly T[], index: number): T {
   const el = els[index];
   if (!el) throw new Error(`test setup: no element at index ${index}`);
@@ -100,7 +88,6 @@ describe('useFocusScope mount semantics', () => {
     render(createElement(ScopeHarness, { enabled: true, emptyScope: true }));
     const scope = screen.getByTestId('scope');
     expect(scope).toHaveFocus();
-    // 容器补设 tabIndex=-1 才可编程聚焦
     expect(scope.tabIndex).toBe(-1);
   });
 
@@ -151,10 +138,8 @@ describe('useFocusScope trap semantics', () => {
     expect(scopeButton('middle')).toHaveFocus();
     await user.tab();
     expect(scopeButton('last')).toHaveFocus();
-    // 末个再 Tab → 包裹回首
     await user.tab();
     expect(scopeButton('first')).toHaveFocus();
-    // 首个 Shift+Tab → 包裹到末
     await user.tab({ shift: true });
     expect(scopeButton('last')).toHaveFocus();
     await user.tab({ shift: true });
@@ -170,7 +155,6 @@ describe('useFocusScope trap semantics', () => {
     await user.tab();
     await user.tab();
     expect(scopeButton('last')).toHaveFocus();
-    // 末个再 Tab 离开容器（落到 body），无拦截
     await user.tab();
     expect(document.body).toHaveFocus();
   });
@@ -196,7 +180,6 @@ describe('useFocusScope trap semantics', () => {
     const user = userEvent.setup();
     render(createElement(ScopeHarness, { enabled: true, trapped: true }));
     expect(scopeButton('first')).toHaveFocus();
-    // 点击容器外：mousedown 先把焦点移出，focusout 拉回首 tabbable
     await user.click(scopeButton('outside'));
     expect(scopeButton('outside')).not.toHaveFocus();
     expect(scopeButton('first')).toHaveFocus();
@@ -207,13 +190,11 @@ describe('useFocusScope trap semantics', () => {
       createElement(ScopeHarness, { enabled: true, trapped: true })
     );
     expect(scopeButton('first')).toHaveFocus();
-    // 同一同步任务内：焦点漏出（挂起 recapture microtask）后立即停用，
-    // cleanup 先于 microtask 执行 —— 停用后不得再拉回
     fireEvent.focusOut(scopeButton('first'), {
       relatedTarget: scopeButton('outside'),
     });
     rerender(createElement(ScopeHarness, { enabled: false, trapped: true }));
-    await Promise.resolve(); // flush 挂起的 microtask
+    await Promise.resolve();
     expect(document.activeElement).toBe(document.body);
     expect(scopeButton('first')).not.toHaveFocus();
   });
@@ -230,7 +211,6 @@ describe('useFocusScope trap semantics', () => {
     );
     const after = screen.getByTestId('scope');
     expect(after).not.toBe(before);
-    // 旧节点卸载后焦点掉回 body；Tab 应拉回到新节点的首 tabbable
     await user.tab();
     expect(scopeButton('first')).toHaveFocus();
     await user.tab();
@@ -258,7 +238,6 @@ describe('useFocusScope unmount semantics', () => {
     scopeButton('opener').focus();
     rerender(createElement(ScopeHarness, { enabled: true }));
     expect(scopeButton('first')).toHaveFocus();
-    // 用户主动聚焦容器外：关闭时不抢占
     outside.focus();
     rerender(createElement(ScopeHarness, { enabled: false }));
     expect(outside).toHaveFocus();
@@ -268,7 +247,6 @@ describe('useFocusScope unmount semantics', () => {
     const { rerender } = render(createElement(ScopeHarness, { enabled: false }));
     scopeButton('opener').focus();
     rerender(createElement(ScopeHarness, { enabled: true }));
-    // 激活期间 opener 卸载
     rerender(createElement(ScopeHarness, { enabled: true, hideOpener: true }));
     expect(
       screen.queryByRole('button', { name: 'opener' })
@@ -280,7 +258,6 @@ describe('useFocusScope unmount semantics', () => {
 
   it('skips returning focus when returnFocus is false', () => {
     const { rerender } = render(createElement(ScopeHarness, { enabled: true }));
-    // 停用当次渲染才传入 returnFocus=false（最新选项生效路径）
     rerender(
       createElement(ScopeHarness, { enabled: false, returnFocus: false })
     );
@@ -305,14 +282,12 @@ describe('useFocusScope unmount semantics', () => {
     expect(unmountEvent.type).toBe('hazefocusunmount');
     expect(unmountEvent.bubbles).toBe(false);
     expect(unmountEvent.cancelable).toBe(true);
-    // preventDefault 后不归还：焦点留在容器内
     expect(scopeButton('first')).toHaveFocus();
   });
 
   it('calls onUnmountAutoFocus from the disabling render and honors preventDefault', () => {
     const events: Event[] = [];
     const { rerender } = render(createElement(ScopeHarness, { enabled: true }));
-    // 停用当次渲染才挂回调（验证最新选项读取，而非激活时的旧闭包）
     rerender(
       createElement(ScopeHarness, {
         enabled: false,
@@ -349,7 +324,6 @@ describe('useFocusScope cleanup', () => {
     expect(added).toBeGreaterThan(0);
     expect(removed).toBe(added);
 
-    // 行为兜底：卸载后 Tab 恢复默认移动，无残留拦截
     render(
       createElement(
         'div',
@@ -367,7 +341,6 @@ describe('useFocusScope cleanup', () => {
 
 describe('useFocusScope accessibility', () => {
   it('has no axe violations', async () => {
-    // hook 模块无自有组件：以挂载 scope 的最小宿主 harness 代替渲染
     const { axe } = await import('jest-axe');
     render(createElement(ScopeHarness, { enabled: true, trapped: true }));
     const results = await axe(document.body, {

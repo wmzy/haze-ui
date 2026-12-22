@@ -41,7 +41,6 @@ describe('Sparkline', () => {
     const paths = container.querySelectorAll('path');
     expect(paths.length).toBe(2);
     const area = paths.item(0);
-    // area d = the line d closed down to the viewBox bottom edge
     expect(area.getAttribute('d')).toBe(
       `${paths.item(1).getAttribute('d')} L100.00 100.00 L0.00 100.00 Z`,
     );
@@ -49,7 +48,6 @@ describe('Sparkline', () => {
   });
 
   it('normalizes point coordinates into the viewBox', () => {
-    // [0, 10] spans the padded y band [92, 8] and the full x range [0, 100]
     const { container } = render(<Sparkline data={[0, 10]} />);
     expect(container.querySelector('path')?.getAttribute('d')).toBe(
       'M0.00 92.00 L100.00 8.00',
@@ -87,8 +85,6 @@ describe('Sparkline', () => {
   });
 
   it('exposes the color skin maps for composition', () => {
-    // Stroke axis delegates to the shared status stroke skin, so its key
-    // order follows the canonical status axis (warning before danger).
     expect(Object.keys(colorStrokes)).toEqual([
       'default',
       'primary',
@@ -135,8 +131,6 @@ describe('Sparkline', () => {
   });
 
   it('becomes a named image when aria-labelledby is passed', () => {
-    // aria-labelledby is a naming path too — an externally named
-    // sparkline must not be erased by the decorative aria-hidden.
     render(
       <>
         <span id='spark-caption'>Latency trend</span>
@@ -153,8 +147,6 @@ describe('Sparkline', () => {
   });
 
   it('forwards native svg props', () => {
-    // `id` and `tabIndex`? — stick to attributes that exist on the SVG
-    // attribute surface (`dir` is HTML-only in React's SVGAttributes).
     render(<Sparkline data={DATA} id='trend' data-testid='spark' />);
     const svg = screen.getByTestId('spark');
     expect(svg).toHaveAttribute('id', 'trend');
@@ -164,8 +156,6 @@ describe('Sparkline', () => {
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     const { rerender } = render(<Sparkline data={DATA} />);
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     let results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });

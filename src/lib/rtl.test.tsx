@@ -1,30 +1,3 @@
-//
-// RTL contract suite (default jsdom environment), two layers:
-//
-// 1. Rendering smoke: each fixture renders inside a dir='rtl' subtree
-//    and is asserted to (a) render at all — jsdom + Linaria handle the
-//    logical properties (margin-inline-*, padding-inline-*,
-//    inset-inline-*, text-align: start/end) without throwing — (b) keep
-//    its key aria contract under direction, (c) cost no axe violations.
-//
-// 2. Direction contracts — the parts of RTL behavior jsdom CAN prove
-//    without layout:
-//      - keyboard mirroring: under dir='rtl' the horizontal arrows
-//        reverse their meaning (← advances) in Slider, Rating, Tabs,
-//        Carousel, Calendar, Toolbar/Cascader (the horizontal menu
-//        family) — read from the DOM at event time, matching the
-//        painted layout;
-//      - vertical-axis invariance: a vertical Menu's ↑/↓ semantics do
-//        not change with direction;
-//      - floating placement mirroring: computeFloatingPosition /
-//        placeFloatingPanel / the placement class pick all resolve the
-//        logical placement against the trigger's direction;
-//      - the CSS logical-properties codemod guard: no flow-axis
-//        physical margins/paddings/text-align (and no physical borders
-//        beyond the documented drawing primitives) sneak back in.
-//
-// jsdom still does no layout — visual mirroring of fills/arrows/tails
-// stays the browser's job (e2e/rtl.spec.ts covers it on real engines).
 import type { ReactElement } from 'react';
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -40,9 +13,6 @@ import { floatingPlacementClasses, placeFloatingPanel } from './utils/floating';
 import { useMenuKeyboard } from './utils/menuKeyboard';
 import { stubScrollIntoView } from './utils/testing/stub-scroll-into-view';
 
-// Direct component-file imports, mirroring ssr-render.node.test.tsx (the
-// ./index barrel drags in tokens/colors.ts, whose Linaria interpolation is
-// irrelevant here and slows node-env runs; see that file's note).
 import Alert from './components/Alert/Alert';
 import Badge from './components/Badge/Badge';
 import Calendar from './components/Calendar/Calendar';
@@ -63,9 +33,6 @@ import Tag from './components/Tag/Tag';
 import Toolbar from './components/Toolbar/Toolbar';
 import ToolbarButton from './components/Toolbar/ToolbarButton';
 
-/** Render inside a dir='rtl' subtree, mirroring an RTL host document.
- * Custom containers are not auto-appended to body — axe(document.body)
- * needs the tree attached to scan it. */
 function renderRtl(ui: ReactElement) {
   const container = document.createElement('div');
   container.setAttribute('dir', 'rtl');
@@ -73,13 +40,8 @@ function renderRtl(ui: ReactElement) {
   return render(ui, { container });
 }
 
-// 'region' fires for content outside a landmark — an artifact of the bare
-// test document, not the component (same exemption as component tests).
 const axeOptions = { rules: { region: { enabled: false } } };
 
-// ---------------------------------------------------------------------------
-// Layer 1: rendering smoke
-// ---------------------------------------------------------------------------
 
 describe('RTL rendering smoke (dir=rtl)', () => {
   it('renders Progress with the progressbar aria contract intact', async () => {
@@ -145,11 +107,7 @@ describe('RTL rendering smoke (dir=rtl)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Layer 2a: keyboard mirroring
-// ---------------------------------------------------------------------------
 
-/** Focusable control harnesses keeping their controllable state readable. */
 function CarouselHarness() {
   const [current, , control] = useControl(undefined, 0);
   return (
@@ -177,8 +135,6 @@ function TabsRtlFixture() {
   );
 }
 
-/** Minimal horizontal menu on useMenuKeyboard(orientation='horizontal') —
- * the primitive Toolbar-style menus compose when they are menu-shaped. */
 function HorizontalMenu() {
   const menuRef = useRef<HTMLDivElement>(null);
   const handleKeyDown = useMenuKeyboard({
@@ -232,15 +188,12 @@ describe('RTL keyboard mirroring (dir=rtl)', () => {
     renderRtl(<Rating />);
     const stars = screen.getAllByRole('radio');
     stars[0]!.focus();
-    // Value 0 → 1: the first star becomes checked and keeps focus.
     await user.keyboard('{ArrowLeft}');
     expect(stars[0]).toHaveAttribute('aria-checked', 'true');
     expect(stars[0]).toHaveFocus();
-    // Value 1 → 2: focus follows to the newly checked star.
     await user.keyboard('{ArrowLeft}');
     expect(stars[1]).toHaveAttribute('aria-checked', 'true');
     expect(stars[1]).toHaveFocus();
-    // Mirrored decrease: value 2 → 1.
     await user.keyboard('{ArrowRight}');
     expect(stars[1]).toHaveAttribute('aria-checked', 'false');
     expect(stars[0]).toHaveFocus();
@@ -261,8 +214,6 @@ describe('RTL keyboard mirroring (dir=rtl)', () => {
   });
 
   it('mirrors Carousel arrows: ArrowLeft advances the slide', async () => {
-    // jsdom does not implement scrollIntoView (same mock as
-    // Carousel.test.tsx); the shared stub restores the prototype.
     const { restore } = stubScrollIntoView();
     const user = userEvent.setup();
     try {
@@ -293,7 +244,6 @@ describe('RTL keyboard mirroring (dir=rtl)', () => {
     expect(italic).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(underline).toHaveFocus();
-    // Wraps back to the first item under the mirrored forward key.
     await user.keyboard('{ArrowLeft}');
     expect(bold!).toHaveFocus();
     await user.keyboard('{ArrowRight}');
@@ -334,7 +284,6 @@ describe('RTL keyboard mirroring (dir=rtl)', () => {
     const trigger = screen.getByRole('button', { name: 'Pick' });
     await user.click(trigger);
     const columns = () => document.querySelectorAll('[data-haze-cascader-column]');
-    // Just the root column initially.
     expect(columns()).toHaveLength(1);
     screen.getByRole('menuitem', { name: /广东/ }).focus();
     await user.keyboard('{ArrowLeft}');
@@ -355,15 +304,11 @@ describe('RTL keyboard mirroring (dir=rtl)', () => {
     expect(day('2026-01-16')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(day('2026-01-15')).toHaveFocus();
-    // The block axis never mirrors.
     await user.keyboard('{ArrowDown}');
     expect(day('2026-01-22')).toHaveFocus();
   });
 });
 
-// ---------------------------------------------------------------------------
-// Layer 2b: floating placement mirroring
-// ---------------------------------------------------------------------------
 
 describe('RTL floating placement mirroring', () => {
   const trigger = {top: 300, left: 100, bottom: 330, right: 180, width: 80, height: 30};
@@ -384,17 +329,14 @@ describe('RTL floating placement mirroring', () => {
     expect(mirrorPlacement('top', 'rtl')).toBe('top');
     expect(mirrorPlacement('left', 'rtl')).toBe('right');
     expect(mirrorPlacement('right', 'rtl')).toBe('left');
-    // LTR is the identity — the historical physical behavior.
     expect(mirrorPlacement('left')).toBe('left');
     expect(mirrorPlacement('bottom-end', 'ltr')).toBe('bottom-end');
   });
 
   it('mirrors the start alignment of bottom placements (start = right edges)', () => {
-    // LTR: panel's left edge at the trigger's left edge.
     expect(
       computeFloatingPosition({trigger, panel, viewport, placement: 'bottom', gap, strategy})
     ).toEqual({top: 334, left: 100, placement: 'bottom'});
-    // RTL: start alignment hugs the trigger's right edge: 180 − 150.
     expect(
       computeFloatingPosition({
         trigger,
@@ -410,8 +352,6 @@ describe('RTL floating placement mirroring', () => {
 
   it('mirrors horizontal placements to the opposite physical side', () => {
     const centered = {...trigger, left: 400, right: 480};
-    // Vertical center: 300 + 30/2 − 200/2 = 215.
-    // LTR: 'right' renders beside the trigger's physical right.
     expect(
       computeFloatingPosition({
         trigger: centered,
@@ -422,8 +362,6 @@ describe('RTL floating placement mirroring', () => {
         strategy,
       })
     ).toEqual({top: 215, left: 484, placement: 'right'});
-    // RTL: 'right' means inline-end → physical left of the trigger, and
-    // the reported landing side flips with it.
     expect(
       computeFloatingPosition({
         trigger: centered,
@@ -446,16 +384,11 @@ describe('RTL floating placement mirroring', () => {
     document.body.appendChild(host);
     const panelRect = {top: 0, left: 0, bottom: 200, right: 150, width: 150, height: 200};
     const triggerRect = {top: 300, left: 100, bottom: 330, right: 180, width: 80, height: 30};
-    // Direct instance stubs (not vi.spyOn — instance method references
-    // trip @typescript-eslint/unbound-method); the elements are removed
-    // with the host, nothing to restore.
     panelEl.getBoundingClientRect = () => panelRect as DOMRect;
     triggerEl.getBoundingClientRect = () => triggerRect as DOMRect;
     try {
-      // 'bottom' under RTL = start-aligned to the trigger's right edge.
       placeFloatingPanel(panelEl, triggerEl, 'bottom');
       expect(panelEl.style.left).toBe('30px');
-      // 'left' under RTL = the trigger's physical right side.
       placeFloatingPanel(panelEl, triggerEl, 'left');
       expect(panelEl.style.left).toBe('180px');
     } finally {
@@ -467,23 +400,17 @@ describe('RTL floating placement mirroring', () => {
     const fallbackOnly = {native: false, anchored: false} as const;
     const classes = (placement: Parameters<typeof floatingPlacementClasses>[1], dir?: 'rtl') =>
       floatingPlacementClasses(fallbackOnly, placement, dir);
-    // Horizontal placements swap classes; start/end alignment swaps too.
     expect(classes('left', 'rtl')).toEqual(classes('right'));
     expect(classes('right', 'rtl')).toEqual(classes('left'));
     expect(classes('bottom', 'rtl')).toEqual(classes('bottom-end'));
     expect(classes('bottom-end', 'rtl')).toEqual(classes('bottom'));
-    // Centers and the block axis are direction-invariant.
     expect(classes('bottom-center', 'rtl')).toEqual(classes('bottom-center'));
     expect(classes('top', 'rtl')).toEqual(classes('top'));
   });
 });
 
-// ---------------------------------------------------------------------------
-// Layer 2c: CSS logical-properties codemod guard
-// ---------------------------------------------------------------------------
 
 describe('CSS logical-properties codemod guard', () => {
-  /** Every non-test component source under src/lib/components. */
   function componentSources(): string[] {
     const out: string[] = [];
     const walk = (dir: string) => {
@@ -497,18 +424,7 @@ describe('CSS logical-properties codemod guard', () => {
     return out;
   }
 
-  /**
-   * Flow-axis physical properties are banned outright. Justified
-   * exceptions (each carries a `physical:` comment in source):
-   *   - Drawer: margin-left edge pinning pairs with its physical
-   *     left/right placement prop.
-   */
   const FLOW_ALLOWLIST = new Set(['Drawer.tsx']);
-  /**
-   * Physical borders survive only as unmirrored drawing primitives
-   * (rotated chevron/checkmark glyphs — logical borders would corrupt
-   * the shape).
-   */
   const BORDER_ALLOWLIST = new Set([
     'AccordionItem.tsx',
     'CheckboxCore.tsx',
@@ -521,7 +437,6 @@ describe('CSS logical-properties codemod guard', () => {
       .filter((file) => !FLOW_ALLOWLIST.has(file.split('/').pop()!))
       .filter((file) => banned.test(readFileSync(file, 'utf8')))
       .map((file) => file.split('src/lib/').pop());
-    // A failure prints the offending file paths in the diff.
     expect(offenders).toEqual([]);
   });
 

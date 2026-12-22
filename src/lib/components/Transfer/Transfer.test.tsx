@@ -48,8 +48,6 @@ describe('Transfer', () => {
   it('no-ops when move buttons are clicked with nothing selected', () => {
     const onChange = vi.fn();
     render(<Transfer dataSource={items} targetKeys={['a']} onChange={onChange} />);
-    // buttons render disabled for empty selection; a programmatic click
-    // still reaches the handlers, exercising the empty-selection guards
     const right = screen.getByRole('button', { name: '>' });
     const left = screen.getByRole('button', { name: '<' });
     (right as HTMLButtonElement).disabled = false;
@@ -78,7 +76,6 @@ describe('Transfer', () => {
     await user.click(screen.getByRole('button', { name: '>' }));
     expect(screen.getByText('Source (2)')).toBeInTheDocument();
     expect(screen.getByText('Target (1)')).toBeInTheDocument();
-    // Item B moved into the target panel
     expect(screen.getByRole('checkbox', { name: 'Item B' })).toBeInTheDocument();
   });
 
@@ -87,7 +84,6 @@ describe('Transfer', () => {
     render(<Transfer dataSource={items} targetKeys={[]} />);
     await user.click(screen.getByRole('checkbox', { name: 'Item A' }));
     await user.click(screen.getByRole('button', { name: '>' }));
-    // move it back: selection must have been cleared, then reselect
     await user.click(screen.getByRole('checkbox', { name: 'Item A' }));
     await user.click(screen.getByRole('button', { name: '<' }));
     expect(screen.getByText('Source (3)')).toBeInTheDocument();
@@ -179,7 +175,6 @@ describe('TransferCore', () => {
     expect(root).toHaveAttribute('id', 'members');
     expect(root).toHaveAttribute('aria-invalid', 'true');
     expect(root).toHaveAttribute('aria-describedby', 'members-error');
-    // React's synthetic blur bubbles from the inner checkboxes
     await user.click(screen.getByRole('checkbox', { name: 'Item A' }));
     await user.click(document.body);
     expect(onBlur).toHaveBeenCalled();

@@ -24,7 +24,6 @@ describe('AsyncSection', () => {
   });
 
   it('loading takes precedence over error', () => {
-    // 重试场景：error 未清除时再次进入加载，应显示占位而非旧错误
     render(
       <AsyncSection loading error={new Error('boom')} onRetry={vi.fn()}>
         Content

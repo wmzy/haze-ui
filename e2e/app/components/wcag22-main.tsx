@@ -1,17 +1,3 @@
-/**
- * WCAG 2.2 audit harness for e2e/wcag22.spec.ts: a page of
- * representative small controls — every family that historically ships
- * compact targets — in their smallest size variant where one exists.
- *
- *   - SC 2.5.8 Target Size (Minimum): every interactive element's box
- *     must be ≥24×24 CSS px.
- *   - SC 2.4.11 Focus Not Obscured / focus appearance: walking the page
- *     with Tab, every stop must paint a ≥2px indicator (outline or
- *     box-shadow ring — the library uses both).
- *
- * Panels that only exist while open (menus, tooltips) are mounted via
- * their triggers here; their items are audited by the a11y/menu specs.
- */
 import { useState } from 'react';
 
 import { Accordion, AccordionItem } from '../../../src/lib/components/Accordion';

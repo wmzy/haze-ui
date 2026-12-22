@@ -4,7 +4,6 @@ import {
   type GridRovingOptions,
 } from './grid-roving';
 
-/** A never-disabled 3×3 grid. */
 const plain = (): GridRovingOptions => ({
   columns: 3,
   count: 9,
@@ -98,12 +97,10 @@ describe('nextGridRovingAction', () => {
       count: 9,
       isDisabled: (i) => i === 4,
     };
-    // Down from 1: landing cell 4 is disabled → same column, row below.
     expect(nextGridRovingAction('ArrowDown', 1, false, options)).toEqual({
       type: 'move',
       target: 7,
     });
-    // Right from 3 steps straight over the disabled 4.
     expect(nextGridRovingAction('ArrowRight', 3, false, options)).toEqual({
       type: 'move',
       target: 5,
@@ -122,8 +119,6 @@ describe('nextGridRovingAction', () => {
   });
 
   it('treats a container-focused (index -1) origin as the grid start', () => {
-    // The virtual origin is cell 0: forward lands on 1 (the former
-    // Calendar walker's behavior), backward is blocked at the edge.
     expect(nextGridRovingAction('ArrowRight', -1, false, plain())).toEqual({
       type: 'move',
       target: 1,

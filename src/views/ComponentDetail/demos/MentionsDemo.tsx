@@ -28,7 +28,6 @@ const TEAM = Array.from({ length: 20 }, (_, i) => ({
   label: `Member ${i + 1}`,
 }));
 
-// ─── Mentions ──────────────────────────────────────────────────
 export default function MentionsDemo() {
   return (
     <DemoPage

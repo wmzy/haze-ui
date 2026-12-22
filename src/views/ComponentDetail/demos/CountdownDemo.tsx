@@ -8,7 +8,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// Countdown inherits size and color; give the standalone examples stat weight.
 const big = css`
   font-size: var(--haze-text-2xl);
   font-weight: var(--haze-weight-bold);
@@ -28,11 +27,8 @@ const note = css`
   color: var(--haze-color-success);
 `;
 
-// Demo deadlines are captured once so re-renders (locale switch etc.) don't
-// drift them forward.
 const t0 = Date.now();
 
-/** A deadline inside the last minutes — ticks every second until it hits zero. */
 function EndingSoonExample() {
   const [endsAt] = useState(() => Date.now() + 90_000);
   const [done, setDone] = useState(false);
@@ -44,7 +40,6 @@ function EndingSoonExample() {
   );
 }
 
-/** `value` is a plain prop — pointing it at a fresh deadline re-aims the clock. */
 function RestartExample() {
   const [endsAt, setEndsAt] = useState(() => Date.now() + 25 * 3600_000);
   return (
@@ -57,7 +52,6 @@ function RestartExample() {
   );
 }
 
-// ─── Countdown ─────────────────────────────────────────────────
 export default function CountdownDemo() {
   return (
     <DemoPage

@@ -27,7 +27,6 @@ const treeData: TreeNodeData[] = [
   { key: 'b', title: 'Node B' },
 ];
 
-/** Renders the tree wired through the hook and exposes the live result. */
 function Harness({
   api,
   data = treeData,
@@ -125,7 +124,6 @@ describe('useTree', () => {
     render(<Host />);
     expect(screen.getByText('none')).toBeInTheDocument();
 
-    // A switcher click inside the tree lands in the parent-owned state.
     await user.click(screen.getByText('Node A'));
     expect(screen.getByText('a')).toBeInTheDocument();
   });
@@ -142,8 +140,6 @@ describe('useTree', () => {
   });
 
   it('scrollTo lands the row in the virtual window after autoExpand commits', () => {
-    // 200 groups × 5 children; expanding group-120 mounts 5 more rows
-    // (205 total) and pushes the target 124 rows into the content.
     const bigData: TreeNodeData[] = Array.from({ length: 200 }, (_, group) => ({
       key: `group-${group}`,
       title: `Group ${group}`,
@@ -159,8 +155,6 @@ describe('useTree', () => {
     const port = container.querySelector(
       '[data-slot="virtual-list"]'
     )!;
-    // jsdom reports no layout: give the scrollport its real content extent
-    // so VirtualListHandle clamping behaves like a browser.
     Object.defineProperty(port, 'scrollHeight', {
       value: 205 * 32,
       configurable: true,
@@ -169,8 +163,6 @@ describe('useTree', () => {
     act(() => api.current!.scrollTo('group-120-3', { autoExpand: true }));
 
     expect(api.current!.expandedKeys).toEqual(['group-120']);
-    // 'auto' alignment for a row entering from below pins its start edge:
-    // 124 rows above × 32px row height.
     expect(port.scrollTop).toBe(124 * 32);
   });
 
@@ -179,21 +171,16 @@ describe('useTree', () => {
     render(<Harness api={api} />);
 
     const scrolled: HTMLElement[] = [];
-    // jsdom ships no scrollIntoView; capture the scrolled elements
-    // through the shared stub (restores the prototype afterwards).
     const { restore } = stubScrollIntoView(function capture(
       this: HTMLElement
     ) {
       scrolled.push(this);
     });
     try {
-      // Collapsed ancestors and no autoExpand: the request stays pending,
-      // nothing expands, nothing scrolls.
       act(() => api.current!.scrollTo('a-1-x'));
       expect(scrolled).toHaveLength(0);
       expect(api.current!.expandedKeys).toEqual([]);
 
-      // The commit the request was waiting for resolves it.
       act(() => api.current!.setExpandedKeys(['a', 'a-1']));
       expect(scrolled).toHaveLength(1);
       expect(scrolled[0]!.getAttribute('data-tree-key')).toBe('a-1-x');
@@ -205,8 +192,6 @@ describe('useTree', () => {
   it('scrollTo without a mounted tree is a safe no-op that still expands', () => {
     const { result } = renderHook(() => useTree({ treeData }));
     act(() => result.current.scrollTo('a-1-x', { autoExpand: true }));
-    // The autoExpand half wrote the ancestors; the scroll half has no tree
-    // to route to and quietly did nothing.
     expect(result.current.expandedKeys).toEqual(['a', 'a-1']);
   });
 

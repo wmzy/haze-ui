@@ -65,7 +65,6 @@ function QueuePlayground() {
   );
 }
 
-// ─── Queue ─────────────────────────────────────────────────────
 export default function QueueDemo() {
   return (
     <DemoPage

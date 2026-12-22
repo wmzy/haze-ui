@@ -12,39 +12,23 @@ import { fieldChrome, focusWithinRing } from '../../utils/field-skin';
 import { useStrings } from '../LocaleProvider';
 
 type InlineCompletionProps = {
-  /** The remaining completion, rendered as ghost text after `value`. */
   suggestion?: string;
   value?: ControlOrValue<string>;
-  /** Fired after the suggestion has been accepted into `value` (Tab). */
   onAccept?: () => void;
-  /** Fired when the active suggestion is dismissed (Escape). */
   onDismiss?: () => void;
-  /** Render a `<textarea>` host instead of a single-line `<input>`. */
   multiline?: boolean;
   placeholder?: string;
   disabled?: boolean;
-  /** Screen-reader hint, announced while a suggestion is active.
-   * Default from `inlineCompletion.hint` in the locale packs. */
   hint?: string;
-  /** Visible rows of the `multiline` host. */
   rows?: number;
-  /** Native change event passthrough — stays a native handler (Input
-   * sugar contract); the value itself leaves through the `value` control. */
   onChange?: ComponentPropsWithoutRef<'input'>['onChange'];
   className?: string;
-  /** Forwarded to the host input/textarea — form bridges and
-   * `ref.current.focus()` reach the focusable element, not the wrapper. */
   ref?: Ref<HTMLInputElement | HTMLTextAreaElement>;
 } & Omit<
   ComponentPropsWithoutRef<'input'>,
   'value' | 'onChange' | 'size' | 'defaultValue'
 >;
 
-/* Field surface: the border/radius/fill triple and the focus arm come
-   from utils/field-skin (fieldChrome + focusWithinRing composed
-   below) — the host input inside owns the focus, the wrapper paints
-   the ring. Local here: layout, the mono font and the surface
-   transition. */
 const wrapper = css`
   position: relative;
   display: flex;
@@ -54,8 +38,6 @@ const wrapper = css`
     box-shadow var(--haze-duration-fast);
 `;
 
-/* The host paints above the ghost (both positioned, host later in DOM)
-   with a transparent background so the ghost's suffix shows through. */
 const host = css`
   position: relative;
   flex: 1;
@@ -81,8 +63,6 @@ const host = css`
   }
 `;
 
-/* Mirrors the host's font/padding exactly — that is the alignment
-   contract of the overlay. pointer-events:none keeps clicks on the host. */
 const ghost = css`
   position: absolute;
   inset: 0;
@@ -101,10 +81,6 @@ const ghostMultiline = css`
   overflow-wrap: break-word;
 `;
 
-/* The typed prefix is already painted by the host input above the
-   overlay — rendering it again in the muted ghost color would double-
-   paint (anti-aliasing fringe), so its copy here is fully transparent
-   and only serves to push the suggestion suffix into position. */
 const ghostTyped = css`
   color: transparent;
 `;
@@ -131,16 +107,12 @@ export default function InlineCompletion({
   const strings = useStrings('inlineCompletion');
   const resolvedHint = hint ?? strings.hint;
   const [value, setValue] = useControl(valueControl, '');
-  // Purely internal UI state (focus reveal + per-suggestion dismissal),
-  // never exposed as a prop — useState is the sanctioned case here.
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const ghostRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const hintId = useId();
 
-  // A new suggestion is a fresh completion offer: dismissal of the
-  // previous one must not leak into it.
   const prevSuggestionRef = useRef(suggestion);
   useEffect(() => {
     if (prevSuggestionRef.current !== suggestion) {
@@ -159,9 +131,6 @@ export default function InlineCompletion({
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setValue(e.target.value);
-    // The consumer's onChange keeps native-event handler semantics
-    // (Input sugar contract); the host union only differs in the
-    // element type of the same event shape.
     onChange?.(e as React.ChangeEvent<HTMLInputElement>);
   };
 
@@ -227,9 +196,6 @@ export default function InlineCompletion({
           <span>{suggestion}</span>
         </div>
       )}
-      {/* The public contract is input props; the textarea host accepts the
-          same DOM surface (strict React 19 handler generics make the
-          element-typed flavors formally incompatible), hence the one cast. */}
       {multiline ? (
         <textarea
           data-slot='input'

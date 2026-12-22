@@ -5,11 +5,6 @@ import { useControl } from 'react-use-control';
 import ConfirmDialog from './ConfirmDialog';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement (same
-  // stub shape as Dialog.test.tsx: showModal sets the open attribute,
-  // close removes it and dispatches the native close event). jsdom 31 also
-  // refuses focus inside display:none subtrees, so the stub mirrors the
-  // native focusing steps — first focusable descendant — once open.
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -39,7 +34,6 @@ describe('ConfirmDialog', () => {
     render(<ConfirmDialog open title="Confirm Action">Body</ConfirmDialog>);
     const dialog = screen.getByRole('dialog', { name: 'Confirm Action' });
     expect(dialog.tagName).toBe('DIALOG');
-    // showModal path: the open attribute is only set by the modal effect
     expect(dialog).toHaveAttribute('open');
   });
 
@@ -77,8 +71,6 @@ describe('ConfirmDialog', () => {
     render(<ConfirmDialog open onClose={onClose}>Body</ConfirmDialog>);
     const dialog = screen.getByRole<HTMLDialogElement>('dialog');
     await user.click(screen.getByText('Confirm'));
-    // 状态已翻 closed，退场期间 open 属性保留（等待 whenExitSettles）；
-    // onClose 由 el.close() 触发的原生 close 事件统一发出
     expect(dialog).toHaveAttribute('data-state', 'closed');
     expect(dialog).toHaveAttribute('open');
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
@@ -89,7 +81,6 @@ describe('ConfirmDialog', () => {
     const onClose = vi.fn();
     render(<ConfirmDialog open onClose={onClose}>Body</ConfirmDialog>);
     const dialog = screen.getByRole<HTMLDialogElement>('dialog');
-    // 真实浏览器里 ::backdrop 上的点击以 dialog 元素自身为 target
     act(() => {
       fireEvent.click(dialog);
     });
@@ -107,10 +98,8 @@ describe('ConfirmDialog', () => {
     const dialog = screen.getByRole<HTMLDialogElement>('dialog');
     const cancel = new Event('cancel', { cancelable: true });
     act(() => {
-      // 模拟浏览器 Esc 行为：先发 cancel 请求关闭
       dialog.dispatchEvent(cancel);
     });
-    // 原生立即关闭被拦截，统一改走 React 状态 → 退场动画 → el.close()
     expect(cancel.defaultPrevented).toBe(true);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));

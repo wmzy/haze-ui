@@ -9,33 +9,12 @@ import { formatString } from '../components/LocaleProvider/locale';
 import { pickerOverflowBadge } from './picker-trigger';
 import { visiblePickerValues } from './picker-selection';
 
-/**
- * Shared chip-row affordances of the picker triggers (Select's
- * floating multiple/tags paths, TreeSelect's multiple trigger,
- * Combobox's overflow badge): the chip capsule row item with its
- * pointer-only remove ×, the pointer-only clear affordance (skin plus
- * the PickerClearButton glyph), and the `maxTagCount` `+N` overflow
- * badge built on `pickerOverflowBadge`
- * (utils/picker-trigger). The trigger shapes themselves (gap,
- * flex-wrap, padding, font-size) stay local per family — the drift
- * discipline of utils/picker-trigger's NOT-shared list.
- */
 
-/** One selected value: the Chip capsule plus its pointer-only remove ×. */
 const pickerChipItem = css`
   display: inline-flex;
   align-items: center;
 `;
 
-/**
- * Pointer-only remove affordance. A real button here would nest
- * interactive controls inside the trigger button — invalid HTML, an axe
- * `nested-interactive` violation, and a screen-reader mess. The span is
- * aria-hidden and unreachable by Tab on purpose: keyboard users remove
- * values through the panel (Select's listbox toggles, TreeSelect's
- * checkboxes) or Backspace on the trigger where available — the same
- * trade-off Ant Design's multiple select makes.
- */
 const pickerChipRemove = css`
   display: inline-flex;
   align-items: center;
@@ -58,16 +37,6 @@ const pickerChipRemove = css`
   }
 `;
 
-/**
- * Pointer-only clear affordance (same nested-interactive rationale as
- * `pickerChipRemove`). Revealed on trigger hover/focus-within through
- * the `[data-clearable]` ancestor selector (the `[role='option']:hover &`
- * pattern from the option rows); hidden otherwise — `visibility` +
- * `pointer-events` keep the invisible affordance from eating clicks
- * aimed at the caret. The solid background chip masks the painted caret
- * slot it occupies (SelectCore's native-select overlay keeps its own
- * positioned copy, `nativeClear`, for the same reason).
- */
 const pickerClearBtn = css`
   display: inline-flex;
   align-items: center;
@@ -100,25 +69,12 @@ const pickerClearBtn = css`
 `;
 
 type PickerOverflowBadgeProps<T extends string | number = string> = {
-  /** The committed selection (the multiple-mode value). */
   values: readonly T[];
-  /** The picker's `maxTagCount` cap; `undefined` never renders the badge. */
   maxTagCount: number | undefined;
-  /** Plain-text form of a value, for the badge's `title` tooltip. */
   titleOf: (value: T) => string;
-  /** The `moreTags` locale template (`{count}`-shaped). */
   moreTags: string;
 };
 
-/**
- * The `+N` overflow badge of a picker trigger's `maxTagCount`: the
- * values past the cap collapsed into one pill, with the full overflow
- * label list in the native `title` tooltip. Presentational — selection
- * lives in the value, removal happens through the panel or the clear
- * affordance. Rendered internally by {@link PickerChips}; Combobox's
- * chip row keeps its own `Chip onClose` markup (a real remove button,
- * no nested-interactive constraint) and composes just this badge.
- */
 export function PickerOverflowBadge<T extends string | number = string>({
   values,
   maxTagCount,
@@ -140,28 +96,15 @@ export function PickerOverflowBadge<T extends string | number = string>({
 }
 
 type PickerChipsProps<T extends string | number = string> = {
-  /** The committed selection (the multiple-mode value). */
   values: readonly T[];
-  /** Chip label of a value. */
   labelOf: (value: T) => ReactNode;
-  /** Plain-text form of a value, for the overflow badge's `title`. */
   titleOf: (value: T) => string;
-  /** The picker's `maxTagCount` cap; `undefined` renders every chip. */
   maxTagCount: number | undefined;
-  /** Chip removal — receives the value of the remove × clicked. */
   onRemove: (value: T) => void;
-  /** The `moreTags` locale template (`{count}`-shaped). */
   moreTags: string;
-  /** Consumer slot class of the chip row item (`classNames.item`). */
   itemClassName?: string;
 };
 
-/**
- * The chip row of a multiple picker trigger (Select's floating
- * multiple/tags paths, TreeSelect): the first `maxTagCount` values as
- * Chip capsules with pointer-only remove ×s, the rest collapsed into
- * the shared overflow badge.
- */
 export function PickerChips<T extends string | number = string>({
   values,
   labelOf,
@@ -182,8 +125,6 @@ export function PickerChips<T extends string | number = string>({
             data-slot='item-remove'
             x-class={pickerChipRemove}
             onClick={(e) => {
-              // Keep the trigger's open toggle out of this click —
-              // removing a chip must not close (or open) the panel.
               e.stopPropagation();
               onRemove(v);
             }}
@@ -203,25 +144,11 @@ export function PickerChips<T extends string | number = string>({
 }
 
 type PickerClearButtonProps = {
-  /** Tooltip copy of the affordance (the locale `clear` string). */
   title: string;
-  /** The clear action. The component swallows the click itself so
-   * clearing never flips the panel; focus return, where the family
-   * owes it, rides this closure. */
   onClear: () => void;
-  /** Consumer slot class of the affordance (`classNames.clearButton`). */
   className?: string;
 };
 
-/**
- * The pointer-only clear affordance of a picker trigger
- * (`data-slot='clear-button'`, aria-hidden): the `×` that empties the
- * value (`[]` / `''`) without toggling the panel. A real button here
- * would nest interactive elements inside the trigger, so the glyph is
- * inert chrome — the keyboard parity (Backspace/clear paths) lives in
- * each family's keydown. Select's floating paths and TreeSelect render
- * it.
- */
 export function PickerClearButton({
   title,
   onClear,
@@ -234,10 +161,6 @@ export function PickerClearButton({
       title={title}
       x-class={[pickerClearBtn, className]}
       onClick={(e) => {
-        // Keep the trigger's open toggle out of this click — clearing
-        // must not flip the panel either way (the pointerdown above
-        // already reached the floating handlers for race attribution,
-        // so an open panel stays open and a closed one stays closed).
         e.stopPropagation();
         onClear();
       }}

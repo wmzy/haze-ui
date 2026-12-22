@@ -11,51 +11,18 @@ import {useHoverIntent} from '../../utils/use-hover-intent';
 import {NavigationMenuProvider} from './NavigationMenuContext';
 
 type NavigationMenuProps = {
-  /**
-   * The item whose panel is open (its `value`), or `null` when every
-   * panel is closed. Accepts a control (fully controlled) or a plain
-   * value (the uncontrolled default). Uncontrolled menus drive the
-   * value themselves from hover/focus/click; controlled ones still
-   * raise every intent through `onActiveValueChange` — the parent
-   * decides what lands.
-   */
   activeValue?: ControlOrValue<string | null>;
-  /** Notified on every active-item change, including the null close. */
   onActiveValueChange?: (value: string | null) => void;
-  /**
-   * Hover dwell (ms) before the FIRST panel opens — moving the pointer
-   * across the bar should not flash panels open. Switching between
-   * panels while one is already open skips this delay entirely.
-   */
   intentDelay?: number;
-  /**
-   * Pointer grace (ms) after the pointer leaves a trigger or panel —
-   * the diagonal travel to the panel body must not close it. Any
-   * re-enter (trigger or panel) cancels the countdown.
-   */
   graceDelay?: number;
-  /**
-   * `false` (default) sizes each panel to its content (mega-menu grids,
-   * link columns). `true` stretches the panel to its trigger's inline
-   * size instead (dropdown-like menus under their trigger).
-   */
   stretchToTrigger?: boolean;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape) — see
-   * {@link NavigationMenuClassNames}. Declared once here, distributed
-   * to every part through context.
-   */
   classNames?: NavigationMenuClassNames;
   className?: string;
-  /** Forwarded to the root `<nav>` — element access for measurement. */
   ref?: Ref<HTMLElement>;
-  /** `<NavigationMenuList>` (usually exactly one). */
   children?: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'nav'>, 'className' | 'children' | 'ref'>;
 
-/** Built-in hover dwell (ms) before the first panel opens. */
 const DEFAULT_INTENT_DELAY = 100;
-/** Built-in pointer grace (ms) after leaving a trigger or panel. */
 const DEFAULT_GRACE_DELAY = 300;
 
 const base = css`
@@ -84,8 +51,6 @@ export default function NavigationMenu({
     controlled ? null : (activeValueControl ?? null)
   );
 
-  // One id seed per menu: stable trigger/panel ids per item value, so
-  // aria-controls never dangles across re-renders.
   const idSeed = useId().replace(/[^a-zA-Z0-9]/g, '');
   const contentId = useCallback(
     (value: string) =>
@@ -98,12 +63,6 @@ export default function NavigationMenu({
     [idSeed]
   );
 
-  // Hover choreography: the intent timer delays the first open, the
-  // grace timer waits out pointer travel to the panel body. Exactly one
-  // timer pair exists per menu (the shared useHoverIntent protocol);
-  // the target is the hovered item's value, committed as armed. The one
-  // bar-specific rule stays here: switching to another trigger while a
-  // panel is open skips the dwell entirely.
   const intent = useHoverIntent<string>({
     openDelay: intentDelay,
     closeDelay: graceDelay,
@@ -115,8 +74,6 @@ export default function NavigationMenu({
   const hoverTrigger = useCallback(
     (value: string) => {
       if (activeValue !== null && activeValue !== value) {
-        // A panel is already open: switching is instant — the user is
-        // traversing the bar, not grazing it.
         intent.cancel();
         setActiveValue(value);
         return;

@@ -13,7 +13,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── Stepper ───────────────────────────────────────────────────
 export default function StepperDemo() {
   const [active, setActive, activeCtrl] = useControl(undefined, 1);
 

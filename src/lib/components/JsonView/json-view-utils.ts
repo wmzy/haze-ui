@@ -1,9 +1,3 @@
-/**
- * Shape tags for the JSON tree renderer. `other` covers non-JSON JS
- * values (functions, symbols, bigint, Date, RegExp) rendered as leaf
- * text — robustness for hand-built `data`, since JSON.parse output only
- * ever produces the first seven kinds.
- */
 type JsonValueKind =
   | 'string'
   | 'number'
@@ -28,8 +22,6 @@ export function getJsonValueKind(value: unknown): JsonValueKind {
   return 'other';
 }
 
-/** Entries of a branch node: `Object.entries` pairs for objects, index
- * keys for arrays. Leaves (and empty branches) yield `[]`. */
 export function jsonEntries(value: unknown): [string, unknown][] {
   if (Array.isArray(value)) {
     return value.map((entry, index) => [String(index), entry]);
@@ -40,8 +32,6 @@ export function jsonEntries(value: unknown): [string, unknown][] {
   return [];
 }
 
-/** Collections beyond this many entries render only their head plus a
- * "+N more" hint, keeping huge API payloads cheap to render. */
 export const JSON_VIEW_MAX_ENTRIES = 100;
 
 type SlicedEntries = {
@@ -57,8 +47,6 @@ export function sliceEntries(
   return { visible: entries.slice(0, max), hiddenCount: entries.length - max };
 }
 
-/** Leaf display text. Strings round-trip through JSON.stringify so the
- * quotes and any escapes render exactly as they would serialized. */
 export function formatJsonLeaf(value: unknown, kind: JsonValueKind): string {
   if (kind === 'string') return JSON.stringify(value);
   if (kind === 'null') return 'null';

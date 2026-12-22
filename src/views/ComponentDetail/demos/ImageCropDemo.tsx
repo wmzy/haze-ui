@@ -57,7 +57,6 @@ const PHOTO = 'https://picsum.photos/640/360';
 
 const format = (n: number) => `${Math.round(n * 100)}%`;
 
-// ─── ImageCrop ─────────────────────────────────────────────────
 export default function ImageCropDemo() {
   const [value, setValue, control] = useControl(undefined, {
     x: 0.1,

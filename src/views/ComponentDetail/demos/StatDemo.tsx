@@ -4,7 +4,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Stat ───────────────────────────────────────────────────────
 export default function StatDemo() {
   return (
     <DemoPage

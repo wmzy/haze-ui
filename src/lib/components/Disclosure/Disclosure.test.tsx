@@ -4,7 +4,6 @@ import { useControl } from 'react-use-control';
 
 import Disclosure from './Disclosure';
 
-/** Controlled harness exposing the open state, like a page would. */
 function ControlledDisclosure() {
   const [open, setOpen, openCtrl] = useControl(undefined, false);
   return (
@@ -110,8 +109,6 @@ describe('Disclosure', () => {
   it('stays in lockstep after a click plus external changes', async () => {
     const user = userEvent.setup();
     render(<ControlledDisclosure />);
-    // Open via the summary, then drive externally — no desync where a
-    // native attribute flip shadows the controlled value.
     await user.click(screen.getByText('Summary'));
     await user.click(screen.getByRole('button', { name: 'External flip' }));
     expect(screen.getByTestId('open-state')).toHaveTextContent('false');

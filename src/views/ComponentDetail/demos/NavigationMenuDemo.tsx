@@ -21,7 +21,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── mega panel scaffolding ─────────────────────────────────────
 
 const columns = css`
   display: grid;
@@ -82,7 +81,6 @@ const featuredBody = css`
   font-size: var(--haze-text-sm);
 `;
 
-/** One labeled column of links — the link-list half of a mega panel. */
 function LinkColumn({ title, links }: { title: string; links: string[] }) {
   return (
     <div>
@@ -96,7 +94,6 @@ function LinkColumn({ title, links }: { title: string; links: string[] }) {
   );
 }
 
-// ─── NavigationMenu ─────────────────────────────────────────────
 export default function NavigationMenuDemo() {
   const [active, setActive] = useControl<string | null>(undefined, 'components');
 

@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Empty ─────────────────────────────────────────────────────
 export default function EmptyDemo() {
   return (
     <DemoPage

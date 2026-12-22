@@ -7,30 +7,21 @@ import { cachedFormatter } from '../../utils/intl-cache';
 
 import SegmentedField from '../../utils/segmented-field';
 
-/** Per-segment placeholder strings for the empty state. */
 type DatePlaceholder = { year?: string; month?: string; day?: string };
 
-/** Accessible segment names, overriding the built-in English ones. */
 type DateLabels = { year?: string; month?: string; day?: string };
 
 type DateFieldCoreProps = {
-  /** `"YYYY-MM-DD"` — Calendar/Datepicker's civil-date serialization —
-   * or `''` when empty. Impossible dates are rejected on parse. */
   value: string;
   onChange: (value: string) => void;
-  /** Locale feeding the month segment's aria-valuetext (localized long
-   * month names, e.g. locale="fr" reads "mars"). */
   locale?: string;
   disabled?: boolean;
   placeholder?: DatePlaceholder;
   labels?: DateLabels;
   className?: string;
-  /** Forwarded to the current tab-stop segment span. */
   ref?: Ref<HTMLSpanElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange'>;
 
-/* Full set → ISO string; null when incomplete or an impossible
- * combination (February 30th) — see segmented-field.tsx's commit flow. */
 const serializeDate = (values: (number | null)[]): string | null => {
   const [year, month, day] = values;
   if (year == null || month == null || day == null) return null;
@@ -39,11 +30,6 @@ const serializeDate = (values: (number | null)[]): string | null => {
   return formatDate(year, month - 1, day);
 };
 
-/* Intl.DateTimeFormat construction is comparatively expensive; the
- * month-name formatter caches one instance per locale (the undefined
- * locale normalizes to the 'default' cache key at the call site —
- * CountUp's per-decimals cache is the sibling; both Maps live in
- * utils/intl-cache). */
 const getMonthFormatter = cachedFormatter((key: string) =>
   new Intl.DateTimeFormat(key === 'default' ? undefined : key, {
     month: 'long',

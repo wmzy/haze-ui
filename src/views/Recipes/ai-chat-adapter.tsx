@@ -18,73 +18,49 @@ import {
   ToolCallCard,
 } from '@/lib';
 
-// ─── Duck-typed `useChat` shapes ────────────────────────────────────────
-//
-// The `ai` / `@ai-sdk/react` packages are NOT dependencies here. These are
-// the minimal structural types a real `useChat` return value satisfies:
-// every field except `type` is `unknown` and narrowed at runtime, so parts
-// from any SDK version — or hand-built fixtures like the mock in this
-// recipe — slot in without imports. The senders are declared as methods
-// with `this: void`: method parameters check bivariantly, so the SDK's
-// narrower `sendMessage(message: { text: string } | …)` still assigns to
-// the `(message: unknown)` slot below.
 
 export type ChatStatusLike = 'submitted' | 'streaming' | 'ready' | 'error';
 
-/** Structural slice of the AI SDK's `UIMessagePart` union. */
 export type UIPartLike = {
   type: string;
-  text?: unknown; // 'text' | 'reasoning'
-  state?: unknown; // 'streaming' | 'done' (text / reasoning parts)
-  toolCallId?: unknown; // 'tool-call' | 'tool-result' | `tool-${string}`
-  toolName?: unknown; // v4 'tool-call'
-  args?: unknown; // v4 'tool-call'
-  result?: unknown; // v4 'tool-result'
-  isError?: unknown; // v4 'tool-result' convention
-  input?: unknown; // v5 `tool-${string}`
-  output?: unknown; // v5 `tool-${string}`
-  states?: unknown; // v5 `tool-${string}` — e.g. ['output-available']
-  id?: unknown; // v5 data/tool part identifier — feeds consumer callbacks
-  source?: unknown; // 'source' — { url, title, snippet? } (ag-ui shape)
-  url?: unknown; // 'source-url' — ai-sdk v5 keeps url/title on the part
-  title?: unknown; // 'source-url'
-  duration?: unknown; // reasoning thinking time in ms (ag-ui top-level)
-  providerMetadata?: unknown; // ai-sdk v5 — { [provider]: { duration?: number } }
-  data?: unknown; // `data-*` parts — payload object (ai-sdk v5 custom data parts / ag-ui state)
+  text?: unknown;
+  state?: unknown;
+  toolCallId?: unknown;
+  toolName?: unknown;
+  args?: unknown;
+  result?: unknown;
+  isError?: unknown;
+  input?: unknown;
+  output?: unknown;
+  states?: unknown;
+  id?: unknown;
+  source?: unknown;
+  url?: unknown;
+  title?: unknown;
+  duration?: unknown;
+  providerMetadata?: unknown;
+  data?: unknown;
 };
 
-/** Structural slice of the AI SDK's `UIMessage`. */
 export type UIMessageLike = {
   id?: unknown;
-  role?: unknown; // 'system' | 'user' | 'assistant'
-  parts?: unknown; // UIPartLike[]
+  role?: unknown;
+  parts?: unknown;
 };
 
-/** Structural slice of `useChat`'s return value the adapter consumes. */
 export type UseChatLike = {
   messages?: unknown;
   status?: unknown;
   error?: unknown;
-  // `this: void` keeps the methods detachable (lint) and the params
-  // bivariant (typecheck), so the SDK's narrower sender signatures still
-  // assign to these slots.
-  sendMessage?(this: void, message: unknown): unknown; // v5 sender
-  append?(this: void, message: unknown): unknown; // v4 sender
+  sendMessage?(this: void, message: unknown): unknown;
+  append?(this: void, message: unknown): unknown;
   stop?(this: void): void;
 };
 
-/**
- * Consumer callbacks for the rendered transcript. The adapter is a pure
- * map with no store — `onQueueRemove` is how a real app wires the
- * `data-queue` remove buttons back into its own state; without it the
- * queue items render inert (the recipe demo's choice — document yours).
- */
 export type RenderUIOptions = {
-  /** Fires with the queue part's id and the removed item's id. */
   onQueueRemove?: (partId: string, itemId: string) => void;
 };
 
-// ─── Tolerance helpers ─────────────────────────────────────────────────
 
 const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -93,11 +69,6 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/**
- * JSON value → display text for ToolCallCard panels: strings pass through,
- * structures pretty-print, anything unserializable (circular objects)
- * degrades to a placeholder instead of throwing.
- */
 function toDisplay(value: unknown): string | undefined {
   if (value === undefined || value === null || typeof value === 'function') {
     return undefined;
@@ -118,7 +89,6 @@ function toDisplay(value: unknown): string | undefined {
   }
 }
 
-// ─── Tool parts → ToolCallCard view ────────────────────────────────────
 
 type ToolCardView = {
   name: string;
@@ -127,13 +97,6 @@ type ToolCardView = {
   status: ToolCallStatus;
 };
 
-/**
- * One part → one card view. v5 embeds the tool name in the part type
- * (`tool-getWeather`) and tracks lifecycle in `states`; v4 splits a call
- * across `tool-call` (name + args) and `tool-result` (matched by
- * `toolCallId`) — the result is folded into the call's card, and an
- * unmatched call stays `running` until its result lands.
- */
 function toolCardView(
   part: UIPartLike,
   resultsByCallId: Map<string, UIPartLike>,
@@ -151,7 +114,6 @@ function toolCardView(
   }
   if (part.type === 'tool-result') {
     const callId = asString(part.toolCallId);
-    // Its call renders the pair — skip the standalone card.
     if (callId && callIds.has(callId)) return null;
     return {
       name: asString(part.toolName) || 'tool',
@@ -159,7 +121,6 @@ function toolCardView(
       status: part.isError === true ? 'error' : 'done',
     };
   }
-  // v5 `tool-<name>`
   const states = asArray(part.states).filter((s): s is string => typeof s === 'string');
   const status: ToolCallStatus = states.includes('output-error')
     ? 'error'
@@ -176,16 +137,9 @@ function toolCardView(
   };
 }
 
-// ─── Agentic part views (sources / plans / queues) ────────────────────
 
 type CitationView = { href: string; title: string; snippet?: string };
 
-/**
- * `source` / `source-url` part → citation badge data. ai-sdk v5's
- * `source-url` keeps `url`/`title` on the part itself; the nested
- * `source` object is the agentic/ag-ui convention this recipe's mock
- * uses. Parts without a usable URL are skipped — nothing to cite.
- */
 function citationView(part: UIPartLike): CitationView | null {
   if (part.type === 'source-url') {
     if (typeof part.url !== 'string' || !part.url) return null;
@@ -202,7 +156,6 @@ function citationView(part: UIPartLike): CitationView | null {
   };
 }
 
-/** Reasoning thinking time → compact StepTimeline label, if reported. */
 function reasoningTime(part: UIPartLike): string | undefined {
   const metadata = isObject(part.providerMetadata) ? part.providerMetadata : undefined;
   const nested = metadata
@@ -219,13 +172,11 @@ function reasoningTime(part: UIPartLike): string | undefined {
   return ms < 1000 ? `${Math.round(ms)}ms` : `${Math.round(ms / 100) / 10}s`;
 }
 
-/** `completed` / `in progress` / `in-progress` → `completed` / `in_progress`. */
 const normalizeStatus = (value: unknown): string =>
   asString(value).trim().toLowerCase().replace(/[\s-]+/g, '_');
 
 type PlanItemView = { key: string; label: string; description?: string; status: PlanStatus };
 
-/** Status vocabularies agentic runtimes emit → Plan's statuses. */
 const PLAN_STATUS: Record<string, PlanStatus> = {
   pending: 'pending',
   queued: 'pending',
@@ -246,12 +197,6 @@ const PLAN_STATUS: Record<string, PlanStatus> = {
   canceled: 'skipped',
 };
 
-/**
- * `data-plan` payload → Plan view (ag-ui's plan state / ai-sdk v5
- * custom data parts). `data.state` is the plan-level phase
- * (draft/active/done); each step's own status drives its rendered item,
- * and a step without a label-ish string gets a positional fallback.
- */
 function planView(part: UIPartLike): { title: string; items: PlanItemView[] } | null {
   const data = isObject(part.data) ? part.data : {};
   const steps = asArray(data.steps).filter(isObject);
@@ -273,7 +218,6 @@ function planView(part: UIPartLike): { title: string; items: PlanItemView[] } | 
 
 type QueueItemView = { id: string; title: string; description?: string; status: QueueStatus };
 
-/** Status vocabularies agentic runtimes emit → Queue's statuses. */
 const QUEUE_STATUS: Record<string, QueueStatus> = {
   queued: 'queued',
   pending: 'queued',
@@ -287,10 +231,6 @@ const QUEUE_STATUS: Record<string, QueueStatus> = {
   error: 'failed',
 };
 
-/**
- * `data-queue` payload → Queue view: `data.items[]` each own a status;
- * item ids feed the remove callback, positional fallbacks when absent.
- */
 function queueView(part: UIPartLike): { items: QueueItemView[] } | null {
   const data = isObject(part.data) ? part.data : {};
   const items = asArray(data.items).filter(isObject);
@@ -309,7 +249,6 @@ function queueView(part: UIPartLike): { items: QueueItemView[] } | null {
   };
 }
 
-// ─── Part rendering ────────────────────────────────────────────────────
 
 const textBody = css`
   font-size: var(--haze-text-sm);
@@ -332,23 +271,16 @@ const citationStrip = css`
 
 type PartRender = {
   key: string;
-  /** True while this message is the last one and the run is in flight. */
   live: boolean;
-  /** Identity of this part for consumer callbacks (ai-sdk data part id). */
   partId: string;
   resultsByCallId: Map<string, UIPartLike>;
   callIds: Set<string>;
-  /** Consumer remove hook for `data-queue` items, when provided. */
   onQueueRemove?: (partId: string, itemId: string) => void;
 };
 
 function renderPart(part: UIPartLike, opts: PartRender): ReactNode {
   const { key, live } = opts;
 
-  // Text — `StreamingText` typewrites the part while it streams; note it
-  // restarts its reveal whenever `text` grows, so it fits parts that
-  // arrive whole (batched transports / final flushes). For char-by-char
-  // streams render the plain block instead — see the recipe's limits.
   if (part.type === 'text') {
     const text = asString(part.text);
     if (!text) return null;
@@ -361,10 +293,6 @@ function renderPart(part: UIPartLike, opts: PartRender): ReactNode {
     );
   }
 
-  // Reasoning — dots while the model thinks with nothing to show yet;
-  // once text exists the transcript is a collapsible StepTimeline row,
-  // `running` while the part streams and `done` when it settles, with
-  // the thinking time the transport reported (if any).
   if (part.type === 'reasoning') {
     const text = asString(part.text);
     if (!text) {
@@ -383,18 +311,12 @@ function renderPart(part: UIPartLike, opts: PartRender): ReactNode {
     );
   }
 
-  // Tools — every `tool-*` type maps to one ToolCallCard. Kept flat on
-  // purpose: cards already render in part order, so wrapping each in a
-  // collapsible StepTimeline row would add nesting without adding state.
   if (part.type.startsWith('tool-')) {
     const view = toolCardView(part, opts.resultsByCallId, opts.callIds);
     if (!view) return null;
     return <ToolCallCard key={key} {...view} />;
   }
 
-  // Plan — `data-plan` carries an agentic execution plan: `data.state`
-  // is the phase, `data.steps[]` each own a status that drives Plan's
-  // computed progress summary.
   if (part.type === 'data-plan') {
     const view = planView(part);
     if (!view) return null;
@@ -412,10 +334,6 @@ function renderPart(part: UIPartLike, opts: PartRender): ReactNode {
     );
   }
 
-  // Queue — `data-queue` carries outbox items being delivered. Removal
-  // is the consumer's business (this map holds no state): pass
-  // `options.onQueueRemove` to arm the remove buttons, otherwise they
-  // render inert.
   if (part.type === 'data-queue') {
     const view = queueView(part);
     if (!view) return null;
@@ -440,37 +358,10 @@ function renderPart(part: UIPartLike, opts: PartRender): ReactNode {
     );
   }
 
-  // Sources are collected in renderUIMessages (numbering spans the
-  // message); unknown part types (step-start, other data-*, file, …)
-  // are skipped.
   return null;
 }
 
-// ─── messages → ReactNode[] ────────────────────────────────────────────
 
-/**
- * Pure mapping from a `useChat`-shaped object to nodes the agent
- * components render directly:
- *
- * - message         → `ChatMessage` bubble (role, user send status)
- * - text part       → plain block, or `StreamingText` while it streams
- * - reasoning part  → `ThinkingIndicator` while streaming with no text,
- *                     then a collapsible `StepTimeline` row (running →
- *                     done, thinking time when reported)
- * - tool part       → `ToolCallCard` (v5 `states`, v4 call/result folded)
- * - source part     → numbered `InlineCitation` strip under the body
- * - data-plan part  → `Plan` + `Plan.Item` tree (steps own statuses)
- * - data-queue part → `Queue` + `Queue.Item`; remove wires to
- *                     `options.onQueueRemove` when the consumer passes one
- * - status          → `submitted` appends waiting dots; `error` appends a
- *                     system bubble with the transport error
- *
- * `options.onQueueRemove` arms the `data-queue` remove buttons — the map
- * holds no state, so without it the queue renders inert.
- *
- * Never throws: non-array/foreign entries and unknown part types are
- * skipped, so a partial or future-shaped payload degrades, not crashes.
- */
 export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): ReactNode[] {
   const messages = asArray(chat.messages).filter(isObject) as UIMessageLike[];
   const status = chat.status;
@@ -483,7 +374,6 @@ export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): 
     const id = asString(message.id) || `msg-${index}`;
     const parts = asArray(message.parts).filter(isObject) as UIPartLike[];
 
-    // v4 tool results, matched back onto their calls by toolCallId.
     const resultsByCallId = new Map<string, UIPartLike>();
     const callIds = new Set<string>();
     for (const part of parts) {
@@ -498,9 +388,6 @@ export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): 
     parts.forEach((part, partIndex) => {
       const key = `${id}-part-${partIndex}`;
 
-      // Sources are collected across the whole message and rendered as
-      // one numbered citation strip under the body — the index follows
-      // the order the parts arrived in.
       const citation = citationView(part);
       if (citation) {
         citations.push(
@@ -534,7 +421,6 @@ export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): 
       );
     }
 
-    // The optimistic user message is in flight while `submitted`.
     const userStatus =
       role === 'user' && isLast && status === 'submitted'
         ? ('sending' as const)
@@ -549,13 +435,11 @@ export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): 
     );
   });
 
-  // Waiting for the first assistant token before the message even exists.
   const last = messages[messages.length - 1];
   if (status === 'submitted' && last?.role !== 'assistant') {
     nodes.push(<ThinkingIndicator key='haze-waiting' />);
   }
 
-  // Transport failure → one system-line bubble.
   if (status === 'error') {
     const error = chat.error;
     const message =
@@ -570,19 +454,7 @@ export function renderUIMessages(chat: UseChatLike, options?: RenderUIOptions): 
   return nodes;
 }
 
-// ─── The hook ──────────────────────────────────────────────────────────
 
-/**
- * `useHazeChat(useChat(…))` — renders through {@link renderUIMessages}
- * and wires the sender pair to haze-ui's composer:
- *
- * - `messages` — ready-to-render nodes for `ChatContainer` (options,
- *   e.g. `onQueueRemove`, pass straight through)
- * - `send` — `ChatInput`'s `onSend`, routed to v5 `sendMessage` or v4
- *   `append` (empty input is ignored)
- * - `busy` — `submitted | streaming`, for disabling the composer
- * - `stop` — `ChatInput` + a Stop button while `busy`
- */
 export function useHazeChat(
   chat: UseChatLike,
   options?: RenderUIOptions

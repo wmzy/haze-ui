@@ -9,8 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// Deterministic pseudo-activity over the first 120 days of 2026 — a
-// fixed wave pattern, no Math.random (stable demo source + snapshots).
 const demoData = Array.from({ length: 120 }, (_, index) => {
   const date = new Date(Date.UTC(2026, 0, 1 + index))
     .toISOString()
@@ -20,7 +18,6 @@ const demoData = Array.from({ length: 120 }, (_, index) => {
   return { date, value };
 });
 
-// ─── Heatmap ─────────────────────────────────────────────────────
 export default function HeatmapDemo() {
   return (
     <DemoPage

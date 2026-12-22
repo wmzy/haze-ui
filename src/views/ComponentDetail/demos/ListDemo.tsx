@@ -9,7 +9,6 @@ import {
   DemoSection,
 } from './shared';
 
-// ─── List ──────────────────────────────────────────────────────
 export default function ListDemo() {
   return (
     <DemoPage

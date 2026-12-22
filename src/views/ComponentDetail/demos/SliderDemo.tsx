@@ -14,26 +14,20 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Slider ────────────────────────────────────────────────────
 export default function SliderDemo() {
   const [, , valueCtrl] = useControl(undefined, 50);
   const [value] = useControl(valueCtrl);
-  // Control triple: the range slider takes the control, the readout
-  // mirrors the [low, high] tuple.
   const [span, , spanCtrl] = useControl<[number, number]>(undefined, [
     20, 80,
   ]);
-  // Tooltip demo: bubble follows the thumb while dragging/focused.
   const [tipValue, , tipValueCtrl] = useControl(undefined, 40);
   const [tipSpan, , tipSpanCtrl] = useControl<[number, number]>(undefined, [
     30, 70,
   ]);
-  // Marks demo: step={null} locks the values onto the mark keys.
   const [markValue, , markValueCtrl] = useControl(undefined, 25);
   const [markSpan, , markSpanCtrl] = useControl<[number, number]>(undefined, [
     25, 75,
   ]);
-  // Vertical demo readouts.
   const [verticalValue, , verticalValueCtrl] = useControl(undefined, 60);
   const readout = {
     fontSize: 'var(--haze-text-sm)',

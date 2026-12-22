@@ -12,13 +12,10 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── BottomSheet ────────────────────────────────────────────────
 export default function BottomSheetDemo() {
   const [, , openCtrl] = useControl(undefined, false);
   const [, setOpen] = useControl(openCtrl);
 
-  // 移动端示例：手势开关 + 带 input 的 sheet（键盘避让）。
-  // Switch 走 useControl 直写（ControlOrValue 契约，无需 onChange）
   const [, , mobileCtrl] = useControl(undefined, false);
   const [, setMobileOpen] = useControl(mobileCtrl);
   const [swipe, , swipeCtrl] = useControl(undefined, false);

@@ -7,7 +7,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── VirtualList ────────────────────────────────────────────────
 export default function VirtualListDemo() {
   const items = Array.from({ length: 10000 }, (_, i) => `Item ${i + 1}`);
   const cards = Array.from({ length: 2000 }, (_, i) => `Card ${i + 1}`);

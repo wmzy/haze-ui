@@ -37,8 +37,6 @@ import { arPack, frPack } from './locale-packs';
 import { IconEcosystemDemo } from './icon-ecosystems';
 import { MemberCrudDemo } from './member-crud';
 
-// 展示的是真实适配器源码（?raw 导入），文档与实现永不漂移——同
-// ComponentDetail/DemoSource 的源码映射机制。
 const rawSources = import.meta.glob<string>(
   './{locale-packs,ai-chat-adapter,mock-use-chat,member-crud,icon-ecosystems}.{ts,tsx}',
   {
@@ -155,20 +153,12 @@ const passwordSchema = z.string().min(8, 'Password must be at least 8 characters
 
 const emailSchema = z.email('Enter a valid email address');
 
-// Schemas are stateless values — one adapter instance can back any number
-// of fields and calls. `zodResolver` ships with haze-ui itself.
 const validateUsernameShape = zodResolver(usernameSchema);
 const validatePassword: FieldValidator<SignupValues, 'password'> =
   zodResolver(passwordSchema);
 const validateEmail: FieldValidator<SignupValues, 'email'> =
   zodResolver(emailSchema);
 
-/**
- * Simulated availability round-trip: resolves an error message when the
- * username is taken, `undefined` when free — and settles `undefined` the
- * moment `signal` aborts, clearing the pending timeout so a superseded
- * check never answers.
- */
 function checkAvailability(
   username: string,
   signal: AbortSignal,
@@ -194,15 +184,11 @@ function checkAvailability(
   });
 }
 
-/** Live demo: zod shape rules + async availability with visible cancels. */
 function ZodSignupDemo() {
   const form = useForm<SignupValues>({ initialValues: INITIAL_VALUES });
   const [submitted, setSubmitted] = useState<SignupValues | null>(null);
   const [checks, setChecks] = useState({ issued: 0, cancelled: 0 });
 
-  // Shape first (zod via the adapter), availability second — plain
-  // validators compose with `await`. meta.signal cancels the check when
-  // the round is superseded; the counters make that visible.
   const validateUsername: FieldValidator<SignupValues, 'username'> = async (
     value,
     meta
@@ -268,8 +254,6 @@ function ZodSignupDemo() {
           </FormItem>
         </div>
         <div className={row}>
-          {/* haze-ui Button renders type="button" — drive the form's
-              submit flow explicitly, as the Form docs do. */}
           <Button
             onClick={(e) => {
               e.currentTarget.form?.requestSubmit();
@@ -299,7 +283,6 @@ function ZodSignupDemo() {
   );
 }
 
-// ─── Adding a locale ────────────────────────────────────────────────────
 
 const LANGUAGES = [
   { value: 'en-US', label: 'English' },
@@ -315,17 +298,10 @@ const DEMO_PACKS: Partial<Record<DemoLanguage, HazeStrings>> = {
   'ar-EG': arPack,
 };
 
-/** Mirrors the provider chain's declared direction so the demo shows it live. */
 function DirectionProbe() {
   return <output className={hint}>useDirection(): {useDirection()}</output>;
 }
 
-/**
- * Live demo: switch the resolved language and watch the pack, the
- * `{count}` placeholder expansion, and the derived direction change —
- * including rtl for the Arabic tag. The `dir` attribute on the column
- * is set by this app, never by the provider.
- */
 function LocalePackDemo() {
   const [language, , languageCtrl] = useControl<DemoLanguage>(
     undefined,
@@ -347,11 +323,6 @@ function LocalePackDemo() {
   );
 }
 
-/**
- * Live demo: a mock, network-free `useChat` (same shape, timers instead
- * of a transport) drives the exact adapter a real `@ai-sdk/react`
- * `useChat` would — the code below the demo is the code running it.
- */
 function AIRuntimeDemo() {
   const chat = useMockChat();
   const { messages, busy, error, send, stop } = useHazeChat(chat);

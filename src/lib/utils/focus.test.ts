@@ -1,10 +1,3 @@
-/**
- * focus.ts 纯函数单测。模块无可渲染组件，axe 用例以最小宿主 div
- * 代替渲染（见文末用例注释）。
- *
- * jsdom 事实：无 checkVisibility API（typeof 为 undefined），
- * 可见性判定走放行路径；元素级 stub 用于确定性覆盖两个分支。
- */
 import { TABBABLE_SELECTOR, focusFirst, getTabbables, isTabbable } from './focus';
 
 function mount(html: string): HTMLElement {
@@ -14,12 +7,10 @@ function mount(html: string): HTMLElement {
   return host;
 }
 
-/** 用 data-name 标注元素（input 等表单控件的 value 不进 textContent）。 */
 function names(els: HTMLElement[]): string[] {
   return els.map((el) => el.dataset.name ?? '');
 }
 
-/** 索引取元素：取不到即测试失败（noUncheckedIndexedAccess 显式兜底）。 */
 function at<T>(els: readonly T[], index: number): T {
   const el = els[index];
   if (!el) throw new Error(`test setup: no element at index ${index}`);
@@ -63,7 +54,6 @@ describe('TABBABLE_SELECTOR / getTabbables', () => {
       <button>kept</button>
       <span data-name="plain">plain</span>
     `);
-    // 候选集只含结构性命中；span 永不进入
     expect(container.querySelectorAll(TABBABLE_SELECTOR)).toHaveLength(1);
   });
 
@@ -91,7 +81,6 @@ describe('TABBABLE_SELECTOR / getTabbables', () => {
       <button data-name="visible-two">three</button>
     `);
     const invisible = at(Array.from(container.querySelectorAll('button')), 1);
-    // 元素级 stub：模拟真实布局引擎返回不可见（jsdom 无该 API）
     invisible.checkVisibility = () => false;
     expect(names(getTabbables(container))).toEqual([
       'visible-one',
@@ -104,7 +93,6 @@ describe('TABBABLE_SELECTOR / getTabbables', () => {
       <button style="visibility: hidden" data-name="hidden-styled">hidden</button>
       <button data-name="kept">kept</button>
     `);
-    // 元素级覆盖为 undefined：模拟 jsdom / 老 Safari 缺 API 时的放行路径
     const hiddenStyled = at(Array.from(container.querySelectorAll('button')), 0);
     Object.defineProperty(hiddenStyled, 'checkVisibility', {
       value: undefined,
@@ -120,7 +108,6 @@ describe('TABBABLE_SELECTOR / getTabbables', () => {
   it('queries detached containers the same way (querySelectorAll semantics)', () => {
     const detached = document.createElement('div');
     detached.innerHTML = '<button>detached</button>';
-    // 脱离文档的子树仍可查询；能否聚焦由 focusFirst 的返回值兜底
     expect(getTabbables(detached)).toHaveLength(1);
   });
 });
@@ -141,7 +128,6 @@ describe('isTabbable', () => {
     expect(isTabbable(btn)).toBe(true);
     expect(isTabbable(div)).toBe(true);
     if (isTabbable(div)) {
-      // 类型收窄后可安全访问 HTMLElement 专有 API
       expect(typeof div.focus).toBe('function');
     }
   });
@@ -178,12 +164,10 @@ describe('focusFirst', () => {
     const container = mount('<div data-name="scope">plain text</div>');
     expect(focusFirst(container)).toBe(true);
     expect(document.activeElement).toBe(container);
-    // 补设 tabIndex=-1 使容器可编程聚焦
     expect(container.tabIndex).toBe(-1);
   });
 
   it('keeps an explicit tabindex on the container', () => {
-    // 容器本身带 tabindex="0"：不覆写、直接聚焦
     const container = mount(
       '<div tabindex="0" data-name="scope">plain text</div>'
     ).firstElementChild as HTMLElement;
@@ -192,8 +176,6 @@ describe('focusFirst', () => {
   });
 
   it('returns false when the focus call is a no-op', () => {
-    // 脱离文档的容器：jsdom 的 focus() 被静默忽略，activeElement 不转移
-    // （注意：jsdom 中 disabled 元素一旦带 tabindex 反而可聚焦，不能用例证）
     const container = document.createElement('div');
     container.innerHTML = 'plain text';
     expect(focusFirst(container)).toBe(false);
@@ -203,8 +185,6 @@ describe('focusFirst', () => {
 
 describe('focus utils accessibility', () => {
   it('has no axe violations', async () => {
-    // 纯函数模块无组件可渲染：以挂载了典型 tabbable 内容的最小宿主 div
-    // 代替，验证工具产出的焦点候选不引入可访问性问题
     const { axe } = await import('jest-axe');
     mount(`
       <div>

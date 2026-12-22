@@ -1,6 +1,3 @@
-// Wave 3 (component depth B) — demo not yet registered in the docs route
-// table; switch this import to `@/lib` once Descriptions lands in the
-// barrel (Wave 5 wiring).
 import { Descriptions } from '@/lib/components/Descriptions';
 
 import {
@@ -12,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Descriptions ─────────────────────────────────────────────
 export default function DescriptionsDemo() {
   return (
     <DemoPage

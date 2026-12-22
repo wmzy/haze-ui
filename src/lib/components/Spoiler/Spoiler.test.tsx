@@ -18,7 +18,6 @@ describe('Spoiler', () => {
     render(<Spoiler>Long content</Spoiler>);
     const toggle = screen.getByRole('button', { name: 'Show more' });
     await user.click(toggle);
-    // expanded: no max-height constraint, label flips
     expect(screen.getByText('Long content')).not.toHaveStyle('max-height: 100px');
     expect(screen.getByRole('button', { name: 'Show less' }))
       .toHaveAttribute('aria-expanded', 'true');
@@ -40,8 +39,6 @@ describe('Spoiler', () => {
     }
     render(<Harness />);
     expect(screen.getByTestId('state')).toHaveTextContent('false');
-    // flipping the component's own toggle writes back through the
-    // control to the harness state
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     expect(screen.getByTestId('state')).toHaveTextContent('true');
     expect(screen.getByRole('button', { name: 'Show less' }))

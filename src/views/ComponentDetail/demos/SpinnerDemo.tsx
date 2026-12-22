@@ -11,7 +11,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Spinner ───────────────────────────────────────────────────
 export default function SpinnerDemo() {
   return (
     <DemoPage

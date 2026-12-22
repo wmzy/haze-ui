@@ -10,7 +10,6 @@ import PromptInput from './PromptInput';
 
 const PEOPLE = ['alice', 'bob', 'carol'];
 
-/** Sync suggestion source filtering by query prefix. */
 const filterPeople = (_trigger: string, query: string) =>
   PEOPLE.filter((name) => name.startsWith(query));
 
@@ -20,7 +19,6 @@ describe('PromptInput', () => {
     const textarea = screen.getByRole('textbox');
     expect(textarea).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Ask anything')).toBeInTheDocument();
-    // No completion: no combobox wrapper, no listbox in the DOM.
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
@@ -77,15 +75,12 @@ describe('PromptInput', () => {
     render(<Controlled />);
     const textarea = screen.getByRole('textbox');
 
-    // Typing flows into parent-owned text state…
     await user.type(textarea, 'hello');
     expect(screen.getByTestId('mirror')).toHaveTextContent('[hello|draft]');
 
-    // …tag removal flows out too…
     await user.click(screen.getByRole('button', { name: 'Remove draft' }));
     expect(screen.getByTestId('mirror')).toHaveTextContent('[hello|]');
 
-    // …and external writes drive the widget back.
     await user.click(screen.getByText('addtag'));
     expect(screen.getByTestId('mirror')).toHaveTextContent('[hello|extra]');
     await user.click(screen.getByText('rewrite'));
@@ -137,7 +132,6 @@ describe('PromptInput', () => {
     await user.type(textarea, '{Backspace}');
     expect(onTagsChange).toHaveBeenCalledWith(['react']);
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    // Focus stays in the textarea — it is a composer, not a tag walker.
     expect(textarea).toHaveFocus();
   });
 
@@ -217,7 +211,6 @@ describe('PromptInput', () => {
     ).toHaveAttribute('aria-selected', 'true');
 
     await user.keyboard('{Enter}');
-    // The token (trigger + query) is replaced by trigger + word + space.
     expect(textarea).toHaveValue('Ping @alice ');
     expect(screen.getByRole('combobox')).toHaveAttribute(
       'aria-expanded',
@@ -227,14 +220,11 @@ describe('PromptInput', () => {
 
   it('scrolls the keyboard highlight into view', async () => {
     const user = userEvent.setup();
-    // jsdom ships no scrollIntoView; the shared stub restores the
-    // prototype afterwards.
     const { fn: scrollIntoView, restore } = stubScrollIntoView();
     try {
       render(<PromptInput getSuggestions={filterPeople} />);
       const textarea = screen.getByRole('textbox');
       await user.type(textarea, '@');
-      // Opening without navigation keeps the effect idle (-1 highlight).
       expect(scrollIntoView).not.toHaveBeenCalled();
       await user.keyboard('{ArrowDown}');
       expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
@@ -278,7 +268,6 @@ describe('PromptInput', () => {
     expect(textarea).toHaveValue('@al');
     expect(textarea).not.toHaveAttribute('aria-activedescendant');
 
-    // Continuing to type re-arms the panel for the new token.
     await user.type(textarea, 'i');
     expect(screen.getByRole('combobox')).toHaveAttribute(
       'aria-expanded',
@@ -352,12 +341,10 @@ describe('PromptInput', () => {
 
     await user.type(textarea, 'a');
     expect(getSuggestions).toHaveBeenCalledWith('@', 'a');
-    // The fast request resolves first and wins.
     expect(
       await screen.findByRole('option', { name: 'fast:a' })
     ).toBeInTheDocument();
 
-    // The slow response lands last — it must be dropped.
     await act(async () => {
       await Promise.resolve();
       resolveSlow(['slow:']);
@@ -413,7 +400,6 @@ describe('PromptInput', () => {
     const textarea = screen.getByRole('textbox');
     await user.type(textarea, '  {Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
-    // preventDefault still applies — no newline either.
     expect(textarea).toHaveValue('  ');
   });
 

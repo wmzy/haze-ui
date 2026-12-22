@@ -17,50 +17,30 @@ import Button from '../Button/Button';
 import { useStrings } from '../LocaleProvider';
 import { formatString } from '../LocaleProvider/locale';
 
-/** Why the tour closed: the last step's Done button vs. an early exit. */
 type TourCloseReason = 'done' | 'skip';
 
-/**
- * Step-card placement relative to the spotlighted target — logical
- * semantics (mirrors under RTL, like FloatingPlacement), the anchorable
- * subset ('point' has no meaning without a floating trigger pair).
- */
 type TourPlacement = Exclude<FloatingPlacement, 'point'>;
 
 type TourStep = {
-  /**
-   * The spotlighted element: a CSS selector or a getter returning it. A
-   * null/hidden/unresolvable target degrades to a screen-centered card
-   * instead of throwing.
-   */
   target: string | (() => HTMLElement | null);
   title?: ReactNode;
   content: ReactNode;
-  /** Card placement relative to the target. Default 'bottom'. */
   placement?: TourPlacement;
 };
 
 type TourProps = {
   steps: TourStep[];
   open?: ControlOrValue<boolean>;
-  /** Index of the active step; a plain value is the uncontrolled initial. */
   current?: ControlOrValue<number>;
   onClose?: (reason: TourCloseReason) => void;
   onStepChange?: (index: number) => void;
-  /**
-   * Close (skip) the tour when the mask itself is clicked. Default false —
-   * an accidental click must not throw away progress.
-   */
   maskClosable?: boolean;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'title' | 'children'>;
 
-/** Spotlight breathing room around the target rect, in px (mirrors --haze-space-2). */
 const SPOTLIGHT_PAD = 8;
-/** Clearance between the target rect and the step card, in px. */
 const CARD_GAP = 16;
 
-/** Spotlight rect in viewport coordinates, padded around the target. */
 type SpotlightRect = {
   top: number;
   left: number;
@@ -68,10 +48,6 @@ type SpotlightRect = {
   height: number;
 };
 
-/**
- * Resolve a step's target. An invalid selector string is a missing target,
- * not a crash — querySelector would otherwise throw a SyntaxError.
- */
 function resolveTarget(step: TourStep): HTMLElement | null {
   const { target } = step;
   if (typeof target === 'function') return target();
@@ -82,35 +58,15 @@ function resolveTarget(step: TourStep): HTMLElement | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
 
-/*
- * Fullscreen click-catcher. Visually transparent by itself: the dim layer
- * is painted either by the spotlight's giant box-shadow (a single element
- * cutting a hole, not four mask panels) or by the plain full mask below.
- * Clicks land here because it covers the viewport — the spotlight and the
- * mask are pointer-events: none. The enter/exit fade is the shared
- * dialog-skin companion (presenceOverlayFade) composed next to this
- * class: Presence injects the data-state that drives it.
- */
 const overlay = css`
   position: fixed;
   inset: 0;
-  /* Overlay tier: above page content; toasts stay on top (--haze-z-toast). */
   z-index: var(--haze-z-overlay);
   font-family: var(--haze-font-sans);
   color: var(--haze-color-text);
 `;
 
-/*
- * The spotlight: a padded hole over the target. The enormous second
- * box-shadow paints the whole mask except the element's own (rounded)
- * box; the first is the focus-ring tracing the hole's edge. Its rect is
- * written inline by the placement effect and transitions between steps,
- * giving the driver.js-style traveling spotlight for free.
- */
 const spotlight = css`
   position: absolute;
   border-radius: var(--haze-radius-md);
@@ -126,8 +82,6 @@ const spotlight = css`
     height var(--haze-duration-normal) var(--haze-ease);
 `;
 
-/* Mask for steps without a laid-out target: no hole, whole screen dimmed
-   (same backdrop value as Dialog/Drawer/ConfirmDialog ::backdrop). */
 const mask = css`
   position: absolute;
   inset: 0;
@@ -135,13 +89,6 @@ const mask = css`
   pointer-events: none;
 `;
 
-/*
- * Step card. Fixed and JS-positioned (style.top/left against the target
- * rect through computeFloatingPosition), so the enter/exit animations are
- * opacity-only — a transform would pollute the placement measurement
- * (floatingAnimated precedent). Declared before centeredCard: when both
- * classes apply, source order lets centeredCard override top/left.
- */
 const card = css`
   position: fixed;
   top: 0;
@@ -174,13 +121,6 @@ const card = css`
     }
   }
 
-  /* The card is the tour's keyboard landing point (tabIndex -1,
-     focused programmatically once per step): under keyboard modality
-     that focus matches :focus-visible and the card wears the ring.
-     Forced colors drops the box-shadow — the ring AND the elevation —
-     and this arm's outline: none silences the UA outline, so the
-     fallback string (utils/focus-ring-delta) restores a Highlight
-     outline, the only focus indicator the card then has. */
   &:focus-visible {
     outline: none;
     box-shadow:
@@ -191,7 +131,6 @@ ${focusRingForcedColors}
   }
 `;
 
-/* Fallback while the step has no laid-out target: screen-centered card. */
 const centeredCard = css`
   top: 50%;
   left: 50%;
@@ -224,17 +163,7 @@ const counterStyle = css`
   color: var(--haze-color-text-muted);
 `;
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
-/**
- * Guided-tour overlay: dims the page, spotlights each step's target and
- * anchors a card to it (missing/hidden targets fall back to a centered
- * card). Esc skips, ArrowRight/ArrowLeft step through; the mask itself
- * ignores clicks unless `maskClosable`. The spotlight element carries
- * `data-haze-tour-spotlight` for consumer styling/targeting.
- */
 export default function Tour({
   steps,
   open: openControl,
@@ -252,15 +181,12 @@ export default function Tour({
   const counterId = `haze-tour-step-${useId()}`;
 
   const total = steps.length;
-  // Tolerates an out-of-range `current` without writing back.
   const index = Math.min(Math.max(current, 0), Math.max(total - 1, 0));
   const step = total > 0 ? steps[index] : undefined;
   const last = index >= total - 1;
   const placement = step?.placement ?? 'bottom';
   const stepOf = formatString(strings.stepOf, { current: index + 1, total });
 
-  // A reopened uncontrolled tour restarts at the first step (driver.js /
-  // shepherd behavior); a control or explicit value keeps what the app set.
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -268,11 +194,7 @@ export default function Tour({
   }
 
   const cardRef = useRef<HTMLDivElement | null>(null);
-  // Step index the card focus already ran for; keeps unrelated re-renders
-  // (scroll/resize placements) from stealing focus back from the buttons.
   const focusedStepRef = useRef(-1);
-  // Spotlight rect; null while the active step has no laid-out target —
-  // the card falls back to screen center.
   const [spot, setSpot] = useState<SpotlightRect | null>(null);
   const spotRef = useRef<SpotlightRect | null>(null);
 
@@ -292,11 +214,6 @@ export default function Tour({
     [onStepChange, setCurrent]
   );
 
-  // Resolve the active step's target, scroll it into view, then place the
-  // card relative to its rect. A missing/hidden target (stale selector,
-  // unmounted getter result, display:none — all measure to zero) degrades
-  // to the centered card instead of throwing. Re-runs per step: the next
-  // card's content can resize it even when target/placement are unchanged.
   useEffect(() => {
     if (!open) return;
     const active = total > 0 ? steps[index] : undefined;
@@ -304,9 +221,6 @@ export default function Tour({
     if (!active || !card) return;
 
     const el = resolveTarget(active);
-    // Scroll before measuring: the card positions against the post-scroll
-    // rect. jsdom has no scrollIntoView — tests stub it (Carousel
-    // precedent).
     el?.scrollIntoView({ block: 'nearest' });
 
     const applySpot = (next: SpotlightRect | null) => {
@@ -360,13 +274,9 @@ export default function Tour({
 
     place();
 
-    // Viewport movement re-places card and spotlight, rAF-throttled so a
-    // scroll storm costs at most one placement per frame.
     return addViewportPlacementListener(place, { throttle: true });
   }, [open, steps, index, total, placement]);
 
-  // Focus lands on the card (not a button) once per step: a stable landing
-  // point for keyboard users while the global listener drives navigation.
   useEffect(() => {
     if (!open) {
       focusedStepRef.current = -1;
@@ -377,9 +287,6 @@ export default function Tour({
     cardRef.current?.focus();
   }, [open, index]);
 
-  // Global keyboard contract: Esc skips, arrows step. Arrow keys keep
-  // their caret meaning inside editable regions. Under RTL the stepping
-  // arrows mirror (Left advances), matching the mirrored footer buttons.
   useEffect(() => {
     if (!open || total === 0) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -398,8 +305,6 @@ export default function Tour({
       ) {
         return;
       }
-      // Direction of the subtree the keypress landed in — the card is
-      // the usual focus target while the tour runs.
       const next =
         getDirection(
           node instanceof Element ? node : cardRef.current
@@ -429,8 +334,6 @@ export default function Tour({
         onClick={
           maskClosable
             ? (event) => {
-                // Direct mask hits only — clicks inside the card must not
-                // close the tour (Dialog's target guard pattern).
                 if (open && event.target === event.currentTarget) {
                   close('skip');
                 }

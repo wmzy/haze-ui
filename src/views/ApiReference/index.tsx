@@ -1,19 +1,3 @@
-/*
- * /api/:componentId — 单组件 API 参考页（对标 antd/MUI 的 /api/<component>：
- * 深链 + SEO，搜索索引与组件 demo 页头都链接到这里）。
- *
- * 页面不复制任何数据，四个数据源全部现成：
- * - src/generated/props.json × props-docs.json —— 经 PropsTable 的 `of=`
- *   合并渲染（生成行 + 手写描述/默认值 + ghost 行），每个导出类型一张表；
- * - COMPONENT_TOKENS（lib tokens registry）—— TokensTable 复用；
- * - src/generated/a11y-contracts.json —— roles/aria/keys/testCount 契约面；
- * - COMPONENT_GROUPS —— 路由 ↔ 展示名换算；i18n `components` 一句话简介
- *   （五语言已有键，零新增）。
- *
- * demos map 外的导出（hooks 等）没有路由，天然不进本页；map 内但无
- * props.json 条目的四个路由（form/popconfirm/trace/pull-to-refresh）照常
- * 出页，缺省小节以一句说明交代。
- */
 
 import { Link, useMatched } from '@native-router/react';
 
@@ -39,14 +23,12 @@ type A11yContract = {
   testCount: number;
 };
 
-/* route → 侧边栏条目（展示名）。与 demos map 同源同集（160 项）。 */
 const ITEM_BY_ROUTE = new Map(
   COMPONENT_GROUPS.flatMap((group) =>
     group.items.map((item) => [item.route, item] as const)
   )
 );
 
-/* route → 生成的 props 索引条目（156 项；form 等 4 路由无条目）。 */
 const ENTRY_BY_ROUTE = new Map(
   Object.values(generatedProps.components).map((entry) => [
     entry.routeKey,
@@ -54,7 +36,6 @@ const ENTRY_BY_ROUTE = new Map(
   ])
 );
 
-/* 展示名 → a11y 契约（generate-a11y-contracts.mjs 从同址测试提取）。 */
 const CONTRACT_BY_NAME = new Map<string, A11yContract>(
   (rawContracts as { components: A11yContract[] }).components.map((entry) => [
     entry.component,
@@ -62,11 +43,9 @@ const CONTRACT_BY_NAME = new Map<string, A11yContract>(
   ])
 );
 
-/* COMPONENT_TOKENS 的键是无分隔小写（confirmdialog）——与 Tokens 页同款换算。 */
 const flatName = (name: string): string =>
   name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/* JSON 把空格键存为 ' '（userEvent 的裸空格写法）；展示为键帽文案。 */
 const keyLabel = (key: string): string => (key === ' ' ? 'Space' : key);
 
 const backLink = css`
@@ -187,7 +166,6 @@ const suggestionLink = css`
   }
 `;
 
-/** 404 兜底：与 ComponentDetail 的 NotFound 同构，建议链接指向 API 页。 */
 function ApiNotFound({ name }: { name: string }) {
   const { t } = useSiteLocale();
   const suggestions = suggestComponents(name);
@@ -252,8 +230,6 @@ export default function ApiReference() {
   if (!item) return <ApiNotFound name={componentId} />;
 
   const blurb = t.components[item.name];
-  /* propsTypes（主组件在前）之后 otherTypes —— 每个导出类型一张表，
-   * 表内行由 PropsTable 从 props.json × props-docs.json 合并。 */
   const typeNames = entry
     ? [...Object.keys(entry.propsTypes), ...Object.keys(entry.otherTypes)]
     : [];

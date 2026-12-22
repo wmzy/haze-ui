@@ -49,7 +49,6 @@ describe('ConversationList', () => {
     render(<ConversationItem title="Chat" />);
     const item = screen.getByRole('button');
     expect(item).toHaveClass(navItemBase);
-    // The keyboard ring the hand-rolled skin lacked (a11y fix).
     expect(item).toHaveClass(focusRingVisible);
   });
 
@@ -72,10 +71,6 @@ describe('ConversationList', () => {
   });
 
   describe('onLoadMore', () => {
-    // The end-reached check reads the list's scroll metrics during the
-    // mount effect, before the element is reachable from the test — so
-    // they are mocked on the prototype (the VirtualList reverse-suite
-    // pattern). jsdom's clientHeight stays 0 without the spy.
     let scrollHeightSpy: MockInstance;
     let clientHeightSpy: MockInstance;
 
@@ -104,16 +99,12 @@ describe('ConversationList', () => {
       const listEl = container.querySelector<HTMLElement>(
         '[data-slot="conversation-list"]',
       )!;
-      // 4000 total − 400 port − 200 threshold: offset 3399 is 1px short
-      // of the zone, 3400 lands exactly on its boundary.
       listEl.scrollTop = 3399;
       fireEvent.scroll(listEl);
       expect(onLoadMore).not.toHaveBeenCalled();
       listEl.scrollTop = 3400;
       fireEvent.scroll(listEl);
       expect(onLoadMore).toHaveBeenCalledTimes(1);
-      // Staying inside the zone does not re-fire; scrolling back out
-      // re-arms.
       listEl.scrollTop = 3500;
       fireEvent.scroll(listEl);
       expect(onLoadMore).toHaveBeenCalledTimes(1);
@@ -136,14 +127,13 @@ describe('ConversationList', () => {
 
     it('re-fires when growth keeps the list inside the zone', () => {
       const onLoadMore = vi.fn();
-      scrollHeightSpy.mockReturnValue(300); // short content: fires on mount
+      scrollHeightSpy.mockReturnValue(300);
       const { rerender } = render(
         <ConversationList onLoadMore={onLoadMore}>
           <ConversationItem title="Chat 1" />
         </ConversationList>,
       );
       expect(onLoadMore).toHaveBeenCalledTimes(1);
-      // The next page lands but the list is still short — chain load.
       scrollHeightSpy.mockReturnValue(500);
       rerender(
         <ConversationList onLoadMore={onLoadMore}>

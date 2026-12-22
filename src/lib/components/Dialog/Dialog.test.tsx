@@ -11,15 +11,10 @@ import ConfigProvider from '../ConfigProvider/ConfigProvider';
 import Dialog from './Dialog';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
     this.setAttribute('open', '');
-    // jsdom 31 refuses focus inside display:none subtrees (browsers always
-    // did), so the closed dialog can never receive the focus scope's
-    // autoFocus. Mirror the native showModal focusing steps instead: the
-    // first focusable descendant is focused once the dialog is open.
     this.querySelector<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     )?.focus();
@@ -34,12 +29,6 @@ beforeEach(() => {
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/**
- * jsdom 30 没有 matchMedia；viewTransition 的 reduced-motion 守卫在组件
- * 顶层订阅 prefers-reduced-motion（useViewTransitionFlip）。安装可翻转的
- * 完整 stub（默认不匹配），afterEach 卸载——真实 MQL 语义：matches 在
- * 调用时读当前值，change 同步派发 listener。
- */
 function installReducedMotionMedia() {
   const listeners = new Set<() => void>();
   let matches = false;
@@ -47,7 +36,7 @@ function installReducedMotionMedia() {
   window.matchMedia = ((query: string) => {
     if (query !== REDUCED_MOTION_QUERY) throw new Error(`unexpected query: ${query}`);
     return {
-      matches, // matchMedia 每次被调用时读取闭包当前值，语义同真实 MQL
+      matches,
       media: query,
       onchange: null,
       addEventListener: (type: string, listener: () => void) => {
@@ -79,7 +68,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'matchMedia');
-  // view-transition 用例在 document 上挂的 stub 清理回「引擎不支持」态
   Reflect.deleteProperty(document, 'startViewTransition');
 });
 
@@ -123,8 +111,6 @@ describe('Dialog', () => {
         new MouseEvent('click', { bubbles: true })
       );
     });
-    // backdrop 点击只 setOpen(false)；onClose 由 effect 中 el.close() 触发
-    // 的原生 close 事件统一发出——退场跨 rAF，异步等待。
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -134,10 +120,8 @@ describe('Dialog', () => {
     const dialog = screen.getByRole<HTMLDialogElement>('dialog');
     const cancel = new Event('cancel', { cancelable: true });
     act(() => {
-      // 模拟浏览器 Esc 行为：先发 cancel 请求关闭
       dialog.dispatchEvent(cancel);
     });
-    // 原生立即关闭被拦截，统一改走 React 状态 → 退场动画 → el.close()
     expect(cancel.defaultPrevented).toBe(true);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
@@ -160,7 +144,6 @@ describe('Dialog', () => {
     act(() => {
       fireEvent.click(dialog);
     });
-    // 状态已翻 closed，但退场期间 open 属性保留（等待 whenExitSettles）
     expect(dialog).toHaveAttribute('data-state', 'closed');
     expect(dialog).toHaveAttribute('open');
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
@@ -207,7 +190,6 @@ describe('Dialog', () => {
 
   it('restores focus to the opener when the dialog closes', () => {
     function Harness() {
-      // Dialog 的 open 传 Control 才是受控语义（普通 boolean 只是初值）
       const [, setOpen, openCtrl] = useControl(undefined, false);
       return (
         <>
@@ -224,14 +206,10 @@ describe('Dialog', () => {
     act(() => {
       fireEvent.click(opener);
     });
-    // showModal 在真实浏览器会把焦点移进 dialog；jsdom 不会，手动模拟，
-    // 这样下面的断言才真正验证“归还”而不是焦点从未离开。
     act(() => {
       screen.getByText('Inner').focus();
     });
     expect(screen.getByText('Inner')).toHaveFocus();
-    // Esc/cancel、backdrop 点击、close() 都以原生 close 事件收口
-    // （先取引用：关闭后 dialog 隐藏，getByRole 查不到了）
     const dialog = screen.getByRole('dialog');
     act(() => {
       dialog.dispatchEvent(new Event('close'));
@@ -271,7 +249,6 @@ describe('Dialog keepMounted', () => {
     const dialog = screen.getByRole<HTMLDialogElement>('dialog', {
       hidden: true,
     });
-    // 未开过：内容常驻但立即休眠（不闪现未隐藏的关闭帧）
     expect(screen.getByText('Dialog body')).toBeInTheDocument();
     expect(dialog).toHaveAttribute('data-state', 'closed');
     expect(dialog).toHaveAttribute('hidden');
@@ -288,17 +265,14 @@ describe('Dialog keepMounted', () => {
     await waitFor(() => expect(dialog).toHaveAttribute('open'));
     expect(dialog).not.toHaveAttribute('hidden');
 
-    // backdrop 点击路径：data-state 先翻 closed，退场 settle 后 el.close()
     act(() => {
       fireEvent.click(dialog);
     });
     expect(dialog).toHaveAttribute('data-state', 'closed');
-    // 退场动画播放中：open 属性仍在，hidden 尚未挂上（display:none 会掐断动画）
     expect(dialog).toHaveAttribute('open');
     expect(dialog).not.toHaveAttribute('hidden');
 
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
-    // settle 后休眠：常驻 + hidden + inert（排除出 AT 树与 Tab 序）
     expect(screen.getByText('Dialog body')).toBeInTheDocument();
     expect(dialog).toHaveAttribute('data-state', 'closed');
     expect(dialog).toHaveAttribute('hidden');
@@ -357,8 +331,6 @@ describe('Dialog keepMounted', () => {
       fireEvent.click(dialog);
     });
     await waitFor(() => expect(dialog).toHaveAttribute('hidden'));
-    // 关闭后焦点归还 opener（scope 随 open 停用，休眠面板 inert 不再参与
-    // Tab 序），不会困在已关闭的内容里
     expect(opener).toHaveFocus();
     expect(dialog).toHaveAttribute('inert');
     expect(document.activeElement).not.toBe(dialog);
@@ -377,8 +349,6 @@ describe('Dialog keepMounted', () => {
       fireEvent.click(dialog);
     });
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
-    // 未开 keepMounted：渲染输出与既有行为逐字节一致（dialog 常驻但由 UA
-    // 对非 open dialog 的 display:none 隐藏，不额外挂属性）
     expect(dialog).not.toHaveAttribute('hidden');
     expect(dialog).not.toHaveAttribute('inert');
   });
@@ -400,7 +370,6 @@ describe('Dialog imperative handle', () => {
     expect(dialog).toHaveAttribute('data-state', 'open');
 
     act(() => ref.current!.close());
-    // 状态先翻 closed；open 属性等退场 settle 后由 el.close() 移除
     expect(dialog).toHaveAttribute('data-state', 'closed');
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
   });
@@ -414,8 +383,6 @@ describe('Dialog imperative handle', () => {
       </Dialog>
     );
     act(() => ref.current!.close());
-    // handle.close 只写状态；onClose 由退场后 el.close() 触发的原生
-    // close 事件单出口发出——不会双发。
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -463,8 +430,6 @@ describe('Dialog imperative handle', () => {
     act(() => {
       fireEvent.click(opener);
     });
-    // autoFocus 把焦点移进了 dialog（jsdom 的 showModal 不动焦点，
-    // scope 的 focusFirst 会）——focusTrigger 应能从内部把焦点带回 opener
     expect(screen.getByText('Inner')).toHaveFocus();
     act(() => ref.current!.focusTrigger());
     expect(opener).toHaveFocus();
@@ -477,8 +442,6 @@ describe('Dialog imperative handle', () => {
         <p>Dialog body</p>
       </Dialog>
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -489,17 +452,9 @@ describe('Dialog imperative handle', () => {
   });
 });
 
-/**
- * jsdom 没有 startViewTransition——按组件的真实消费面 stub：捕获旧快照
- * 后同步调用 update callback（真实浏览器是异步调用；这里同步即可验证
- * 「callback 内 flushSync 同步 setState」的契约）。返回带
- * ready/finished 的假 ViewTransition 供组件挂 no-op catch。
- */
 function stubStartViewTransition(statesAfterUpdate: (string | undefined)[]) {
   const spy = vi.fn((update: () => void) => {
     update();
-    // flushSync 的效果就体现在这里：update 返回时新状态已同步提交进
-    // DOM（没有 flushSync 的话此刻还是旧值）
     statesAfterUpdate.push(
       screen.getByRole('dialog', { hidden: true }).dataset.state
     );
@@ -528,7 +483,6 @@ describe('Dialog view transitions', () => {
     act(() => ref.current!.open());
 
     expect(spy).toHaveBeenCalledTimes(1);
-    // update callback 返回时 DOM 已是新状态——flushSync 的同步提交语义
     expect(statesAfterUpdate).toEqual(['open']);
     expect(dialog).toHaveAttribute('data-state', 'open');
   });
@@ -549,8 +503,6 @@ describe('Dialog view transitions', () => {
     expect(dialog).toHaveAttribute('data-state', 'closed');
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
-    // 退场后的原生 close 事件只做状态同步，不再包第二次 VT（DOM 已
-    // 关闭，两张快照相同）
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -567,7 +519,6 @@ describe('Dialog view transitions', () => {
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(1);
 
-    // Esc：cancel 被拦下，翻转走 VT（第 2 次）
     const cancel = new Event('cancel', { cancelable: true });
     act(() => {
       dialog.dispatchEvent(cancel);
@@ -576,7 +527,6 @@ describe('Dialog view transitions', () => {
     expect(spy).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
 
-    // 退场 settle 后重开（第 3 次）、handle.close（第 4 次）
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(3);
     act(() => ref.current!.close());
@@ -593,7 +543,6 @@ describe('Dialog view transitions', () => {
       fireEvent.click(dialog);
     });
     expect(spy).not.toHaveBeenCalled();
-    // 无 VT：状态直接落地，不经 update callback
     expect(statesAfterUpdate).toEqual([]);
     expect(dialog).toHaveAttribute('data-state', 'closed');
   });
@@ -624,7 +573,6 @@ describe('Dialog view transitions', () => {
   });
 
   it('falls back to direct flips when the engine lacks startViewTransition', async () => {
-    // 无 stub（afterEach 也保证清理）：jsdom 原生没有该 API
     expect(typeof document.startViewTransition).not.toBe('function');
     const ref = createRef<DialogHandle>();
     render(
@@ -669,7 +617,6 @@ describe('Dialog classNames slots', () => {
       </ConfigProvider>
     );
     const dialog = screen.getByRole('dialog');
-    // prop key beats the provider's same key; unset prop keys keep config
     expect(dialog).toHaveClass('from-prop');
     expect(dialog).not.toHaveClass('from-config');
     expect(dialog.querySelector('h2')).toHaveClass('cfg-header');
@@ -679,8 +626,6 @@ describe('Dialog classNames slots', () => {
     render(<Dialog title="Slot title">Body</Dialog>);
     const dialog = screen.getByRole('dialog', { hidden: true });
     const header = dialog.querySelector('h2')!;
-    // classnames() drops the absent slots before joining: no stray
-    // whitespace segments may appear on either part.
     for (const el of [dialog, header]) {
       expect(el.className).toBe(el.className.trim());
       expect(el.className).not.toContain('  ');

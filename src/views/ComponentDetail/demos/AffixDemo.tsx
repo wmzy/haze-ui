@@ -6,7 +6,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Affix ──────────────────────────────────────────────────────
 export default function AffixDemo() {
   return (
     <DemoPage

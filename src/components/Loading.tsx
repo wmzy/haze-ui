@@ -45,9 +45,6 @@ export default function Loading(): ReactPortal | null {
   const loading = useLoading();
   const { key, status } = loading || {};
 
-  // Adjust state when the episode flips (React-endorsed render-phase reset,
-  // not setState-in-effect): a new `key` restarts the bar at 0, a resolved
-  // transition fills it to 100.
   const [prevKey, setPrevKey] = useState(key);
   const [prevStatus, setPrevStatus] = useState(status);
   if (key !== prevKey) {

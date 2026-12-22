@@ -41,7 +41,6 @@ const columns: DataTableColumnDef<Person>[] = [
 
 const rowId = (row: Person) => row.id;
 
-/** Body rows only — the header row contains `th` cells. */
 function bodyRows() {
   return screen.getAllByRole('row').filter((row) => !row.querySelector('th'));
 }
@@ -72,15 +71,12 @@ describe('DataTable', () => {
 
     const table = screen.getByRole('table', { name: 'Employees' });
     expect(table).toBeInTheDocument();
-    // root → scroll area → table
     expect(table.parentElement?.parentElement).toHaveClass('custom');
   });
 
   it('composes the shared Table base class on every table element', () => {
     render(<DataTable columns={columns} data={people} />);
 
-    // The header/body tables wear Table's baseStyle (single source with
-    // the Table component) instead of a local byte-identical copy.
     const tables = document.querySelectorAll("table[data-slot='table']");
     expect(tables.length).toBeGreaterThan(0);
     for (const table of tables) {
@@ -135,7 +131,7 @@ describe('DataTable', () => {
     );
 
     const checkboxes = screen.getAllByRole('checkbox');
-    expect(checkboxes).toHaveLength(6); // select-all + one per row
+    expect(checkboxes).toHaveLength(6);
 
     await user.click(screen.getByRole('checkbox', { name: 'Select row u2' }));
     expect(
@@ -331,9 +327,6 @@ describe('DataTable', () => {
     );
 
     const cols = Array.from(container.querySelectorAll('col'));
-    // Selection column first at its fixed narrow width, then one col per
-    // data column: meta.width (px), the native `size` fallback, string
-    // passthrough.
     expect(cols).toHaveLength(4);
     expect(cols[0]!.style.width).toBe(
       'calc(var(--haze-space-3) * 2 + var(--haze-space-5))'
@@ -342,7 +335,6 @@ describe('DataTable', () => {
     expect(cols[2]!.style.width).toBe('80px');
     expect(cols[3]!.style.width).toBe('10%');
 
-    // Columns without a width stay auto — no width on the col.
     const partialColumns: DataTableColumnDef<Person>[] = [
       { accessorKey: 'name', header: 'Name', meta: { width: 160 } },
       { accessorKey: 'age', header: 'Age' },
@@ -362,7 +354,6 @@ describe('DataTable', () => {
 
     expect(container.querySelector('colgroup')).toBeNull();
     expect(container.querySelectorAll('col')).toHaveLength(0);
-    // Unfixed cells carry no sticky offsets.
     container.querySelectorAll<HTMLElement>('th, td').forEach((cell) => {
       expect(cell.style.left).toBe('');
       expect(cell.style.right).toBe('');
@@ -392,9 +383,6 @@ describe('DataTable', () => {
 
     const [selectionHeader, nameHeader, ageHeader, idHeader] =
       screen.getAllByRole('columnheader');
-    // The selection column pins itself at the left edge and its width seeds
-    // the offset of the first fixed data column; the second fixed column
-    // accumulates the first one's width.
     expect(selectionHeader!.style.left).toBe('0px');
     expect(nameHeader!.style.left).toBe(
       'calc((var(--haze-space-3) * 2 + var(--haze-space-5)))'
@@ -402,7 +390,6 @@ describe('DataTable', () => {
     expect(ageHeader!.style.left).toBe(
       'calc((var(--haze-space-3) * 2 + var(--haze-space-5)) + 120px)'
     );
-    // Right-fixed columns pin from the right edge.
     expect(idHeader!.style.right).toBe('0px');
     expect(idHeader!.style.left).toBe('');
     expect(nameHeader!.className).toContain('fixedCell');
@@ -417,15 +404,11 @@ describe('DataTable', () => {
       'calc((var(--haze-space-3) * 2 + var(--haze-space-5)) + 120px)'
     );
     expect(rowCells[3]!.style.right).toBe('0px');
-    // The innermost column of each pinned run carries the scroll hint —
-    // on body cells only, never on the header row.
     expect(rowCells[2]!.className).toContain('fixedLeftEdge');
     expect(rowCells[1]!.className).not.toContain('fixedLeftEdge');
     expect(rowCells[3]!.className).toContain('fixedRightEdge');
     expect(ageHeader!.className).not.toContain('fixedLeftEdge');
 
-    // Selecting a row re-creates the selected background on fixed cells,
-    // whose own background would otherwise cover the row's.
     await user.click(screen.getByRole('checkbox', { name: 'Select row u1' }));
     rowCells.forEach((cell) =>
       expect(cell.className).toContain('fixedCellSelected')
@@ -451,11 +434,6 @@ describe('DataTable', () => {
       />
     );
 
-    // The corner cells stack every mechanism at once: the header row's
-    // sticky top, the fixed cell's sticky edge and the fixedHeadCell
-    // z-index whose `thead &` form outranks the header row itself — a
-    // bare class would lose `.stickyHead th`'s class+type specificity,
-    // letting scrolled header cells paint over the corner.
     const [nameHeader, ageHeader, idHeader] =
       screen.getAllByRole('columnheader');
     expect(document.querySelector('thead')?.className).toContain('stickyHead');
@@ -465,13 +443,10 @@ describe('DataTable', () => {
     expect(idHeader!.className).toContain('fixedCell');
     expect(idHeader!.className).toContain('fixedHeadCell');
     expect(idHeader!.style.right).toBe('0px');
-    // The unpinned middle column carries neither mechanism.
     expect(ageHeader!.className).not.toContain('fixedCell');
     expect(ageHeader!.style.left).toBe('');
     expect(ageHeader!.style.right).toBe('');
 
-    // Body cells keep the plain fixed stacking (z-local-1) — below both
-    // the header row and the corner.
     const rowCells = Array.from(bodyRows()[0]!.querySelectorAll('td'));
     expect(rowCells[0]!.className).toContain('fixedCell');
     expect(rowCells[0]!.className).not.toContain('fixedHeadCell');
@@ -492,19 +467,11 @@ describe('DataTable', () => {
       <DataTable columns={fixedColumns} data={people} resizable getRowId={rowId} />
     );
 
-    // Both classes land on the pinned header cell: fixedCell is defined
-    // after resizableHead, so its position: sticky wins over the handle's
-    // position: relative at equal specificity — the pinned header keeps
-    // sticking while the absolutely positioned handle anchors to the
-    // sticky box just as well. The unpinned column anchors through
-    // relative alone.
     const [nameHeader, ageHeader] = screen.getAllByRole('columnheader');
     expect(nameHeader!.className).toContain('fixedCell');
     expect(nameHeader!.className).toContain('resizableHead');
     expect(ageHeader!.className).toContain('resizableHead');
     expect(ageHeader!.className).not.toContain('fixedCell');
-    // Every column grows a resize handle; the pinned one sits inside the
-    // sticky box.
     expect(screen.getAllByRole('separator')).toHaveLength(2);
   });
 
@@ -527,8 +494,6 @@ describe('DataTable', () => {
         getRowId={rowId}
       />
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(container, {
       rules: { region: { enabled: false } },
     });
@@ -549,7 +514,6 @@ describe('DataTable column resizing', () => {
     render(<DataTable columns={columns} data={people} />);
 
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
-    // And no colgroup appears just because resizing exists as a feature.
     expect(document.querySelector('colgroup')).toBeNull();
   });
 
@@ -564,8 +528,6 @@ describe('DataTable column resizing', () => {
     expect(
       screen.getByRole('separator', { name: 'Resize Age' })
     ).toBeInTheDocument();
-    // Resizing emits a colgroup so resized widths have a home; columns
-    // without a declared width stay free.
     expect(colsOf(container).map((col) => col.style.width)).toEqual([
       '120px',
       '',
@@ -578,8 +540,6 @@ describe('DataTable column resizing', () => {
     );
 
     const handle = screen.getByRole('separator', { name: 'Resize Name' });
-    // TanStack drag contract: mousedown on the handle, then document-level
-    // mousemove/mouseup. From 120px at x=100 to x=140 → 160px.
     fireEvent.mouseDown(handle, { clientX: 100 });
     fireEvent.mouseMove(document, { clientX: 140 });
     fireEvent.mouseUp(document, { clientX: 140 });
@@ -615,7 +575,6 @@ describe('DataTable column resizing', () => {
 
     const handle = screen.getByRole('separator', { name: 'Resize Name' });
     handle.focus();
-    // In RTL the mirrored grid grows to the left.
     await user.keyboard('{ArrowLeft}');
     expect(colsOf(container)[0]!.style.width).toBe('125px');
 
@@ -673,7 +632,6 @@ describe('DataTable expandable rows', () => {
   it('renders expander buttons only where getRowCanExpand allows', () => {
     renderExpandable();
 
-    // u1 (35) and u3 (42) clear the bar; u2/u4/u5 do not.
     expect(
       screen.getByRole('button', { name: 'Expand row u1' })
     ).toBeInTheDocument();
@@ -723,11 +681,8 @@ describe('DataTable expandable rows', () => {
     expect(expander).toHaveAttribute('aria-label', 'Collapse row u1');
     const panel = screen.getByText('Panel u1').closest('td');
     expect(panel).toBeInTheDocument();
-    // The panel spans every leaf column on its own row.
     expect(panel).toHaveAttribute('colspan', '2');
-    // aria-controls points at the rendered panel cell.
     expect(panel?.id).toBe(expander.getAttribute('aria-controls'));
-    // The panel row sits directly after its data row.
     const panelRow = panel?.closest('tr');
     const dataRow = screen.getByText('Charlie').closest('tr');
     expect(panelRow?.previousElementSibling).toBe(dataRow);
@@ -820,7 +775,6 @@ describe('DataTable column visibility', () => {
       name: 'Show Name',
     });
     expect(nameToggle).toHaveAttribute('aria-checked', 'true');
-    // The pinned column is absent from the menu entirely.
     expect(
       screen.queryByRole('menuitemcheckbox', { name: 'Show Age' })
     ).not.toBeInTheDocument();
@@ -828,7 +782,6 @@ describe('DataTable column visibility', () => {
     await user.click(nameToggle);
 
     expect(nameToggle).toHaveAttribute('aria-checked', 'false');
-    // The column drops from header and body.
     expect(
       screen.queryByRole('columnheader', { name: 'Name' })
     ).not.toBeInTheDocument();
@@ -838,7 +791,6 @@ describe('DataTable column visibility', () => {
     expect(screen.queryByText('Charlie')).not.toBeInTheDocument();
     expect(screen.getByText('35')).toBeInTheDocument();
 
-    // The menu stays open — bring the column back.
     await user.click(nameToggle);
     expect(
       screen.getByRole('columnheader', { name: 'Name' })
@@ -884,7 +836,6 @@ describe('DataTable column visibility', () => {
       <DataTable columns={visColumns} data={people} pageSize={5} columnToggle />
     );
 
-    // Same footer row as the pagination controls.
     const footer = screen.getByRole('button', { name: 'Next' }).closest('div');
     expect(footer).toContainElement(
       screen.getByRole('button', { name: 'Columns' })
@@ -942,8 +893,6 @@ describe('DataTable filtering', () => {
       {
         accessorKey: 'name',
         header: 'Name',
-        // 'a' matches Alice only under startsWith — Charlie and Diana
-        // merely contain it.
         filterFn: (row, columnId, filterValue) =>
           String(row.getValue(columnId))
             .toLowerCase()
@@ -961,18 +910,12 @@ describe('DataTable filtering', () => {
 });
 
 describe('DataTable column filter menus', () => {
-  /** Body data rows only — excludes the header row and, when the filter
-   * row is present, its `tr` (which carries no `th` either). */
   function dataRows() {
     return bodyRows().filter(
       (row) => row.getAttribute('data-slot') !== 'filter-row'
     );
   }
 
-  /** jsdom's queries cannot see class-based `display: none`, so a
-   * closed-but-mounted filter panel stays queryable alongside an open
-   * one. Filters query results down to elements whose floating panel
-   * (if any) is not carrying the hidden handover class. */
   function shown<T extends Element>(elements: T[]): T[] {
     return elements.filter((element) => {
       const panel = element.closest('[data-state]');
@@ -980,11 +923,6 @@ describe('DataTable column filter menus', () => {
     });
   }
 
-  /** Commits the menu and waits out the panel's animated exit. jsdom
-   * cannot see class-based `display: none` through role queries (Linaria
-   * styles are stubbed in tests), so the closing panel's own contents
-   * stay "accessible" — the wait asserts the floating engine's hidden
-   * handover class instead, the same signal Popover's own tests use. */
   async function commitAndWait(
     user: ReturnType<typeof userEvent.setup>,
     action: 'Apply' | 'Reset'
@@ -1000,8 +938,6 @@ describe('DataTable column filter menus', () => {
     });
   }
 
-  // Age buckets exercise the custom meta.filterFn seam; the Name column
-  // below exercises the default membership check on raw cell values.
   const ageFilterColumns: DataTableColumnDef<Person>[] = [
     { accessorKey: 'name', header: 'Name' },
     {
@@ -1057,8 +993,6 @@ describe('DataTable column filter menus', () => {
 
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    // Selecting both buckets keeps everyone; the draft only commits on
-    // Apply.
     await user.click(screen.getByRole('checkbox', { name: 'Under 30' }));
     await user.click(screen.getByRole('checkbox', { name: '30 and over' }));
     await commitAndWait(user, 'Apply');
@@ -1066,7 +1000,6 @@ describe('DataTable column filter menus', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(dataRows()).toHaveLength(5);
 
-    // One bucket: Alice (28) and Evan (24) only.
     await user.click(trigger);
     await user.click(screen.getByRole('checkbox', { name: '30 and over' }));
     await commitAndWait(user, 'Apply');
@@ -1115,8 +1048,6 @@ describe('DataTable column filter menus', () => {
     await commitAndWait(user, 'Apply');
 
     expect(dataRows()).toHaveLength(2);
-    // The closed panel's own option labels (Alice, Diana…) are still in
-    // the DOM behind display:none — scope to shown occurrences.
     expect(shown(screen.getAllByText('Alice'))).toHaveLength(1);
     expect(shown(screen.getAllByText('Bob'))).toHaveLength(1);
     expect(shown(screen.queryAllByText('Diana'))).toHaveLength(0);
@@ -1158,7 +1089,6 @@ describe('DataTable column filter menus', () => {
     expect(onFiltersChange).toHaveBeenCalledWith({ age: ['under30'] });
     expect(dataRows()).toHaveLength(2);
 
-    // Programmatic clear through the control syncs back into the table.
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(dataRows()).toHaveLength(5);
     expect(screen.getByTestId('filters')).toHaveTextContent('{}');
@@ -1190,7 +1120,6 @@ describe('DataTable column filter menus', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Under 30' }));
     await commitAndWait(user, 'Apply');
 
-    // Alice (28) survives both; Bob (42) fails the age filter.
     expect(dataRows()).toHaveLength(1);
     expect(shown(screen.getAllByText('Alice'))).toHaveLength(1);
     expect(shown(screen.queryAllByText('Bob'))).toHaveLength(0);
@@ -1209,8 +1138,6 @@ describe('DataTable column filter menus', () => {
       />
     );
 
-    // Text row narrows to Alice; the menu (Under 30) keeps her, and the
-    // footer shrinks to a single page of the filtered rows.
     await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'ali');
     await user.click(screen.getByRole('button', { name: 'Filter Age' }));
     await user.click(screen.getByRole('checkbox', { name: 'Under 30' }));
@@ -1220,9 +1147,6 @@ describe('DataTable column filter menus', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '2' })).not.toBeInTheDocument();
 
-    // Sorting still runs on the filtered set (numeric columns sort
-    // descending first; the Age header now also carries the sr-only
-    // 'Filter Age' trigger name, so match by substring).
     await user.click(screen.getByRole('button', { name: 'Age' }));
     expect(screen.getByRole('columnheader', { name: /Age/ })).toHaveAttribute(
       'aria-sort',
@@ -1252,13 +1176,10 @@ describe('DataTable column filter menus', () => {
       dataTableToCsv(people, ageFilterColumns, { filters: { age: ['under30'] } })
     ).toBe('\uFEFFName,Age\r\nAlice,28\r\nEvan,24');
 
-    // No active selections: every row, like before the option existed.
     expect(dataTableToCsv(people, ageFilterColumns, { filters: {} })).toBe(
       '\uFEFFName,Age\r\nCharlie,35\r\nAlice,28\r\nBob,42\r\nDiana,31\r\nEvan,24'
     );
 
-    // Filters compose with columnVisibility: the hidden column drops
-    // from the header/body, but its filter still cuts rows.
     expect(
       dataTableToCsv(people, ageFilterColumns, {
         filters: { age: ['under30'] },
@@ -1332,12 +1253,6 @@ describe('DataTable enterprise features accessibility', () => {
 });
 
 describe('DataTable virtualization', () => {
-  // jsdom 30 has no layout (getBoundingClientRect is all zeros) and no
-  // ResizeObserver, so both are mocked after VirtualList's test pattern:
-  // the observer records targets and fires synchronously on observe
-  // (matching the spec's initial notification), while the rect mock
-  // fabricates the heights DataTable measures — the scroll region (a div)
-  // and the pinned header (a thead).
   type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
   class MockResizeObserver {
@@ -1396,7 +1311,6 @@ describe('DataTable virtualization', () => {
     age: 20 + i,
   }));
 
-  /** The VirtualList scrollport: parent chain of a rendered row wrapper. */
   function getScrollport() {
     const wrapper = document.querySelector<HTMLElement>('[data-index]');
     const port = wrapper?.parentElement?.parentElement;
@@ -1414,12 +1328,9 @@ describe('DataTable virtualization', () => {
   it('renders only the windowed slice of a 1000-row table', () => {
     render(<DataTable columns={columns} data={many} virtualized getRowId={rowId} />);
 
-    // viewport 400 − header 40 = 360px at 34px/row → rows 0–10 visible,
-    // plus the default overscan of 5 → indices 0–15 mounted of 1000.
     expect(bodyRows()).toHaveLength(16);
     expect(bodyRows()[0]).toHaveTextContent('Person 0');
     expect(bodyRows()[15]).toHaveTextContent('Person 15');
-    // The spacer keeps the scrollbar honest: 1000 × 34px.
     expect(document.querySelector('[data-index]')?.parentElement).toHaveStyle(
       { height: '34000px' }
     );
@@ -1428,7 +1339,6 @@ describe('DataTable virtualization', () => {
   it('advances the window after scrolling', () => {
     render(<DataTable columns={columns} data={many} virtualized getRowId={rowId} />);
 
-    // scrollTop 3400 = 100 rows × 34px → window start 100−5, end 111+5.
     scrollTo(getScrollport(), 3400);
 
     expect(bodyRows()).toHaveLength(21);
@@ -1448,7 +1358,6 @@ describe('DataTable virtualization', () => {
       />
     );
 
-    // 360px / 40px rows with no overscan → exactly rows 0–8.
     expect(bodyRows()).toHaveLength(9);
     expect(bodyRows()[8]).toHaveTextContent('Person 8');
     expect(document.querySelector('[data-index]')?.parentElement).toHaveStyle(
@@ -1458,7 +1367,6 @@ describe('DataTable virtualization', () => {
 
   it('sorts before windowing, so out-of-window rows move in and out', async () => {
     const user = userEvent.setup();
-    // Reverse order: the window shows the tail until sorting reorders it.
     const reversed = [...many].reverse();
     render(
       <DataTable
@@ -1475,8 +1383,6 @@ describe('DataTable virtualization', () => {
 
     await user.click(screen.getByRole('button', { name: 'Name' }));
 
-    // Ascending natural sort brings rows 0–15 into the window and pushes
-    // the previously visible tail out of it.
     expect(
       screen.getByRole('columnheader', { name: 'Name' })
     ).toHaveAttribute('aria-sort', 'ascending');
@@ -1506,7 +1412,6 @@ describe('DataTable virtualization', () => {
     ).not.toBeChecked();
 
     await user.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
-    // All 1000 rows are selected even though only 16 are mounted.
     expect(
       screen.getByRole('checkbox', { name: 'Select row u0' })
     ).toBeChecked();
@@ -1532,7 +1437,6 @@ describe('DataTable virtualization', () => {
       />
     );
 
-    // Page 1: rows 0–999 sliced to 0–499, window 0–15 of that slice.
     expect(bodyRows()[0]).toHaveTextContent('Person 0');
     expect(bodyRows()[15]).toHaveTextContent('Person 15');
     expect(screen.queryByText('Person 500')).not.toBeInTheDocument();
@@ -1577,10 +1481,8 @@ describe('DataTable virtualization', () => {
       expect(row.tagName).toBe('TR');
       expect(row.closest('tbody')).toBeInstanceOf(HTMLTableSectionElement);
       expect(row.closest('table')).toBeInstanceOf(HTMLTableElement);
-      // Checkbox column + two data columns.
       expect(row.querySelectorAll('td')).toHaveLength(3);
     }
-    // The header stays a real table row outside the scroll window.
     const headerRow = screen
       .getAllByRole('row')
       .find((row) => row.querySelector('th'));
@@ -1614,13 +1516,10 @@ describe('DataTable virtualization', () => {
     const widthsOf = (table: Element) =>
       Array.from(table.querySelectorAll('col')).map((col) => col.style.width);
 
-    // Header table plus the windowed row tables — every sibling carries the
-    // same col sequence, which is how they stay column-aligned.
     expect(tables.length).toBeGreaterThan(2);
     for (const table of tables) {
       expect(widthsOf(table)).toEqual(widthsOf(tables[0]!));
     }
-    // Selection column fixed, `meta.width` pinned, remainder shared.
     expect(widthsOf(tables[0]!)).toEqual([
       'calc(var(--haze-space-3) * 2 + var(--haze-space-5))',
       '200px',
@@ -1695,7 +1594,6 @@ describe('DataTable virtualization', () => {
       />
     );
 
-    // Header table + every windowed row table share the density class.
     const tables = container.querySelectorAll('[data-slot="table"]');
     expect(tables.length).toBeGreaterThan(2);
     for (const table of tables) {
@@ -1707,20 +1605,15 @@ describe('DataTable virtualization', () => {
     const user = userEvent.setup();
     render(<DataTable columns={columns} data={many} virtualized getRowId={rowId} />);
 
-    // jsdom reports no scrollHeight — feed the spacer height so the
-    // VirtualList's scrollToIndex can compute a real offset (1000 × 34).
     Object.defineProperty(getScrollport(), 'scrollHeight', {
       configurable: true,
       value: 34000,
     });
 
-    // Rows 0–15 are mounted; the first cell holds the default tab stop.
     const first = screen.getByText('Person 0').closest('td')!;
     expect(first).toHaveAttribute('tabindex', '0');
     first.focus();
 
-    // The 16th ArrowDown targets row 16, outside the window — the table
-    // scrolls it in through scrollToIndex and focuses it once mounted.
     for (let step = 0; step < 16; step += 1) {
       await user.keyboard('{ArrowDown}');
     }
@@ -1733,7 +1626,6 @@ describe('DataTable virtualization', () => {
   });
 });
 
-// ─── Tree data (subRows) ───────────────────────────────────────
 
 type OrgUnit = {
   id: string;
@@ -1773,23 +1665,18 @@ describe('DataTable tree data', () => {
     );
 
     expect(bodyRows()).toHaveLength(2);
-    // Expanders appear on parents only — leaves stay bare.
     expect(
       screen.getByRole('button', { name: 'Expand row eng' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Expand row sales' })
     ).not.toBeInTheDocument();
-    // Tree expanders carry no aria-controls: the controlled region is not
-    // a single element (children are rows), unlike the panel flavor.
     expect(
       screen.getByRole('button', { name: 'Expand row eng' })
     ).not.toHaveAttribute('aria-controls');
 
     await user.click(screen.getByRole('button', { name: 'Expand row eng' }));
 
-    // Children render as real rows in document order; grandchildren stay
-    // hidden until their own parent opens.
     expect(bodyRows()).toHaveLength(4);
     expect(screen.getByText('Platform')).toBeInTheDocument();
     expect(screen.getByText('Product')).toBeInTheDocument();
@@ -1821,7 +1708,6 @@ describe('DataTable tree data', () => {
         ':scope > span[aria-hidden="true"]'
       );
     };
-    // One indent unit per depth level; roots carry none.
     expect(indentOf('Platform')?.style.width).toBe(
       'calc(var(--haze-space-4) * 1)'
     );
@@ -1829,7 +1715,6 @@ describe('DataTable tree data', () => {
       'calc(var(--haze-space-4) * 2)'
     );
     expect(indentOf('Engineering')).toBeNull();
-    // The selection column, when present, keeps its own un-indented cell.
   });
 
   it('reads the tree from a custom subRowsKey', async () => {
@@ -1872,7 +1757,6 @@ describe('DataTable tree data', () => {
 
     render(<Harness />);
 
-    // The controlled initial state opens the parent from the start.
     expect(screen.getByText('Platform')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Expand row platform' })
@@ -1890,16 +1774,12 @@ describe('DataTable tree data', () => {
       />
     );
 
-    // The custom panel flavor wins: subRows are never read, so no child
-    // rows flatten into the body — only the panel renders below the row.
     expect(screen.getByText('Panel eng')).toBeInTheDocument();
     expect(screen.queryByText('Platform')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Expand row platform' })).not.toBeInTheDocument();
   });
 
   it('ignores subRows data entirely without any expansion opt-in state', () => {
-    // No explicit props and subRows present, but expanded state default {}
-    // keeps everything collapsed — the plain flat view of the roots.
     render(
       <DataTable columns={orgColumns} data={org} getRowId={(row) => row.id} />
     );
@@ -1909,7 +1789,6 @@ describe('DataTable tree data', () => {
   });
 });
 
-// ─── Summary rows ──────────────────────────────────────────────
 
 describe('DataTable summary', () => {
   const summaryOf: NonNullable<DataTableProps<Person>['summary']> = (rows) => [
@@ -2035,8 +1914,6 @@ describe('DataTable summary', () => {
       />
     );
 
-    // Missing cells drop out of both divisor and total; string columns sum
-    // to 0 and never produce an average.
     expect(screen.getByText('count 3')).toBeInTheDocument();
     expect(screen.getByText('sum 6')).toBeInTheDocument();
     expect(screen.getByText('avg 3')).toBeInTheDocument();
@@ -2045,15 +1922,12 @@ describe('DataTable summary', () => {
   });
 });
 
-// ─── Editable cells ────────────────────────────────────────────
 
 describe('DataTable cell editing', () => {
   it('leaves cells non-editable unless editable', async () => {
     const user = userEvent.setup();
     render(<DataTable columns={columns} data={people} getRowId={rowId} />);
 
-    // Cells still join the roving tabindex (one stop on the first cell),
-    // but no editor ever opens — not on double-click, not on Enter.
     expect(screen.getByText('Charlie').closest('td')).toHaveAttribute(
       'tabindex',
       '0'
@@ -2077,7 +1951,6 @@ describe('DataTable cell editing', () => {
     });
     expect(input).toHaveFocus();
     expect(input).toHaveValue('Charlie');
-    // The resting cell content is replaced while editing.
     expect(screen.queryByText('Charlie')).not.toBeInTheDocument();
   });
 
@@ -2116,7 +1989,6 @@ describe('DataTable cell editing', () => {
 
     expect(onCellEdit).toHaveBeenCalledTimes(1);
     expect(onCellEdit).toHaveBeenCalledWith('u1', 'name', 'Charlie Jr.', 'Charlie');
-    // The data is consumer-owned: the cell keeps rendering the old value.
     expect(screen.getByText('Charlie')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
@@ -2141,7 +2013,6 @@ describe('DataTable cell editing', () => {
 
     expect(onCellEdit).not.toHaveBeenCalled();
     expect(screen.getByText('Charlie')).toBeInTheDocument();
-    // Focus returns to the cell so keyboard flow continues.
     expect(screen.getByText('Charlie').closest('td')).toHaveFocus();
   });
 
@@ -2214,7 +2085,6 @@ describe('DataTable cell editing', () => {
     await user.keyboard('{Enter}');
     expect(onCellEdit).toHaveBeenCalledWith('u1', 'age', 42, 35);
 
-    // Clearing the draft commits null rather than coercing to 0.
     await user.dblClick(screen.getByText('28').closest('td') as HTMLElement);
     const second = screen.getByRole('spinbutton', {
       name: 'Edit Age in row u2',
@@ -2234,8 +2104,6 @@ describe('DataTable cell editing', () => {
       <DataTable columns={mixedColumns} data={people} getRowId={rowId} editable />
     );
 
-    // Opted-out cells sit in the roving order like any other — the first
-    // cell keeps the tab stop — but never open an editor.
     expect(screen.getByText('Charlie').closest('td')).toHaveAttribute(
       'tabindex',
       '0'
@@ -2245,7 +2113,6 @@ describe('DataTable cell editing', () => {
       '-1'
     );
 
-    // Opted-out cells ignore double-clicks and Enter.
     await user.dblClick(screen.getByText('Charlie').closest('td') as HTMLElement);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     await user.keyboard('{Enter}');
@@ -2344,7 +2211,6 @@ describe('DataTable toolbar slot', () => {
     expect(strip).toContainElement(
       screen.getByRole('button', { name: 'Columns' })
     );
-    // The skeleton body replaces rows only — the strip stays usable.
     expect(screen.getAllByRole('row').length).toBeGreaterThan(0);
   });
 
@@ -2366,7 +2232,6 @@ describe('DataTable toolbar slot', () => {
     expect(strip).not.toContainElement(
       screen.getByRole('button', { name: 'Columns' })
     );
-    // The trigger shares the pagination row instead.
     const footerRow = screen.getByRole('button', { name: 'Next' }).closest('div');
     expect(footerRow).toContainElement(
       screen.getByRole('button', { name: 'Columns' })
@@ -2440,15 +2305,12 @@ describe('DataTable cell keyboard navigation', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('28').closest('td')).toHaveFocus();
 
-    // Horizontal wrap: right off the row end lands on the next row's first cell.
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Bob').closest('td')).toHaveFocus();
 
-    // ...and left off the row start lands on the previous row's last cell.
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByText('28').closest('td')).toHaveFocus();
 
-    // Vertical moves stop at the grid edge — the header is never entered.
     await user.keyboard('{ArrowUp}{ArrowUp}');
     expect(screen.getByText('35').closest('td')).toHaveFocus();
   });
@@ -2478,7 +2340,6 @@ describe('DataTable cell keyboard navigation', () => {
       <DataTable columns={columns} data={people} getRowId={rowId} selectable />
     );
 
-    // The selection cell of the first row holds the default tab stop.
     const firstSelection = screen.getByRole('checkbox', {
       name: 'Select row u1',
     }).closest('td')!;
@@ -2501,8 +2362,6 @@ describe('DataTable cell keyboard navigation', () => {
     );
 
     screen.getByText('Bob').closest('td')!.focus();
-    // In RTL, ArrowRight moves visually left — off the row start, wrapping
-    // to the previous row's last cell.
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('28').closest('td')).toHaveFocus();
   });
@@ -2514,7 +2373,6 @@ describe('DataTable cell keyboard navigation', () => {
     screen.getByText('Charlie').closest('td')!.focus();
     await user.tab();
 
-    // No other cell joined the tab order — focus falls through to the body.
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -2553,7 +2411,6 @@ describe('DataTable cell keyboard navigation', () => {
     });
     expect(input).toHaveFocus();
 
-    // Arrow keys belong to the editor while it is open — no navigation.
     await user.keyboard('{ArrowRight}');
     expect(input).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Edit Name in row u2' })).toBeInTheDocument();
@@ -2564,7 +2421,6 @@ describe('DataTable cell keyboard navigation', () => {
     expect(cell).toHaveFocus();
     expect(cell).toHaveAttribute('tabindex', '0');
 
-    // Enter from navigation mode opens the same editor on the active cell.
     await user.keyboard('{ArrowDown}');
     expect(screen.getByText('Bob').closest('td')).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -2574,12 +2430,8 @@ describe('DataTable cell keyboard navigation', () => {
   });
 });
 
-// ─── Tree data + virtualization + summary interplay ────────────
 
 describe('DataTable enterprise tree, virtualization and summary', () => {
-  // Same jsdom mocks as the virtualization suite: no layout, no
-  // ResizeObserver — the observer reports synchronously and the rect mock
-  // fabricates the heights DataTable measures (scroll region 400, header 40).
   type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
   class MockResizeObserver {
@@ -2653,9 +2505,6 @@ describe('DataTable enterprise tree, virtualization and summary', () => {
 
     await user.click(screen.getByRole('button', { name: 'Expand row g0' }));
 
-    // The expanded row model already yields the flat display order, so
-    // the window simply mounts 16 of the now-102 rows: g0's children slot
-    // in right after it and push Group 14 out of the window.
     expect(bodyRows()).toHaveLength(16);
     expect(screen.getByText('Item 0.a')).toBeInTheDocument();
     expect(screen.getByText('Item 0.b')).toBeInTheDocument();
@@ -2672,13 +2521,10 @@ describe('DataTable enterprise tree, virtualization and summary', () => {
       />
     );
 
-    // The summary is a single tfoot in its own sibling table below the
-    // VirtualList — the header table never contains it.
     const tfoot = document.querySelector('tfoot');
     expect(tfoot).toBeInTheDocument();
     expect(tfoot?.querySelector('td')).toHaveTextContent('Total');
     const tables = document.querySelectorAll('table');
-    // header + 5 row tables (all rows fit the window) + the summary table
     expect(tables).toHaveLength(7);
     expect(tables[0]?.contains(tfoot)).toBe(false);
     expect(tables[6]).toContainElement(tfoot);
@@ -2730,10 +2576,8 @@ describe('DataTable server mode (manual)', () => {
 
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith([{ id: 'name', desc: false }]);
-    // The server owns the order — rows render exactly as received.
     expect(bodyRows()[0]).toHaveTextContent('Charlie');
     expect(bodyRows()[4]).toHaveTextContent('Evan');
-    // The header state still tracks the requested sort direction.
     expect(
       screen.getByRole('columnheader', { name: 'Name' })
     ).toHaveAttribute('aria-sort', 'ascending');
@@ -2757,7 +2601,6 @@ describe('DataTable server mode (manual)', () => {
       />
     );
 
-    // All 5 server rows render despite pageSize 2 — no local slicing.
     expect(bodyRows()).toHaveLength(5);
 
     await user.click(screen.getByRole('button', { name: '2' }));
@@ -2784,7 +2627,6 @@ describe('DataTable server mode (manual)', () => {
       />
     );
 
-    // 5 rows at pageSize 5 would be a single page; the server says 7.
     expect(screen.getByRole('button', { name: '7' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
@@ -2853,8 +2695,6 @@ describe('DataTable server mode (manual)', () => {
     ).toBeChecked();
     expect(screen.getByTestId('selection')).toHaveTextContent('u2');
 
-    // Select-all over the server page reflects through the same state
-    // (key order follows the existing selection — compare as a set).
     await user.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
     const selectedIds = screen
       .getByTestId('selection')
@@ -2866,9 +2706,6 @@ describe('DataTable server mode (manual)', () => {
 });
 
 describe('DataTable manual virtualization', () => {
-  // Same jsdom mocks as the virtualization suite: no layout, no
-  // ResizeObserver — the observer reports synchronously and the rect mock
-  // fabricates the heights DataTable measures (scroll region 400, header 40).
   type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
   class MockResizeObserver {
@@ -2931,8 +2768,6 @@ describe('DataTable manual virtualization', () => {
       />
     );
 
-    // viewport 400 − header 40 = 360px at 34px/row → rows 0–10 plus the
-    // default overscan of 5 — the server payload windows untouched.
     expect(bodyRows()).toHaveLength(16);
     expect(bodyRows()[0]).toHaveTextContent('Person 0');
     expect(bodyRows()[15]).toHaveTextContent('Person 15');
@@ -2970,7 +2805,6 @@ describe('dataTableToCsv', () => {
       { accessorKey: 'detail', header: '城市' },
     ];
 
-    // CJK stays verbatim; the BOM is what makes Excel decode it as UTF-8.
     expect(dataTableToCsv(rows, cols)).toBe('\uFEFF姓名,城市\r\n张伟,上海');
     expect(dataTableToCsv(rows, cols, { bom: false })).toBe(
       '姓名,城市\r\n张伟,上海'
@@ -3001,7 +2835,6 @@ describe('dataTableToCsv', () => {
     type Row = { name: string; score: number; joined: string };
     const rows: Row[] = [{ name: 'Ada', score: 21, joined: '2021-04-12' }];
     const cols: DataTableColumnDef<Row>[] = [
-      // No accessorKey/accessorFn — nothing to serialize.
       { id: 'actions', header: 'Actions' },
       { accessorKey: 'name', header: 'Name' },
       {
@@ -3094,8 +2927,6 @@ describe('DataTable column reorder', () => {
     vi.restoreAllMocks();
   });
 
-  /** Header labels in render order (the grip's ⠿ glyph is aria-hidden
-   * content — strip it to read the pure sequence). */
   function headerLabels() {
     return screen
       .getAllByRole('columnheader')
@@ -3128,8 +2959,6 @@ describe('DataTable column reorder', () => {
     expect(
       screen.getByRole('button', { name: 'Reorder Age' })
     ).toBeInTheDocument();
-    // Exactly one grip per leaf column — the selection column, hidden
-    // columns and any expansion affordance stay out of the set.
     expect(screen.getAllByRole('button', { name: /Reorder/ })).toHaveLength(
       2
     );
@@ -3171,7 +3000,6 @@ describe('DataTable column reorder', () => {
     });
 
     expect(headerLabels()).toEqual(['Age', 'Name']);
-    // The row body follows the new order: Charlie's age renders first.
     expect(within(bodyRows()[0]!).getAllByRole('cell')[0]).toHaveTextContent(
       '35'
     );
@@ -3189,7 +3017,6 @@ describe('DataTable column reorder', () => {
       />
     );
 
-    // Right edge: the last column cannot move further right.
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Age' }), {
       key: 'ArrowRight',
       altKey: true,
@@ -3197,14 +3024,12 @@ describe('DataTable column reorder', () => {
     expect(onColumnOrderChange).not.toHaveBeenCalled();
     expect(headerLabels()).toEqual(['Name', 'Age']);
 
-    // Left edge: the first column cannot move further left.
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Name' }), {
       key: 'ArrowLeft',
       altKey: true,
     });
     expect(onColumnOrderChange).not.toHaveBeenCalled();
 
-    // Moving Name right, then Name left again, round-trips the order.
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Name' }), {
       key: 'ArrowRight',
       altKey: true,
@@ -3246,9 +3071,6 @@ describe('DataTable column reorder', () => {
       </div>
     );
 
-    // In RTL the mirrored key moves Name toward the row's inline end
-    // (visually left, index-wise right stays right… ArrowLeft grows the
-    // index): ArrowLeft moves Name after Age.
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Name' }), {
       key: 'ArrowLeft',
       altKey: true,
@@ -3310,20 +3132,12 @@ describe('DataTable column reorder', () => {
   it('arms pointer dragging through the lazily loaded dnd wiring', async () => {
     render(<DataTable columns={columns} data={people} columnReorderable />);
 
-    // The grips render synchronously (keyboard model, no dnd); the drag
-    // wiring arrives when the column-reorder chunk loads and wraps each
-    // grip in a sortable item — re-query after the wait, the wrap
-    // remounts the grip inside its new sortable-item span.
     expect(
       document
         .querySelector('[data-reorder-handle="name"]')
         ?.closest('[data-slot="sortable-item"]')
     ).toBeNull();
 
-    // Poll instead of sleeping a fixed slice: the chunk's first load
-    // pays the transform cost of the whole @dnd-kit chain, which varies
-    // with worker load (the React Compiler pipeline transforms every
-    // module in the chain too — under it, 50ms was not always enough).
     await waitFor(
       () => {
         const armed = screen
@@ -3336,8 +3150,6 @@ describe('DataTable column reorder', () => {
     const grip = screen.getByRole('button', { name: 'Reorder Name' });
     expect(grip.closest('[data-slot="sortable-item"]')).not.toBeNull();
 
-    // A pointer press on the grip reaches dnd-kit's activator without
-    // starting a drag by itself (the 8px distance constraint).
     fireEvent.pointerDown(grip, {
       pointerType: 'mouse',
       button: 0,
@@ -3349,10 +3161,6 @@ describe('DataTable column reorder', () => {
   });
 
   it('reorders through a completed pointer drag', async () => {
-    // dnd-kit's collision detection needs geometry; jsdom has none, so
-    // the sortable items get pinned rects — Name 0..100, Age 100..200 —
-    // and the pointer trail carries the dragged Name center past Age's
-    // center, making closestCenter resolve the drop over Age.
     vi.spyOn(
       HTMLElement.prototype,
       'getBoundingClientRect'
@@ -3379,8 +3187,6 @@ describe('DataTable column reorder', () => {
       />
     );
 
-    // Same poll as the arming test: the chunk's first load can outlast
-    // any fixed sleep under the compiler pipeline's transform cost.
     await waitFor(
       () => {
         const armed = screen
@@ -3402,12 +3208,9 @@ describe('DataTable column reorder', () => {
 
     act(() => {
       fireEvent.pointerDown(grip, { ...pointerInit, button: 0, clientX: 10, clientY: 10 });
-      // 22px clears the 8px activation distance and starts the drag…
       fireEvent.pointerMove(document, { ...pointerInit, clientX: 32, clientY: 10 });
     });
     act(() => {
-      // …then the delta move (dnd-kit ignores the activation move's own
-      // coordinates) carries Name past Age's center.
       fireEvent.pointerMove(document, { ...pointerInit, clientX: 105, clientY: 10 });
     });
     act(() => {
@@ -3480,8 +3283,6 @@ describe('DataTable infinite scroll', () => {
   const intersect = (index: number, isIntersecting: boolean) => {
     const instance = observerInstances[index];
     if (!instance) throw new Error(`no observer instance ${index}`);
-    // The real observer notifies on changes only — repeated identical
-    // states never re-invoke the callback.
     if (instance.lastState === isIntersecting) return;
     instance.lastState = isIntersecting;
     act(() => {
@@ -3521,7 +3322,6 @@ describe('DataTable infinite scroll', () => {
     intersect(0, true);
     expect(onEndReached).toHaveBeenCalledTimes(1);
 
-    // Staying intersected does not re-fire; re-entering after leaving does.
     intersect(0, true);
     expect(onEndReached).toHaveBeenCalledTimes(1);
     intersect(0, false);
@@ -3550,7 +3350,6 @@ describe('DataTable infinite scroll', () => {
     const root = observerInstances[0]!.options?.root;
     expect(root).toBeInstanceOf(HTMLElement);
     expect(root).toHaveAttribute('data-slot', 'scroll-area');
-    // The sticky scroll area is the sentinel's ancestor.
     const sentinel = document.querySelector('[data-slot="end-sentinel"]')!;
     expect(root).toContain(sentinel);
   });
@@ -3590,8 +3389,6 @@ describe('DataTable infinite scroll', () => {
   });
 
   describe('virtualized', () => {
-    // jsdom 30 has no layout and no ResizeObserver — both mocked after
-    // the virtualization suite's pattern (see above).
     type ObserveCallback = (entries: ResizeObserverEntry[]) => void;
 
     class MockResizeObserver {
@@ -3634,9 +3431,6 @@ describe('DataTable infinite scroll', () => {
           }
           return { height: 0 } as DOMRect;
         });
-      // jsdom has no layout: the scrollport's scrollHeight reads 0 and
-      // VirtualList's end-reached mount check would treat every table as
-      // short content. Pin the content extent: 1000 rows × 34px.
       scrollHeightSpy = vi
         .spyOn(Element.prototype, 'scrollHeight', 'get')
         .mockReturnValue(34000);
@@ -3670,15 +3464,12 @@ describe('DataTable infinite scroll', () => {
       const port = wrapper?.parentElement?.parentElement;
       if (!port) throw new Error('no virtualized rows rendered');
 
-      // Far from the end: silent.
       act(() => {
         port.scrollTop = 0;
         port.dispatchEvent(new Event('scroll'));
       });
       expect(onEndReached).not.toHaveBeenCalled();
 
-      // 1000 rows × 34px − 360px viewport = 33640px of scroll range; the
-      // default 200px threshold arms from 33440.
       act(() => {
         port.scrollTop = 33500;
         port.dispatchEvent(new Event('scroll'));
@@ -3703,8 +3494,6 @@ describe('DataTable infinite scroll', () => {
       const port = wrapper?.parentElement?.parentElement;
       if (!port) throw new Error('no virtualized rows rendered');
 
-      // 34000 − 360 − 2000 = 31640 arms the widened zone from there;
-      // 31639 is 1px short.
       act(() => {
         port.scrollTop = 31639;
         port.dispatchEvent(new Event('scroll'));
@@ -3745,7 +3534,6 @@ describe('DataTable classNames slots', () => {
       expect(row).toHaveClass('slot-row');
     }
     expect(screen.getByText('Alice')).toHaveClass('slot-cell');
-    // header cells carry the cell slot too
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass(
       'slot-cell'
     );
@@ -3801,7 +3589,6 @@ describe('DataTable classNames slots', () => {
         classNames={{ row: 'slot-row' }}
       />
     );
-    // header rows keep their own domain — query body rows only
     const rows = container.querySelectorAll("tbody tr[data-slot='row']");
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row).toHaveClass('slot-row');

@@ -8,15 +8,9 @@ import { srOnly } from '../../utils/sr-only';
 
 type FileInputProps = {
   children?: ReactNode;
-  /** Forwarded to the hidden native input (React 19 ref-as-prop). */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'type'>;
 
-/* The trigger keeps its own transition/hover (the only field surface
- * whose hover also paints a subtle fill — a button-feel affordance) and
- * wears the shared surface chrome + :focus-within ring from
- * utils/field-skin.ts; the hidden native input wears the shared
- * sr-only clip class from utils/sr-only.ts. */
 const trigger = css`
   display: inline-flex;
   align-items: center;

@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Skeleton ──────────────────────────────────────────────────
 export default function SkeletonDemo() {
   return (
     <DemoPage

@@ -3,13 +3,11 @@ import userEvent from '@testing-library/user-event';
 
 import ChatContainer from './ChatContainer';
 
-/** jsdom has no layout: fabricate the scroll metrics the container reads. */
 function mockMetrics(el: HTMLElement, scrollHeight: number, clientHeight: number) {
   Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true });
   Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
 }
 
-/** Flush the MutationObserver microtask checkpoint. */
 async function flushMutations() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -73,7 +71,6 @@ describe('ChatContainer', () => {
       );
       const el = container.firstChild as HTMLElement;
       mockMetrics(el, 1000, 200);
-      // 30px shy of the end still counts as parked at the bottom.
       act(() => {
         el.scrollTop = 770;
         el.dispatchEvent(new Event('scroll'));
@@ -111,7 +108,6 @@ describe('ChatContainer', () => {
         </ChatContainer>,
       );
       await flushMutations();
-      // Reading position kept; new content announced via the pill.
       expect(el.scrollTop).toBe(400);
       expect(screen.getByRole('button', { name: 'New messages' })).toBeInTheDocument();
 
@@ -142,7 +138,6 @@ describe('ChatContainer', () => {
       await flushMutations();
       expect(screen.getByRole('button', { name: 'New messages' })).toBeInTheDocument();
 
-      // Scrolling back to the bottom dismisses the pill without a click.
       act(() => {
         el.scrollTop = 1000;
         el.dispatchEvent(new Event('scroll'));

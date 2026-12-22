@@ -4,12 +4,6 @@ import { useState } from 'react';
 
 import { usePendingFocus } from './use-pending-focus';
 
-/**
- * Drives the hook through its public surface. `resolvable` stands in for
- * "the pending target is mounted" (a virtualized row that scrolled into
- * the window, a subtree whose expansion commit landed); `applied` records
- * every successful attempt so tests can assert apply-exactly-once.
- */
 function Probe({
   resolvable,
   onApplied,
@@ -47,8 +41,6 @@ function Probe({
   );
 }
 
-/** Harness flipping `resolvable` from the outside, the way a row-model
- *  change mounts the pending target one commit later. */
 function Harness({
   onApplied,
   onResult,
@@ -80,7 +72,6 @@ describe('usePendingFocus', () => {
     await user.click(screen.getByRole('button', { name: 'request-a' }));
     expect(applied).toEqual(['a']);
 
-    // Later commits must not resurrect the cleared request.
     await user.click(screen.getByRole('button', { name: 'rerender' }));
     await user.click(screen.getByRole('button', { name: 'rerender' }));
     expect(applied).toEqual(['a']);
@@ -128,13 +119,11 @@ describe('usePendingFocus', () => {
       <Harness onApplied={(key) => applied.push(key)} onResult={(ok) => results.push(ok)} />
     );
 
-    // Target missing: reports false, and nothing stays queued.
     await user.click(screen.getByRole('button', { name: 'attempt-now' }));
     expect(results).toEqual([false]);
     await user.click(screen.getByRole('button', { name: 'mount-target' }));
     expect(applied).toEqual([]);
 
-    // Target present: reports true (already applied synchronously).
     await user.click(screen.getByRole('button', { name: 'attempt-now' }));
     expect(results).toEqual([false, true]);
     expect(applied).toEqual(['a']);

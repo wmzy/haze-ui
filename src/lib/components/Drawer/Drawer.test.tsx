@@ -13,9 +13,6 @@ beforeEach(() => {
     this: HTMLDialogElement
   ) {
     this.setAttribute('open', '');
-    // jsdom 31 refuses focus inside display:none subtrees (browsers always
-    // did); mirror the native showModal focusing steps so opening the
-    // drawer observably moves focus, as in a browser.
     this.querySelector<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     )?.focus();
@@ -30,12 +27,6 @@ beforeEach(() => {
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/**
- * jsdom 30 没有 matchMedia；viewTransition 的 reduced-motion 守卫在组件
- * 顶层订阅 prefers-reduced-motion（useViewTransitionFlip）。安装可翻转的
- * 完整 stub（默认不匹配），afterEach 卸载——真实 MQL 语义：matches 在
- * 调用时读当前值，change 同步派发 listener。
- */
 function installReducedMotionMedia() {
   const listeners = new Set<() => void>();
   let matches = false;
@@ -43,7 +34,7 @@ function installReducedMotionMedia() {
   window.matchMedia = ((query: string) => {
     if (query !== REDUCED_MOTION_QUERY) throw new Error(`unexpected query: ${query}`);
     return {
-      matches, // matchMedia 每次被调用时读取闭包当前值，语义同真实 MQL
+      matches,
       media: query,
       onchange: null,
       addEventListener: (type: string, listener: () => void) => {
@@ -75,7 +66,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'matchMedia');
-  // view-transition 用例在 document 上挂的 stub 清理回「引擎不支持」态
   Reflect.deleteProperty(document, 'startViewTransition');
 });
 
@@ -104,7 +94,6 @@ describe('Drawer', () => {
       </ConfigProvider>
     );
     const dialog = screen.getByRole('dialog');
-    // prop key beats the provider's same key
     expect(dialog).toHaveClass('from-prop');
     expect(dialog).not.toHaveClass('from-config');
   });
@@ -136,8 +125,6 @@ describe('Drawer', () => {
     act(() => {
       dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    // backdrop 点击只 setOpen(false)；onClose 由 effect 中 el.close() 触发
-    // 的原生 close 事件统一发出——退场跨 rAF，异步等待。
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -270,12 +257,10 @@ describe('Drawer keepMounted', () => {
       fireEvent.click(drawer);
     });
     expect(drawer).toHaveAttribute('data-state', 'closed');
-    // 退场播放中：open 属性仍在，hidden 不能提前挂（会掐断滑动退场）
     expect(drawer).toHaveAttribute('open');
     expect(drawer).not.toHaveAttribute('hidden');
 
     await waitFor(() => expect(drawer).not.toHaveAttribute('open'));
-    // settle 后休眠：常驻 + hidden + inert（排除出 AT 树与 Tab 序）
     expect(drawer).toHaveAttribute('data-state', 'closed');
     expect(drawer).toHaveAttribute('hidden');
     expect(drawer).toHaveAttribute('inert');
@@ -327,7 +312,6 @@ describe('Drawer keepMounted', () => {
       fireEvent.click(drawer);
     });
     await waitFor(() => expect(drawer).toHaveAttribute('hidden'));
-    // 焦点归还 opener；scope 随 open 停用，休眠面板 inert、不困焦
     expect(opener).toHaveFocus();
     expect(drawer).toHaveAttribute('inert');
   });
@@ -379,8 +363,6 @@ describe('Drawer imperative handle', () => {
       </Drawer>
     );
     act(() => ref.current!.close());
-    // handle.close 只写状态；onClose 由退场后 el.close() 触发的原生
-    // close 事件单出口发出——不会双发。
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -428,7 +410,6 @@ describe('Drawer imperative handle', () => {
     act(() => {
       fireEvent.click(opener);
     });
-    // scope 的 autoFocus 把焦点移进 drawer；focusTrigger 从内部带回 opener
     expect(screen.getByText('Inner')).toHaveFocus();
     act(() => ref.current!.focusTrigger());
     expect(opener).toHaveFocus();
@@ -441,8 +422,6 @@ describe('Drawer imperative handle', () => {
         <p>Drawer body</p>
       </Drawer>
     );
-    // React nulls ref.current on unmount — the guard under test is a
-    // consumer holding the handle object itself.
     const handle = ref.current!;
     unmount();
     expect(() => {
@@ -453,17 +432,9 @@ describe('Drawer imperative handle', () => {
   });
 });
 
-/**
- * jsdom 没有 startViewTransition——按组件的真实消费面 stub：捕获旧快照
- * 后同步调用 update callback（真实浏览器是异步调用；这里同步即可验证
- * 「callback 内 flushSync 同步 setState」的契约）。返回带
- * ready/finished 的假 ViewTransition 供组件挂 no-op catch。
- */
 function stubStartViewTransition(statesAfterUpdate: (string | undefined)[]) {
   const spy = vi.fn((update: () => void) => {
     update();
-    // flushSync 的效果就体现在这里：update 返回时新状态已同步提交进
-    // DOM（没有 flushSync 的话此刻还是旧值）
     statesAfterUpdate.push(
       screen.getByRole('dialog', { hidden: true }).dataset.state
     );
@@ -492,7 +463,6 @@ describe('Drawer view transitions', () => {
     act(() => ref.current!.open());
 
     expect(spy).toHaveBeenCalledTimes(1);
-    // update callback 返回时 DOM 已是新状态——flushSync 的同步提交语义
     expect(statesAfterUpdate).toEqual(['open']);
     expect(drawer).toHaveAttribute('data-state', 'open');
   });
@@ -513,8 +483,6 @@ describe('Drawer view transitions', () => {
     expect(drawer).toHaveAttribute('data-state', 'closed');
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(drawer).not.toHaveAttribute('open'));
-    // 退场后的原生 close 事件只做状态同步，不再包第二次 VT（DOM 已
-    // 关闭，两张快照相同）
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -531,7 +499,6 @@ describe('Drawer view transitions', () => {
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(1);
 
-    // Esc：cancel 被拦下，翻转走 VT（第 2 次）
     const cancel = new Event('cancel', { cancelable: true });
     act(() => {
       drawer.dispatchEvent(cancel);
@@ -540,7 +507,6 @@ describe('Drawer view transitions', () => {
     expect(spy).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(drawer).not.toHaveAttribute('open'));
 
-    // 退场 settle 后重开（第 3 次）、handle.close（第 4 次）
     act(() => ref.current!.open());
     expect(spy).toHaveBeenCalledTimes(3);
     act(() => ref.current!.close());
@@ -557,7 +523,6 @@ describe('Drawer view transitions', () => {
       fireEvent.click(drawer);
     });
     expect(spy).not.toHaveBeenCalled();
-    // 无 VT：状态直接落地，不经 update callback
     expect(statesAfterUpdate).toEqual([]);
     expect(drawer).toHaveAttribute('data-state', 'closed');
   });
@@ -588,7 +553,6 @@ describe('Drawer view transitions', () => {
   });
 
   it('falls back to direct flips when the engine lacks startViewTransition', async () => {
-    // 无 stub（afterEach 也保证清理）：jsdom 原生没有该 API
     expect(typeof document.startViewTransition).not.toBe('function');
     const ref = createRef<DrawerHandle>();
     render(
@@ -606,7 +570,6 @@ describe('Drawer view transitions', () => {
 });
 
 describe('Drawer size presets', () => {
-  /** Tokenized class list of the dialog for the currently rendered props. */
   function dialogClassSet() {
     const dialog = screen.getByRole('dialog');
     return new Set(
@@ -620,8 +583,6 @@ describe('Drawer size presets', () => {
     view.rerender(<Drawer open size="md">Body</Drawer>);
     const withSize = dialogClassSet();
     const added = [...withSize].filter((c) => !base.has(c));
-    // 恰好追加一个预设类，基类一个不少——默认（不传 size）与既有渲染
-    // 逐字节一致
     expect(added).toHaveLength(1);
     expect([...base].filter((c) => !withSize.has(c))).toHaveLength(0);
   });
@@ -650,7 +611,6 @@ describe('Drawer size presets', () => {
       );
       const withSize = dialogClassSet();
       const added = [...withSize].filter((c) => !base.has(c));
-      // exactly one preset class lands per placement
       expect(added).toHaveLength(1);
       view.unmount();
     }
@@ -665,8 +625,6 @@ describe('Drawer size presets', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveClass('custom');
     expect(dialog).toHaveClass('slot');
-    // overlay + 共享 dialogBackdrop + 共享 focusRingVisible 键盘环 +
-    // placement + size 预设五个 Linaria 类也都在
     const linariaClasses = [...dialogClassSet()].filter(
       (c) => c !== 'custom' && c !== 'slot'
     );

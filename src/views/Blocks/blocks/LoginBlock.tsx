@@ -14,14 +14,6 @@ import {
   standardSchemaFormValidator,
 } from '@/lib';
 
-/*
- * Login block: a brand side panel plus a centered Card holding a complete
- * form loop — useForm + Form + FormItem over InputCore / PasswordInputCore
- * / CheckboxCore, validated by one zod schema through
- * standardSchemaFormValidator (errors land per FormItem, no per-field
- * validate needed). All layout glue is inline styles over --haze-* tokens
- * so the block re-themes for free.
- */
 
 type LoginValues = {
   email: string;
@@ -43,7 +35,6 @@ function LoginForm() {
     validate: loginValidator,
     validateDeps: ['email', 'password'],
   });
-  // Signed-in confirmation banner — demo-local display state.
   const [signedIn, setSignedIn] = useControl(undefined, false);
 
   return (
@@ -82,8 +73,6 @@ function LoginForm() {
           input={CheckboxCore}
           valueToProps={(checked) => ({ checked: !!checked })}
         />
-        {/* Button's native `type` is pinned to 'button' — submit through the
-            owning form so react-f0rm's validation chain runs first. */}
         <Button
           style={{ width: '100%' }}
           onClick={(e) => {
@@ -109,7 +98,6 @@ export default function LoginBlock() {
         color: 'var(--haze-color-text)',
       }}
     >
-      {/* Brand panel — token-only surface so it flips with the theme. */}
       <div
         data-slot='login-brand'
         style={{
@@ -151,7 +139,6 @@ export default function LoginBlock() {
         </span>
       </div>
 
-      {/* Form panel — the Card centers the fields in the remaining width. */}
       <div
         data-slot='login-panel'
         style={{

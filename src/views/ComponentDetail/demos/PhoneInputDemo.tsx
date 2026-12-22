@@ -13,7 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── PhoneInput ────────────────────────────────────────────────
 export default function PhoneInputDemo() {
   const [, , valueCtrl] = useControl('');
   const [value] = useControl(valueCtrl);

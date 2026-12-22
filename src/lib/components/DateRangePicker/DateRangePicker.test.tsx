@@ -53,7 +53,6 @@ describe('DateRangePicker dual-month panel', () => {
     expect(
       screen.getByRole('grid', { name: getMonthLabel(2026, 1) })
     ).toBeInTheDocument();
-    // The two date inputs stay in place.
     expect(document.querySelectorAll('input[type="date"]')).toHaveLength(2);
   });
 
@@ -63,13 +62,10 @@ describe('DateRangePicker dual-month panel', () => {
       <DateRangePicker startDate="2026-01-15" months={2} />
     );
     const february = screen.getByRole('grid', { name: getMonthLabel(2026, 1) });
-    // A start date is already set, so the first calendar pick completes
-    // the range with the end date.
     await user.click(february.querySelector('[data-haze-day="2026-02-10"]')!);
     expect(screen.getByLabelText('Start date')).toHaveValue('2026-01-15');
     expect(screen.getByLabelText('End date')).toHaveValue('2026-02-10');
 
-    // Cross-month range highlight spans both panes.
     const cell = (date: string) =>
       container
         .querySelector(`[data-haze-day="${date}"]`)!
@@ -88,9 +84,6 @@ describe('DateRangePicker dual-month panel', () => {
     try {
       const onStartChange = vi.fn();
       const onEndChange = vi.fn();
-      // Pinned "today" makes the initial view deterministic: January +
-      // February 2026. Core is fully controlled, so the harness feeds
-      // each pick back through rerender like a real owner would.
       const props = (start: string, end: string) => (
         <DateRangePickerCore
           startDate={start}
@@ -102,13 +95,11 @@ describe('DateRangePicker dual-month panel', () => {
       );
       const view = render(props('', ''));
 
-      // First pick starts a fresh range (end cleared).
       const january = screen.getByRole('grid', { name: getMonthLabel(2026, 0) });
       fireEvent.click(january.querySelector('[data-haze-day="2026-01-20"]')!);
       expect(onStartChange).toHaveBeenCalledWith('2026-01-20');
       expect(onEndChange).toHaveBeenCalledWith('');
 
-      // Second pick at or after the start completes the range.
       view.rerender(props('2026-01-20', ''));
       const february = screen.getByRole('grid', { name: getMonthLabel(2026, 1) });
       fireEvent.click(february.querySelector('[data-haze-day="2026-02-10"]')!);
@@ -227,7 +218,6 @@ describe('DateRangePicker presets', () => {
         presets={presets}
       />
     );
-    // Presets share the panel with the calendars.
     expect(screen.getAllByRole('grid')).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Rest of January' }));
     expect(onStartChange).toHaveBeenCalledWith('2026-01-15');
@@ -290,7 +280,6 @@ describe('DateRangePicker common presets', () => {
 
   it('applies the built-in ranges relative to a pinned today', () => {
     vi.useFakeTimers();
-    // 2026-01-15: last-30-days and last-month cross the year boundary.
     vi.setSystemTime(new Date(2026, 0, 15));
     try {
       render(<DateRangePicker presets="common" />);
@@ -331,7 +320,6 @@ describe('DateRangePicker common presets', () => {
   it('shares the panel with the dual-month calendars', () => {
     render(<DateRangePicker presets="common" months={2} />);
     expect(screen.getAllByRole('grid')).toHaveLength(2);
-    // One preset row plus the shared calendar header's Today button.
     expect(
       screen.getAllByRole('button', { name: 'Today' })
     ).toHaveLength(2);

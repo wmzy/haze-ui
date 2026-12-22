@@ -37,17 +37,9 @@ const isRichSeg = (value: unknown): boolean =>
     value !== null &&
     ('code' in value || 'strong' in value));
 
-/* RichText paragraphs are arrays of segments; other arrays (setup steps)
- * hold structured objects and are validated element-wise instead. */
 const isRichTextArray = (values: readonly unknown[]): boolean =>
   values.every(isRichSeg);
 
-/*
- * Parity walk: zh must be a DeepPartial of en — every key zh uses must
- * exist in en with a compatible leaf (strings for strings, RichText
- * arrays for RichText arrays). A typo'd or stale zh key fails here
- * instead of silently never rendering.
- */
 function walk(
   zhNode: unknown,
   enNode: unknown,
@@ -59,8 +51,6 @@ function walk(
       errors.push(`${path}: zh is an array but en is not`);
       return;
     }
-    // isArray narrows unknown to any[] — re-scope through unknown[] so the
-    // walk stays fully checked.
     const zhItems = zhNode as readonly unknown[];
     const enItems = enNode as readonly unknown[];
     if (isRichTextArray(enItems)) {
@@ -122,7 +112,6 @@ describe('locale dictionaries', () => {
       expect(en.components[name], `en blurb for ${name}`).toBeTruthy();
       expect(zh.components?.[name], `zh blurb for ${name}`).toBeTruthy();
     }
-    // No stray keys: every dictionary entry maps to a real component.
     for (const name of Object.keys(zh.components ?? {})) {
       expect(COMPONENT_NAMES, `zh blurb key ${name}`).toContain(name);
     }
@@ -138,21 +127,14 @@ describe('locale dictionaries', () => {
   });
 
   it('falls back to en values for keys zh does not translate', () => {
-    // browser.browsers is deliberately not overridden in zh (locale-free
-    // strings) — the merged dictionary must keep the en value verbatim.
     const merged = mergeStrings(en, zh as Record<string, unknown>);
     expect(merged.gettingStarted.browser.browsers).toEqual(
       en.gettingStarted.browser.browsers
     );
-    // Translated keys come through.
     expect(merged.nav.home).toBe(zh.nav?.home);
   });
 });
 
-/*
- * Same parity contract as zh for the newer packs: keys must be an en
- * subset, sidebar coverage complete, group names translated.
- */
 describe.each([
   ['ja', ja],
   ['de', de],
@@ -169,7 +151,6 @@ describe.each([
     for (const comp of COMPONENT_NAMES) {
       expect(blurbs[comp], `${name} blurb for ${comp}`).toBeTruthy();
     }
-    // No stray keys: every dictionary entry maps to a real component.
     for (const key of Object.keys(blurbs)) {
       expect(COMPONENT_NAMES, `${name} blurb key ${key}`).toContain(key);
     }
@@ -179,10 +160,6 @@ describe.each([
     const groups: Record<string, string | undefined> =
       dict.componentGroups ?? {};
     expect(Object.keys(groups).sort()).toEqual([...GROUP_NAMES].sort());
-    // True cognates (de/fr "Navigation", "Feedback") may match en verbatim,
-    // so the zh-style `not.toBe` contract cannot apply wholesale — instead
-    // the sentinel group "General" must differ, which catches an unedited
-    // en copy of the whole table.
     expect(groups.General, `${name} group General`).not.toBe('General');
     for (const g of GROUP_NAMES) {
       expect(groups[g], `${name} group ${g}`).toBeTruthy();
@@ -191,16 +168,13 @@ describe.each([
 
   it('falls back to en values for keys it does not translate', () => {
     const merged = mergeStrings(en, dict as Record<string, unknown>);
-    // browser.browsers is deliberately locale-free in every pack.
     expect(merged.gettingStarted.browser.browsers).toEqual(
       en.gettingStarted.browser.browsers
     );
-    // Translated keys come through.
     expect(merged.nav.home).toBe(dict.nav?.home);
   });
 
   it('mirrors the zh key selection (same translated key paths)', () => {
-    /** Collect every translated key path of a DeepPartial dictionary. */
     const keyPaths = (node: unknown, prefix: string, out: string[]) => {
       if (typeof node === 'object' && node !== null && !Array.isArray(node)) {
         for (const [key, value] of Object.entries(node)) {
@@ -255,7 +229,6 @@ describe('resolveInitialLocale', () => {
 
   it('defaults to en and ignores invalid stored values', () => {
     expect(resolveInitialLocale()).toBe('en');
-    // 'pt' is a real language but not one the site offers.
     localStorage.setItem(LOCALE_STORAGE_KEY, 'pt');
     expect(resolveInitialLocale()).toBe('en');
   });
@@ -279,7 +252,6 @@ function Probe() {
   );
 }
 
-/** Standalone switch harness for pages without their own switcher. */
 function LocaleProbeButton() {
   const { setLocale } = useSiteLocale();
   return (
@@ -324,7 +296,6 @@ describe('SiteLocaleProvider', () => {
     );
     expect(screen.getByTestId('locale')).toHaveTextContent('zh');
     expect(screen.getByTestId('nav-home')).toHaveTextContent('首页');
-    // browser.browsers is deliberately untranslated — en value survives.
     expect(screen.getByTestId('browsers')).toHaveTextContent(
       'Chrome / Edge 84+'
     );
@@ -351,7 +322,6 @@ describe('SiteLocaleProvider', () => {
       expect(screen.getByTestId('nav-home')).toHaveTextContent(home);
       expect(document.documentElement.lang).toBe(lang);
       expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe(lang);
-      // browser.browsers is deliberately untranslated — en value survives.
       expect(screen.getByTestId('browsers')).toHaveTextContent(
         'Chrome / Edge 84+'
       );
@@ -378,7 +348,6 @@ describe('fill', () => {
   });
 });
 
-/* ─── Site smoke: Layout chrome + Home copy switch with the locale ─── */
 
 function HomeStub() {
   return <div>home-view</div>;
@@ -405,8 +374,6 @@ beforeEach(() => {
     'fetch',
     vi.fn(() => Promise.resolve({ json: () => Promise.resolve({}) }))
   );
-  // jsdom has no matchMedia; Layout's useMediaQuery no-guards it, but the
-  // header/Drawer code paths still expect the API shape on window.
   if (typeof window.matchMedia !== 'function') {
     vi.stubGlobal(
       'matchMedia',
@@ -455,7 +422,6 @@ describe('Layout chrome localization', () => {
       screen.getAllByRole('link', { name: 'Dark mode' }).length
     ).toBeGreaterThan(0);
     expect(screen.getAllByText('General').length).toBeGreaterThan(0);
-    // Guide summaries are zh-only; nothing extra renders in en.
     expect(screen.queryByText(/token 类/)).not.toBeInTheDocument();
   });
 
@@ -477,12 +443,10 @@ describe('Layout chrome localization', () => {
     expect(
       screen.getAllByRole('link', { name: '深色模式' }).length
     ).toBeGreaterThan(0);
-    // Group titles and guide summaries localized.
     expect(screen.getAllByText('通用').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(/token 类、useDarkMode 钩子/).length
     ).toBeGreaterThan(0);
-    // English labels are gone from the nav.
     expect(
       screen.queryByRole('link', { name: 'Home' })
     ).not.toBeInTheDocument();
@@ -513,7 +477,6 @@ describe('Layout chrome localization', () => {
     expect(
       screen.getAllByRole('link', { name: 'はじめに' }).length
     ).toBeGreaterThan(0);
-    // Group titles and guide summaries localized.
     expect(screen.getAllByText('全般').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(/明暗両方のトークンクラス/).length

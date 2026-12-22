@@ -35,98 +35,28 @@ import {
 import { useStrings } from '../LocaleProvider';
 import Tree from '../Tree/Tree';
 
-/**
- * react-use-control's state tuple shape (the `State<T>` alias is not
- * exported): `[value, setter]`.
- */
 type StatePair<T> = [T, (next: SetStateAction<T>) => void];
 
 type TreeSelectProps = {
-  /**
-   * Full node tree rendered in the panel — `Tree`'s data shape
-   * (`{ key, title, children?, disabled?, … }`).
-   */
   treeData: TreeNodeData[];
-  /**
-   * `string` in single mode, `string[]` when `multiple` is set. In
-   * cascading multiple mode (`multiple` without `checkStrictly`) a
-   * value containing a parent key checks its whole subtree, and the
-   * committed value is the normalized fully-checked set (parents
-   * included only while every descendant is checked) — Ant Design's
-   * default checked strategy.
-   */
   value?: ControlOrValue<string | string[]>;
-  /**
-   * Value callback (the Cascader contract — the trigger is a button,
-   * not a native input, so there is no native change event): `string`
-   * in single mode, `string[]` when `multiple` is set. Fired after
-   * every commit: tree selection (single), checkbox cascades and chip
-   * removal (multiple), and clears.
-   */
   onChange?: (value: string | string[]) => void;
-  /** Trigger label while no value is committed (falls back to the
-   *  `treeSelect.placeholder` locale string). */
   placeholder?: string;
-  /**
-   * Checkbox selection: the panel tree renders checkboxes with
-   * parent→child cascade (unless `checkStrictly`) and the value is a
-   * `string[]`. Single mode (default) renders a selectable tree and
-   * commits one key per selection.
-   */
   multiple?: boolean;
-  /** Multiple mode only: parent and child checkboxes are independent
-   *  (no cascade); the value holds exactly the checked keys. */
   checkStrictly?: boolean;
-  /**
-   * A pointer-only × revealed on trigger hover/focus-within empties the
-   * value (`''` / `[]`) without toggling the panel.
-   */
   allowClear?: boolean;
-  /**
-   * Embeds a filter input in the panel: typing filters the tree to the
-   * matching nodes plus their ancestor paths (Tree's `searchValue`),
-   * with match highlighting and the localized no-match state.
-   */
   showSearch?: boolean;
-  /** Expand every parent node on first open (evaluated against the
-   *  initial `treeData`). */
   treeDefaultExpandAll?: boolean;
-  /** Controlled panel-tree expansion (Tree's `expandedKeys`). */
   treeExpandedKeys?: ControlOrValue<string[]>;
-  /** Fired with the panel tree's next expanded keys on every toggle. */
   onTreeExpand?: (
     expandedKeys: string[],
     info: { expanded: boolean; node: TreeNodeData }
   ) => void;
-  /**
-   * Multiple mode only: cap the rendered chips; the rest collapse into
-   * a `+N` badge whose `title` lists the hidden labels.
-   */
   maxTagCount?: number;
-  /**
-   * Render the panel tree through `VirtualList` so large trees mount
-   * only the visible window (plus overscan). `false`/omitted (default)
-   * keeps the plain nested DOM path; an object customizes row metrics
-   * (see `Tree.virtualized`).
-   */
   virtualized?: boolean | TreeVirtualizedConfig;
-  /**
-   * Async child loading, forwarded to the panel tree: called when a
-   * childless non-leaf node is expanded; resolved children are cached
-   * (collapsing does not re-request) and also participate in the
-   * trigger's label resolution.
-   */
   loadData?: (node: TreeNodeData) => Promise<TreeNodeData[]>;
-  /** Disables the trigger and the panel tree. */
   disabled?: boolean;
   className?: string;
-  /**
-   * Forwarded to the trigger `<button>` (not the root div) — the
-   * element form bridges and `ref.current.focus()` reach. The
-   * `role="combobox"` trigger is name-from-author, so consumers label
-   * it through these native attributes (`aria-label` and friends) —
-   * the Select trigger contract.
-   */
   ref?: Ref<HTMLButtonElement>;
 } & Omit<
   ComponentPropsWithoutRef<'button'>,
@@ -140,12 +70,6 @@ const wrapper = css`
   box-sizing: border-box;
 `;
 
-/** Trigger deltas over the shared picker base
- * (utils/picker-trigger): the chip-wrapping flex row and the sm
- * metrics. The keyboard focus arm rides the shared base; hover and
- * disabled stay local — Cascader's trigger ships neither, so hoisting
- * them would add hover feedback it never had (the drift discipline,
- * utils/picker-trigger header). */
 const trigger = css`
   flex-wrap: wrap;
   gap: var(--haze-space-1);
@@ -162,8 +86,6 @@ const trigger = css`
   }
 `;
 
-/** Single-mode label: truncates (shared truncate, utils/truncate,
- * composed at the call site) instead of growing the trigger. */
 const triggerValue = css`
   flex: 1;
   min-width: 0;
@@ -174,44 +96,22 @@ const placeholderText = css`
   color: var(--haze-color-text-muted);
 `;
 
-/** Caret deltas over the shared caret base (utils/picker-trigger):
- * pushed to the trigger's inline end, inert to pointers. */
 const triggerCaret = css`
   margin-inline-start: auto;
   pointer-events: none;
 `;
 
-/**
- * Panel deltas over the shared tier-aware width cascade
- * (`pickerPanelWidth`) and the shared bare surface (`panelSurfaceBare`,
- * utils/panel-skin): the panel padding and the typography the tree
- * rows inherit. The popover re-hide rule lives in the shared
- * `popoverPanelHidden` (the "author display outranks the UA sheet"
- * contract), composed alongside at the call site.
- */
 const panel = css`
   padding: var(--haze-space-2);
   color: var(--haze-color-text);
   font-family: var(--haze-font-sans);
 `;
 
-/**
- * Panel-tree chrome: a width floor so short labels do not collapse
- * the panel under the trigger, and the scroll cap — Tree's own root
- * owns the overflow, so a max-height here turns into its scrollbar.
- * Virtualized trees size their own scrollport and ignore the cap.
- */
 const treeHost = css`
   min-width: 180px;
   max-height: 280px;
 `;
 
-/**
- * Consumer value → Tree's string[] key set. In cascading multiple mode
- * a value containing a parent key checks its whole subtree (Ant
- * Design's value semantics), so parent keys expand to include their
- * descendants.
- */
 function toKeys(
   value: string | string[] | undefined,
   data: TreeNodeData[],
@@ -232,13 +132,6 @@ function toKeys(
   return [...out];
 }
 
-/**
- * Re-hosts the consumer's string | string[] state in Tree's string[]
- * shape: reads project through toKeys, writes convert back to the
- * consumer's shape before reaching the underlying state. The watch
- * layer applied outside this adapter then reports commits in the
- * consumer's shape.
- */
 function adaptConsumerState(
   state: StatePair<string | string[]>,
   options: { multiple: boolean; checkStrictly: boolean; data: TreeNodeData[] }
@@ -278,10 +171,6 @@ export default function TreeSelect({
   const strings = useStrings('treeSelect');
   const [open, setOpen] = useControl(false, false);
 
-  // Lazy children mirrored from loadData responses: Tree caches loaded
-  // children internally, but the trigger's label resolution below runs
-  // on TreeSelect's own data view, so the wrapper records them too
-  // (one request — the passthrough returns the same promise's result).
   const [loadedChildren, setLoadedChildren] = useState<
     Record<string, TreeNodeData[]>
   >({});
@@ -308,19 +197,9 @@ export default function TreeSelect({
     [labelData]
   );
 
-  // The committed key set in Tree's shape. The consumer's control (or
-  // uncontrolled initial value) is adapted through useThru: the panel
-  // Tree receives the resulting control and stays synchronized with
-  // commits in both directions, while onChange reports in the
-  // consumer's shape (string single, string[] multiple — the Cascader
-  // value-callback contract).
   const controlled = isControl(valueControl);
   const [keys, setKeys, keysControl] = useControl<string[]>(
     useThru<string[]>(
-      // Type-level lie on purpose: the control really carries the
-      // consumer's string | string[] shape — adaptConsumerState
-      // re-hosts it in Tree's string[] shape below (the runtime
-      // contract lives there).
       controlled ? (valueControl as unknown as Control<string[]>) : undefined,
       (state: StatePair<string[]>) =>
         watch((next: string[]) =>
@@ -346,15 +225,10 @@ export default function TreeSelect({
         )
   );
 
-  // Panel search query: internal panel UI state (never a prop), reset
-  // on close so a stale filter never survives to the next open (the
-  // shared usePanelQuery reset Select/Cascader use).
   const [query, setQuery] = usePanelQuery(open);
 
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  // The consumer's ref rides the same trigger button the floating
-  // behavior anchors on.
   const setTriggerRef = useMergedRefs(triggerRef, ref);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -367,9 +241,6 @@ export default function TreeSelect({
     animated: true,
   });
 
-  // Focus scope: no auto focus (the target below is chosen explicitly,
-  // gated on shown) — its job is returning focus to the trigger when
-  // the panel closes while a tree row holds it.
   const setScope = useFocusScope({
     enabled: open,
     autoFocus: false,
@@ -377,12 +248,6 @@ export default function TreeSelect({
   });
   const setPanelRef = useMergedRefs(panelRef, setScope);
 
-  // Panel focus on open: the search input when showSearch is set
-  // (typing filters straight away, ArrowDown roams into the tree),
-  // else the selected row (single mode) falling back to the first
-  // treeitem. Gated on shown — on the native path the popover is
-  // display:none until showPopover() runs, and focus on a hidden
-  // element is silently dropped.
   const focusedOpenRef = useRef(false);
   useEffect(() => {
     if (!open) {
@@ -414,10 +279,6 @@ export default function TreeSelect({
 
   const handlePanelKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape' || e.key === 'Tab') {
-      // Tab closes instead of tabbing out of the tree; focus returns
-      // to the trigger through the focus scope. (Escape on the native
-      // tier is also handled by the popover's light-dismiss — this is
-      // the fallback-tier and echo path.)
       e.preventDefault();
       setOpen(false);
     }
@@ -425,8 +286,6 @@ export default function TreeSelect({
 
   const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'ArrowDown') return;
-    // Focus the first enabled treeitem; the key is only consumed when
-    // one exists (otherwise ArrowDown keeps its default).
     const first = focusListEdge(
       panelRef.current,
       'first',
@@ -435,9 +294,6 @@ export default function TreeSelect({
     if (first) e.preventDefault();
   };
 
-  // Single mode: the commit itself traveled through the shared control
-  // (Tree's selection state IS TreeSelect's value); selecting closes
-  // the panel and returns focus to the trigger.
   const handleTreeSelect = () => {
     setOpen(false);
     triggerRef.current?.focus();
@@ -448,9 +304,6 @@ export default function TreeSelect({
     triggerRef.current?.focus();
   };
 
-  /** Chip removal: cascading mode drops the key plus its subtree
-   *  (removing a parent tag unchecks its children, Ant Design
-   *  semantics); strict mode drops exactly the key. */
   const removeKey = (key: string) => {
     if (checkStrictly) {
       setKeys(keys.filter((k) => k !== key));
@@ -465,7 +318,6 @@ export default function TreeSelect({
 
   const showClear = allowClear && !disabled && keys.length > 0;
 
-  /** String form of a title, for chips and the overflow tooltip. */
   const labelText = (key: string): string => {
     const node = nodeByKey.get(key);
     if (!node) return key;
@@ -498,17 +350,12 @@ export default function TreeSelect({
   );
 
   const clearAffordance = showClear ? (
-    // The shared clear affordance (utils/picker-chips); clearValue
-    // itself returns focus to the trigger.
     <PickerClearButton title={strings.clear} onClear={clearValue} />
   ) : undefined;
 
   return (
     <div x-class={wrapper}>
       <PickerTrigger
-        // Spread first — the wiring inside PickerTrigger must win over
-        // a spread, or a stray onClick could disable the open toggle
-        // entirely (the SelectFloating ordering rationale).
         {...rest}
         ref={setTriggerRef}
         behavior={floating}

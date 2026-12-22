@@ -19,7 +19,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ChatContainer × VirtualList — 10k-message feed (recipe) ──
 type FeedMessage = {
   role: 'user' | 'assistant' | 'system';
   name: string;
@@ -36,7 +35,6 @@ const FEED_LIST_HEIGHT = 400;
 
 const FEED_OVERSCAN = 8;
 
-/** Visible window + both overscan shoulders + the straddling row. */
 const FEED_MOUNTED_ROWS =
   Math.ceil(FEED_LIST_HEIGHT / FEED_ROW_HEIGHT) + FEED_OVERSCAN * 2 + 1;
 
@@ -61,13 +59,6 @@ const FEED_WORDS = [
 const FEED_CODE_LINE =
   'const rows = feed.slice(start, end).map(makeRow); // uniform height keeps the stack cheap';
 
-/**
- * Pure index → message: even = user, odd = assistant, every 11th = system
- * notice. Word count walks a 4 + (index·7 mod 23) gradient, every 97th
- * message is a ~100-word wall, every 131st a long code line, and
- * timestamps advance one minute from 09:00. No Math.random anywhere —
- * every load generates a byte-identical feed.
- */
 function makeFeedMessage(index: number): FeedMessage {
   const role: FeedMessage['role'] =
     index % 11 === 3
@@ -101,8 +92,6 @@ const feedFrame = css`
   border-radius: var(--haze-radius-lg);
 `;
 
-/** Marker class: identifies VirtualList's internal scrollport for the
- * tabIndex fixup (VirtualList does not expose it via ref yet). */
 const feedScroller = css`
   overscroll-behavior: contain;
 `;
@@ -180,27 +169,14 @@ const feedTextMono = css`
   font-size: var(--haze-text-xs);
 `;
 
-/**
- * ChatContainer frames the conversation (padding, column rhythm) while
- * VirtualList `reverse` owns the scrollport over 10k deterministic
- * messages: rows anchor to the bottom edge with the newest first, the
- * viewport parks there on mount and follows appends while the reader is
- * parked; scrolled up, the reading position survives new messages.
- * ChatContainer's autoScroll stays OFF — its MutationObserver would fire
- * on every scroll-driven row swap, and the frame never scrolls anyway.
- */
 function ChatVirtualFeedDemo() {
   const [messages, setMessages] = useState<FeedMessage[]>(() =>
     Array.from({ length: FEED_SIZE }, (_, i) => makeFeedMessage(i))
   );
   const frameRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<VirtualListHandle>(null);
-  /** Newest-first projection: reverse mode anchors index 0 at the bottom. */
   const items = useMemo(() => [...messages].reverse(), [messages]);
 
-  // Keyboard-scrollable scrollport (arrows/Page keys) — library gap; the
-  // VirtualList handle only exposes scrollToIndex, so the element is
-  // located by marker class.
   useEffect(() => {
     const el = frameRef.current?.querySelector<HTMLElement>(
       `.${feedScroller}`
@@ -213,7 +189,6 @@ function ChatVirtualFeedDemo() {
   };
 
   const jumpToLatest = () => {
-    // In reverse space index 0 is the newest message at the bottom edge.
     listRef.current?.scrollToIndex(0, 'start');
   };
 
@@ -272,7 +247,6 @@ function ChatVirtualFeedDemo() {
   );
 }
 
-/** Deterministic replies for the follow demo, cycled by arrival count. */
 const FOLLOW_SCRIPT = [
   'Following along — new messages glue the view to the bottom.',
   'Scroll up and I will keep arriving without moving your reading position.',
@@ -283,7 +257,6 @@ const FOLLOW_SCRIPT = [
 
 const FOLLOW_INITIAL = 3;
 
-/** The scrollport needs a bounded height — fill the fixed-height frame. */
 const followScroller = css`
   height: 100%;
 `;
@@ -294,12 +267,6 @@ const followFrameStyle: CSSProperties = {
   borderRadius: 'var(--haze-radius-md)',
 };
 
-/**
- * The built-in follow: autoScroll (default on) keeps the view glued to
- * the newest message while the reader is parked within ~40px of the
- * bottom; scrolling up pauses the follow and later arrivals surface the
- * jump pill instead of yanking the view.
- */
 function ChatFollowDemo() {
   const [count, setCount] = useState(FOLLOW_INITIAL);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -347,7 +314,6 @@ function ChatFollowDemo() {
   );
 }
 
-// ─── ChatContainer ────────────────────────────────────────────
 export default function ChatContainerDemo() {
   return (
     <DemoPage

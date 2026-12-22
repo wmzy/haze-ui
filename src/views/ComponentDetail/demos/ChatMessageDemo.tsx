@@ -16,14 +16,12 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── ChatMessage — edit / resend / branch (recipe) ────────────
 type BranchMessage = {
   id: number;
   role: 'user' | 'assistant';
   name: string;
   time: string;
   text: string;
-  /** Canned deterministic rewrites — each resend cycles to the next one. */
   alts?: string[];
 };
 
@@ -66,8 +64,6 @@ const INITIAL_CONVERSATION: BranchMessage[] = [
   },
 ];
 
-/** Deterministic continuations handed to new branches, cycled by branch
- * count — the same click sequence always grows the same tree. */
 const BRANCH_CONTINUATIONS: Omit<BranchMessage, 'id'>[][] = [
   [
     {
@@ -105,7 +101,6 @@ const BRANCH_CONTINUATIONS: Omit<BranchMessage, 'id'>[][] = [
   ],
 ];
 
-/** Fixed delay between reflow steps — deterministic, no network involved. */
 const RESEND_STEP_MS = 500;
 
 const branchToolbar = css`
@@ -171,11 +166,6 @@ const msgActions = css`
   transition: opacity var(--haze-duration-fast) var(--haze-ease),
     visibility var(--haze-duration-fast) var(--haze-ease);
 
-  /* Reveal on hover AND focus-within — Tab reaches the transparent
-     buttons, and the row lights up around whichever one is focused.
-     Host attribute selector per the library's reveal pattern (Select's
-     clear button): cross-class selector interpolation does not survive
-     the css pipeline. */
   [data-workflow-actions]:hover &,
   [data-workflow-actions]:focus-within & {
     opacity: 1;
@@ -250,12 +240,6 @@ const msgPending = css`
   }
 `;
 
-/**
- * Edit / resend / branch over a plain `branches: BranchMessage[][]` tree —
- * each branch owns a full timeline, so switching branches is just an index
- * swap and edits stay branch-local. The active branch rides a
- * controllable-state control (same pattern as the DataTable recipe).
- */
 function ChatMessageWorkflowDemo() {
   const [branches, setBranches] = useState<BranchMessage[][]>([
     INITIAL_CONVERSATION,
@@ -264,9 +248,7 @@ function ChatMessageWorkflowDemo() {
   const [active, setActive] = useControl(activeCtrl);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
-  /** Resend variant counter per assistant message id — cycles `alts`. */
   const [variantPick, setVariantPick] = useState<Record<number, number>>({});
-  /** Rows in [from, done] are resolved; rows in (done, end) are pending. */
   const [reflow, setReflow] = useState<{ from: number; done: number } | null>(
     null
   );
@@ -298,7 +280,6 @@ function ChatMessageWorkflowDemo() {
     clearTimers();
     setReflow(null);
     setEditingId(m.id);
-    // start from the text the reader sees (the current variant, if any)
     setDraft(textOf(m));
   };
 
@@ -312,7 +293,6 @@ function ChatMessageWorkflowDemo() {
           : b
       )
     );
-    // the edit supersedes any resend variant — show m.text again
     setVariantPick((picks) => ({ ...picks, [editingId]: 0 }));
     setEditingId(null);
     setDraft('');
@@ -326,7 +306,6 @@ function ChatMessageWorkflowDemo() {
     for (let k = from; k < branch.length; k++) {
       timersRef.current.push(
         setTimeout(() => {
-          // A newer resend may have restarted the chain — stale steps die.
           setReflow((r) => (r?.from === from ? { ...r, done: k } : r));
           const message = branch[k]!;
           if (message.role === 'assistant' && message.alts) {
@@ -358,7 +337,6 @@ function ChatMessageWorkflowDemo() {
     setActive(0);
   };
 
-  /** pick 0 = original text; each resend after that cycles `alts`. */
   const textOf = (m: BranchMessage): string => {
     const pick = variantPick[m.id] ?? 0;
     if (pick === 0 || !m.alts?.length) return m.text;
@@ -499,7 +477,6 @@ function ChatMessageWorkflowDemo() {
   );
 }
 
-// ─── ChatMessage ──────────────────────────────────────────────
 export default function ChatMessageDemo() {
   return (
     <DemoPage

@@ -1,7 +1,3 @@
-// ESM replacement for the UMD-only `babel-runtime-jsx-plus` classnames
-// helper that babel-plugin-transform-jsx-class imports. The vite alias
-// points that import here, so builds inline a tree-shakeable ESM helper
-// instead of leaving an unresolvable UMD named-import in the dist.
 export function classnames(...args: unknown[]): string {
   const classes: string[] = [];
   const push = (value: unknown): void => {

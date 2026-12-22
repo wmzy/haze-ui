@@ -11,17 +11,11 @@ import { useStrings } from '../LocaleProvider';
 import { Tooltip } from '../Tooltip';
 
 type EllipsisProps = {
-  /** Full text to clamp; the tooltip and expand affordances reuse it. */
   children: string;
-  /** Visible line budget before the ellipsis kicks in (default 1). */
   lines?: number;
-  /** Reveal the full text in a library Tooltip while clamped. */
   tooltip?: boolean;
-  /** Render an expand/collapse toggle once truncation is detected. */
   expandable?: boolean;
-  /** Clamped/revealed state — pass a `useControl` triple to own it. */
   expanded?: ControlOrValue<boolean>;
-  /** Fires with the next value on toggle-button activation. */
   onExpandChange?: (expanded: boolean) => void;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'children'>;
@@ -34,21 +28,11 @@ const root = css`
   color: var(--haze-color-text);
 `;
 
-/* Always the -webkit-box clamp (even for one line, unlike Typography's
- * pure-CSS split) — the shared inline style (utils/line-clamp.ts): the
- * box model makes overflow vertical, so the same scrollHeight >
- * clientHeight probe detects truncation for every line budget. The
- * inline style carries the runtime `lines` value; when expanded the
- * style drops entirely and the text flows unclamped. */
 const clampBase = css`
   display: block;
   overflow: hidden;
 `;
 
-/* The expand affordance: the shared textToggle chrome
-   (utils/quiet-button-skin — undecorated primary ink + the guarded
-   primary-hover shift) plus the local inline-flex seat and zero
-   padding. */
 const expandBtn = css`
   display: inline-flex;
   align-items: center;
@@ -70,11 +54,6 @@ export default function Ellipsis({
   const [expanded, setExpanded] = useControl(expandedControl, false);
   const textRef = useRef<HTMLSpanElement>(null);
 
-  /* Truncation probe: the clamp turns overflow vertical, so
-     scrollHeight > clientHeight on the clamped element. Re-measured on
-     content and line-budget changes. Skipped while expanded — an
-     unclamped element never measures as truncated, and losing the flag
-     would strand the user in the expanded state with no way back. */
   useEffect(() => {
     if (expanded) return;
     const el = textRef.current;

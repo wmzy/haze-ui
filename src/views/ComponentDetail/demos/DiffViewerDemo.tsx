@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── DiffViewer ───────────────────────────────────────────────
 export default function DiffViewerDemo() {
   return (
     <DemoPage

@@ -7,7 +7,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── SwipeAction ────────────────────────────────────────────────
 export default function SwipeActionDemo() {
   return (
     <DemoPage

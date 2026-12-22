@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── PasswordInput ──────────────────────────────────────────────
 export default function PasswordInputDemo() {
   return (
     <DemoPage

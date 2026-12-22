@@ -1,14 +1,3 @@
-/**
- * Fixture for the forced-colors e2e spec (e2e/forced-colors.spec.ts):
- * one representative surface per Windows-high-contrast repair family —
- * ghost Button boundary, self-drawn check states (Checkbox / Switch /
- * Radio / Slider range fill), shape-carrying animation art (Spinner /
- * Skeleton / Progress), selection chips (Segmented active / Pagination
- * current / Tabs active / Stepper circles), floating panels (Dialog /
- * Popover / Tooltip) and the box-shadow→outline focus repairs. The spec
- * activates forced-colors via emulateMedia and asserts computed styles
- * resolve to visible system colors; normal mode must stay untouched.
- */
 import { useControl } from 'react-use-control';
 
 import { Alert } from '../../src/lib/components/Alert';
@@ -35,10 +24,8 @@ import { Tooltip } from '../../src/lib/components/Tooltip';
 
 import { mountPage } from './components/mount';
 
-/** The error AsyncSection's retry surface is rendered for. */
 const FC_ERROR = new Error('FC async failure');
 
-/** Interactive checkbox: unchecked initially so the spec checks it. */
 function CheckboxDemo() {
   const [checked, setChecked] = useControl(undefined, false);
   return (
@@ -87,7 +74,6 @@ function InputDemo() {
 
 mountPage(
   <>
-    {/* First focusable element on the page — the spec's Tab-press focus test. */}
     <section id="fc-buttons">
       <Button id="fc-ghost-button" variant="ghost">
         Ghost action
@@ -160,9 +146,6 @@ mountPage(
     </section>
     <DialogDemo />
     <InputDemo />
-    {/* Last in Tab order: the shared quiet-button skin (AsyncSection's
-        retry button) and Tag's × (the shared tag remove button in the
-        dismiss chrome) — both must keep a focus outline here. */}
     <section id="fc-async-section">
       <AsyncSection error={FC_ERROR} onRetry={() => undefined} />
     </section>

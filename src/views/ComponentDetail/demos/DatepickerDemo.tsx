@@ -13,7 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Datepicker ────────────────────────────────────────────────
 export default function DatepickerDemo() {
   const [, , valueCtrl] = useControl(undefined, '');
   const [value] = useControl(valueCtrl);

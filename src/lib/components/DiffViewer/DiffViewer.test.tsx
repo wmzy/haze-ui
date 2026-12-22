@@ -75,8 +75,6 @@ describe('DiffViewer', () => {
     const rows = [...container.querySelectorAll('[data-slot="line"]')];
     expect(rows).toHaveLength(5);
     const changed = rows.filter((row) => /added|removed/.test(row.className));
-    // The inserted line is the only edit; the surrounding lines must
-    // not cascade into spurious paired modifications.
     expect(changed).toHaveLength(1);
     expect(changed[0]?.className).toContain('added');
     expect(changed[0]?.textContent).toContain('X');

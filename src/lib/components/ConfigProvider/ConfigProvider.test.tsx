@@ -11,7 +11,6 @@ import { useControl } from 'react-use-control';
 
 import { sizes as buttonSizes, squareSizes } from '../Button/styles';
 import Button from '../Button/Button';
-// ButtonLink lives in the Button directory (exported through its barrel).
 import ButtonLink from '../Button/ButtonLink';
 import HoverCard from '../HoverCard/HoverCard';
 import Input from '../Input/Input';
@@ -40,19 +39,12 @@ import { spacing } from '../../tokens/spacing';
 
 import ConfigProvider from './ConfigProvider';
 
-// toast() holds module-level state (pending queue + subscribers) that
-// would otherwise leak across tests.
 afterEach(() => {
   act(() => {
     toast.dismiss();
   });
 });
 
-/**
- * Controlled harness exposing the internal open state — jsdom applies no
- * CSS, so the hidden-class toggle is not observable directly (same shape
- * as Tooltip.test.tsx).
- */
 function TooltipHarness(
   props: Omit<Partial<TooltipProps>, 'children' | 'open' | 'content'> & {
     content: ReactNode;
@@ -70,13 +62,10 @@ function TooltipHarness(
 }
 
 function hover() {
-  // React synthesizes onMouseEnter from mouseover (mouseenter itself does
-  // not bubble), so drive the synthetic pair.
   fireEvent.mouseOver(screen.getByText('Hover me'));
 }
 
 function leave() {
-  // The mouseout half of the same synthetic pair — drives onMouseLeave.
   fireEvent.mouseOut(screen.getByText('Hover me'));
 }
 
@@ -84,10 +73,6 @@ function openState() {
   return screen.getByTestId('open-state').textContent;
 }
 
-/**
- * Same controlled-state harness shape as TooltipHarness, for the card
- * with two timers (open dwell + close grace).
- */
 function HoverCardHarness(
   props: Omit<Partial<HoverCardProps>, 'children' | 'open' | 'content'> & {
     content: ReactNode;
@@ -104,7 +89,6 @@ function HoverCardHarness(
   );
 }
 
-/** Fires one config-default toast from inside the tree. */
 function ToastFire() {
   const show = useToast();
   return (
@@ -118,7 +102,6 @@ function ToastFire() {
   );
 }
 
-/** Wrapper mounting the hook caller inside provider + container. */
 function withConfig(defaults: Parameters<typeof ConfigProvider>[0]['defaults']) {
   return ({ children }: { children: ReactNode }) => (
     <ConfigProvider defaults={defaults}>
@@ -127,7 +110,6 @@ function withConfig(defaults: Parameters<typeof ConfigProvider>[0]['defaults']) 
   );
 }
 
-/** Minimal one-cell table — enough to reach the `<table>` element. */
 function TableFixture() {
   return (
     <Table>
@@ -186,7 +168,6 @@ describe('ConfigProvider — Button / ButtonLink size', () => {
     const link = screen.getByRole('link', { name: 'Link' });
     expect(link).toHaveClass(buttonSizes.sm);
     expect(link).not.toHaveClass(buttonSizes.md);
-    // sections are per exported component — Button keeps its own section
     expect(screen.getByRole('button', { name: 'Btn' })).toHaveClass(
       buttonSizes.lg
     );
@@ -360,7 +341,6 @@ describe('ConfigProvider — Toast defaults', () => {
         toast('Module channel');
       });
 
-      // module channel runs outside the React tree — no config access
       act(() => {
         vi.advanceTimersByTime(300);
       });
@@ -443,7 +423,6 @@ describe('ConfigProvider — HoverCard delays', () => {
         vi.advanceTimersByTime(1);
       });
       expect(openState()).toBe('true');
-      // leaving arms the config's close grace, not the built-in 120
       leave();
       act(() => {
         vi.advanceTimersByTime(399);
@@ -520,7 +499,6 @@ describe('ConfigProvider — nesting', () => {
         </ConfigProvider>
       );
 
-      // Button section untouched by the inner provider → outer value
       expect(screen.getByRole('button', { name: 'Inner' })).toHaveClass(
         buttonSizes.sm
       );
@@ -529,7 +507,6 @@ describe('ConfigProvider — nesting', () => {
         fireEvent.click(screen.getByRole('button', { name: 'fire' }));
       });
 
-      // placement comes from the inner provider, duration from the outer
       const viewport = screen.getByRole('status').parentElement;
       expect(viewport).toHaveClass(toastPlacements['top-left']);
 
@@ -589,7 +566,6 @@ describe('ConfigProvider — nesting', () => {
   });
 });
 
-// ─── Adopter sections: field family, Menu, Table ────────────────────
 
 describe('ConfigProvider — Input / Textarea / NumberInput / Pagination size', () => {
   it('applies each section to its own component', () => {
@@ -610,7 +586,6 @@ describe('ConfigProvider — Input / Textarea / NumberInput / Pagination size', 
     );
     expect(screen.getByRole('textbox', { name: 'in' })).toHaveClass(inputSizes.lg);
     expect(screen.getByRole('textbox', { name: 'ta' })).toHaveClass(textareaSizes.sm);
-    // the number input's inner <input> carries the size class
     expect(screen.getByRole('spinbutton', { name: 'ni' })).toHaveClass(
       numberInputSizes.lg
     );
@@ -648,7 +623,6 @@ describe('ConfigProvider — Input / Textarea / NumberInput / Pagination size', 
     expect(screen.getByRole('spinbutton', { name: 'ni' })).toHaveClass(
       numberInputSizes.md
     );
-    // md is the built-in: neither step class is present
     expect(screen.getByRole('navigation')).not.toHaveClass(paginationSizes.sm);
     expect(screen.getByRole('navigation')).not.toHaveClass(paginationSizes.lg);
   });
@@ -691,9 +665,7 @@ describe('ConfigProvider — Menu classNames', () => {
         </Menu>
       </ConfigProvider>
     );
-    // root slot comes from the provider only
     expect(screen.getByRole('menu').parentElement).toHaveClass('cfg-root');
-    // item slot: the explicit prop key beats the provider's
     const item = screen.getByRole('menuitem');
     expect(item).toHaveClass('prop-item');
     expect(item).not.toHaveClass('cfg-item');
@@ -744,8 +716,6 @@ describe('ConfigProvider — Table defaults and density', () => {
         <TableFixture />
       </ConfigProvider>
     );
-    // the compact island: spacing re-declares --haze-space-N at the
-    // table element and compact answers the density references
     const table = screen.getByRole('table');
     expect(table).toHaveClass(spacing);
     expect(table).toHaveClass(compact);
@@ -801,12 +771,10 @@ describe('ConfigProvider — nesting over the adopter sections', () => {
     );
     expect(screen.getByRole('textbox', { name: 'outer' })).toHaveClass(inputSizes.lg);
     expect(screen.getByRole('textbox', { name: 'inner' })).toHaveClass(inputSizes.sm);
-    // untouched by the inner provider → outer value stands
     expect(screen.getByRole('navigation')).toHaveClass(paginationSizes.sm);
   });
 });
 
-// ─── No provider: byte-identical regression guards ──────────────────
 
 describe('ConfigProvider — absent provider keeps built-in defaults', () => {
   it('keeps Button and ButtonLink at md', () => {

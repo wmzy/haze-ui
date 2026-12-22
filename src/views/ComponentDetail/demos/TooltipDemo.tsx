@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Tooltip ───────────────────────────────────────────────────
 export default function TooltipDemo() {
   return (
     <DemoPage

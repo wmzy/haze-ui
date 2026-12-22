@@ -25,22 +25,7 @@ import propsDocs from '@/generated/props-docs.json';
 
 import { buildStackblitzProject } from './stackblitz';
 
-/*
- * Interactive props debugger for the demo sandbox (Storybook-controls
- * style), mounted by DemoPreview between its toolbar and the preview
- * box. Rows come from src/generated/props.json (TS AST extraction);
- * descriptions and defaults are layered on from props-docs.json — the
- * same sources PropsTable renders read-only. Controls are all haze-ui
- * components and the panel state is demo-site-local useState (never a
- * library contract).
- *
- * Value flow: only props the user actually touches become "overrides".
- * Overrides are (a) injected live into the demo node when its root is a
- * single clonable element, and (b) always rendered as copy-ready JSX
- * attribute source for fragment-rooted demo pages.
- */
 
-/** One row of src/generated/props.json (generated from library source). */
 type GeneratedRow = {
   name: string;
   type: string;
@@ -55,7 +40,6 @@ type ComponentEntry = {
   otherTypes: Record<string, GeneratedRow[]>;
 };
 
-/** One row of src/generated/props-docs.json (hand-maintained overrides). */
 type DocRow = {
   name: string;
   type?: string;
@@ -79,15 +63,11 @@ type PlaygroundRow = {
 };
 
 type PropsPlaygroundProps = {
-  /** Route key (e.g. 'button'); resolves the generated component entry. */
   name?: string;
-  /** The demo node — single clonable roots receive live prop overrides. */
   demo: ReactNode;
-  /** Places the (possibly overridden) demo node into the preview layout. */
   children: (node: ReactNode) => ReactNode;
 };
 
-// The JSON import infers a fixed-key literal type; lookups are dynamic.
 const componentsByRoute = new Map(
   Object.values(
     (generatedProps as { components: Record<string, ComponentEntry> })
@@ -97,9 +77,6 @@ const componentsByRoute = new Map(
 
 const docsByType = propsDocs as Record<string, DocRow[]>;
 
-/* A component entry can carry several props types (Button vs ButtonLink);
- * the playground drives the main one — `imports[0] + 'Props'` — falling
- * back to the sole key when the heuristic misses. */
 function resolvePrimaryType(entry: ComponentEntry): string | undefined {
   const keys = Object.keys(entry.propsTypes);
   if (keys.length === 0) return undefined;
@@ -108,17 +85,12 @@ function resolvePrimaryType(entry: ComponentEntry): string | undefined {
   return keys.length === 1 ? keys[0] : undefined;
 }
 
-/* The export the playground drives (the StackBlitz export renders it):
- * the primary props type's owner when the naming heuristic lands, else
- * imports[0]. */
 function primaryComponentOf(entry: ComponentEntry): string | undefined {
   const typeName = resolvePrimaryType(entry);
   const owner = typeName?.replace(/Props$/, '');
   return owner && entry.imports.includes(owner) ? owner : entry.imports[0];
 }
 
-/* String-literal unions ('a' | 'b', single member allowed) become
- * Segmented options; everything non-literal stays out. */
 const LITERAL_UNION = /^'[^']*'(\s*\|\s*'[^']*')*$/;
 
 function literalMembers(type: string): string[] | undefined {
@@ -126,9 +98,6 @@ function literalMembers(type: string): string[] | undefined {
   return type.split('|').map((member) => member.trim().replace(/^'|'$/g, ''));
 }
 
-/* Hand-written defaults in props-docs.json are TS expression source —
- * only literal booleans / numbers / single-quoted strings are
- * representable in a control. */
 function parseDefault(
   raw: string | undefined
 ): string | number | boolean | undefined {
@@ -191,8 +160,6 @@ function resolveRows(name: string | undefined): PlaygroundRow[] | undefined {
   });
 }
 
-/* JSX attribute source for one override — always valid JSX (strings via
- * JSON.stringify survive embedded quotes and backslashes). */
 function formatOverride(name: string, value: unknown): string {
   if (value === true) return name;
   if (typeof value === 'string' || typeof value === 'number') {
@@ -201,7 +168,6 @@ function formatOverride(name: string, value: unknown): string {
   return `${name}={${String(value)}}`;
 }
 
-// ─── Styles ─────────────────────────────────────────────────────
 
 const panel = css`
   font-family: var(--haze-font-sans);
@@ -333,7 +299,6 @@ const hint = css`
   color: var(--haze-color-text-muted);
 `;
 
-// ─── Control rendering ──────────────────────────────────────────
 
 function PropControl({
   row,
@@ -377,8 +342,6 @@ function PropControl({
           size='sm'
           value={typeof value === 'number' ? value : row.spec.initial}
           onChange={(event) => {
-            // Mirrors NumberInputCore's own parse (Number('') === 0), so
-            // clearing commits 0 and controlled re-renders never snap back.
             onChange(Number(event.target.value));
           }}
           aria-label={row.name}
@@ -389,7 +352,6 @@ function PropControl({
   }
 }
 
-// ─── Panel ──────────────────────────────────────────────────────
 
 export default function PropsPlayground({
   name,
@@ -416,11 +378,6 @@ export default function PropsPlayground({
   const setOverride = (prop: string, next: unknown) =>
     setOverrides((prev) => ({ ...prev, [prop]: next }));
 
-  /* Export the driven component + current overrides as a runnable
-   * StackBlitz project in a new tab; the SDK loads as a lazy chunk so
-   * pages that never export stay SDK-free. Failures (chunk load, popup
-   * blocked) surface through the module-level toast — the panel below
-   * carries its own ToastContainer, so the notice is always rendered. */
   const openInStackBlitz = async () => {
     if (!componentName) return;
     const project = buildStackblitzProject({
@@ -439,9 +396,6 @@ export default function PropsPlayground({
     }
   };
 
-  /* Live injection: a single clonable root (anything but a fragment)
-   * receives the current overrides; fragment-rooted demo pages fall
-   * back to the copyable attribute source below. */
   const demoElement =
     isValidElement(demo) && demo.type !== Fragment
       ? (demo as ReactElement<Record<string, unknown>>)
@@ -461,8 +415,6 @@ export default function PropsPlayground({
 
   return (
     <>
-      {/* ToastContainer 让失败提示有处可落（空栈不可见；demo 预览保持在
-          容器外，嵌套容器的 demo 仍由最近的容器接管自己的 toast）。 */}
       <ToastContainer>
         <section className={panel} data-slot='props-playground'>
           <Collapsible>

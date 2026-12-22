@@ -34,9 +34,6 @@ export default function Stepper({
   return (
     <StepperProvider value={{ activeStep, setActiveStep, totalSteps }}>
       <div data-slot='stepper' x-class={[stepper, className]} role="list">
-        {/* Walk via utils/walk-children: no Fragment flattening — a
-            wrapped step keeps the shipped behavior of receiving no
-            injected index. */}
         {walkChildren(children, (child, index) =>
           cloneElement(child as ReactElement<{ index?: number }>, { index })
         )}

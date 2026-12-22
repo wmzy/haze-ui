@@ -46,7 +46,6 @@ describe('FloatButton', () => {
   it('renders a custom icon', () => {
     render(<FloatButton icon={<span data-testid="custom-icon" />} aria-label="Chat" />);
     expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
-    // the default plus is replaced, not stacked
     expect(screen.queryByRole('button', { name: 'Chat' })?.querySelector('svg')).not.toBeInTheDocument();
   });
 
@@ -146,8 +145,6 @@ describe('FloatButtonGroup', () => {
         <FloatButton aria-label="Edit" />
       </FloatButtonGroup>
     );
-    // the anchored class lives on the group container only — the child
-    // renders inline inside the group's menu
     expect(container.firstChild).toHaveClass(anchored);
     expect(screen.getByRole('button', { name: 'Edit' })).not.toHaveClass(anchored);
   });
@@ -210,7 +207,6 @@ describe('FloatButton as polymorphism', () => {
     expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', '/new');
     expect(link).toHaveAttribute('data-track', 'fab');
-    // the button-only default is gated — anchors don't carry it
     expect(link).not.toHaveAttribute('type');
     expect(link).toHaveAttribute('data-slot', 'float-button');
   });

@@ -6,31 +6,19 @@ import { tabularNums } from '../../utils/tabular-nums';
 import { pad2 } from '../../utils/time-math';
 import { useLatest } from '../../hooks/useLatest';
 
-/** Decomposed remaining time handed to `format`/`render`. */
 type CountdownParts = {
-  /** Whole seconds left — `ceil` of the exact milliseconds so every
-   * displayed second is a full second and the display lands on 0 exactly
-   * at the deadline. */
   totalSeconds: number;
   days: number;
   hours: number;
   minutes: number;
   seconds: number;
-  /** Deadline reached — parts are all zero and the clock has stopped. */
   finished: boolean;
 };
 
 type CountdownProps = {
-  /** Deadline: epoch milliseconds or a `Date`. Changing it re-aims the
-   * clock (and re-arms a spent `onFinish`). */
   value: number | Date;
-  /** Fires exactly once when the deadline is reached. */
   onFinish?: () => void;
-  /** Parts → display string. Default: adaptive — `1d 02:03:04` past a
-   * day, `02:03:04` under it. */
   format?: (parts: CountdownParts) => string;
-  /** Parts → arbitrary node — the render escape hatch next to `format`
-   * for non-string output. */
   render?: (parts: CountdownParts) => ReactNode;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'span'>, 'children'>;
@@ -42,8 +30,6 @@ function defaultFormat({ days, hours, minutes, seconds }: CountdownParts): strin
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
-/* Accessible name: the full remaining time in words at the same
- * granularity as the visible adaptive format (no "0 days" noise). */
 function describeParts({ days, hours, minutes, seconds }: CountdownParts): string {
   const units: string[] = [];
   if (days > 0) units.push(plural(days, 'day'));
@@ -61,9 +47,6 @@ export default function Countdown({
   ...rest
 }: CountdownProps) {
   const deadline = typeof value === 'number' ? value : value.getTime();
-  // Wall-clock snapshot. Each tick re-reads Date.now() and schedules the
-  // next wake on the deadline's second boundary — a setTimeout chain, so
-  // no interval drift accumulates.
   const [now, setNow] = useState(() => Date.now());
   const finishedRef = useRef(false);
   const onFinishRef = useLatest(onFinish);
@@ -71,8 +54,6 @@ export default function Countdown({
   useEffect(() => {
     const remaining = deadline - now;
     if (remaining <= 0) {
-      // Expired: clamp the display to zero and fire exactly once per
-      // deadline — a fresh future `value` re-arms via the reset below.
       if (!finishedRef.current) {
         finishedRef.current = true;
         setNow(deadline);
@@ -81,9 +62,6 @@ export default function Countdown({
       return;
     }
     finishedRef.current = false;
-    // Wake exactly on the next second boundary of the deadline (500ms
-    // left in a partial second → 500ms delay), not on a free-running
-    // 1s interval.
     const ms = remaining % 1000;
     const timer = setTimeout(() => setNow(Date.now()), ms === 0 ? 1000 : ms);
     return () => clearTimeout(timer);

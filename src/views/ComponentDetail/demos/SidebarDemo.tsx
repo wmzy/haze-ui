@@ -23,7 +23,6 @@ import { codeBlock } from '../styles';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Sidebar ────────────────────────────────────────────────────
 const shell = css`
   display: flex;
   height: 320px;
@@ -41,8 +40,6 @@ const main = css`
 `;
 
 export default function SidebarDemo() {
-  // Uncontrolled with an external read-back: the toggle inside the footer
-  // drives the collapsed state, the output mirrors it.
   const [collapsed, , collapsedCtrl] = useControl(undefined, false);
 
   return (

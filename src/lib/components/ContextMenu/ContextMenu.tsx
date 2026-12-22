@@ -15,23 +15,8 @@ type ContextMenuProps = {
   open?: ControlOrValue<boolean>;
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
-  /**
-   * Semantic slot classes (AntD v6 `classNames` shape): declared once
-   * here and distributed to every family part through context (see
-   * {@link ContextMenuClassNames}). Slot classes are appended at the
-   * end of each part's class list; per-part `className` props still
-   * land after the slot class. Not passing it renders identical output.
-   */
   classNames?: ContextMenuClassNames;
   className?: string;
-  /**
-   * Forwarded to the family's root wrapper `<div>`
-   * (`data-slot='context-menu'`) — the container holding both the
-   * right-click area and the floating panel. The panel itself is a
-   * native popover with its own DOM; reach it through
-   * `classNames.content` styling or panel queries (`role="menu"`), not
-   * this ref.
-   */
   ref?: Ref<HTMLDivElement>;
 };
 
@@ -51,9 +36,6 @@ export default function ContextMenu({
   const [open, setOpen] = useControl(openControl, false);
   const [x, setX] = useState(0);
   const [y, setY] = useState(0);
-  // Doubles as the floating trigger ref: the wrapper contains both the
-  // trigger area and the panel, so outside-close treats clicks on the
-  // host as inside.
   const wrapperRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -72,10 +54,6 @@ export default function ContextMenu({
     animated: true,
   });
 
-  // The consumer ref and the internal floating trigger ref both land on
-  // the wrapper through useMergedRefs (one identity while both members
-  // hold — an inline mergeRefs per render would detach/re-attach the
-  // wrapper's refs on every render pass).
   const setWrapperRef = useMergedRefs(wrapperRef, ref);
 
   return (

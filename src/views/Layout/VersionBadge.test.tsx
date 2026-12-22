@@ -7,11 +7,6 @@ import { MemoryRouter, View } from '@native-router/react';
 
 import VersionBadge from './VersionBadge';
 
-/*
- * 通道行为（stable 版本号 → Releases / dev 徽章 → Changelog）由
- * version-info 的 isDevDocs/channel 驱动；这里 mock 该模块以固定通道，
- * 避免 git 状态影响断言。getter 保证每个用例读到当次的 channel。
- */
 const channelState: { channel: 'stable' | 'dev' } = { channel: 'stable' };
 
 vi.mock('@/views/version-info', async (importOriginal) => {

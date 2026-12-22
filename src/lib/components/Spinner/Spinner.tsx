@@ -9,19 +9,12 @@ import { useStrings } from '../LocaleProvider';
 type SpinnerProps = {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  /** Forwarded to the root span (data-slot='spinner'). */
   ref?: Ref<HTMLSpanElement>;
 };
 
 const base = css`
   display: inline-flex;
 
-  /* Forced-colors: the UA flattens both svg strokes onto CanvasText —
-     the arc would merge into the full ring and the glyph would stop
-     reading as loading. System colors survive the override, so the
-     rest ring renders GrayText and the spinning arc CanvasText (the
-     motion still distinguishes them; reduced-motion parks the arc on
-     the rest frame where the two grays keep the circle visible). */
   @media (forced-colors: active) {
     & svg circle {
       stroke: GrayText;
@@ -33,8 +26,6 @@ const base = css`
   }
 `;
 
-/* The glyph and the spin loop (incl. the reduced-motion collapse) come
- * from utils/spinner-glyph.tsx — shared with Toast's loading variant. */
 
 const sizes = {
   sm: css`

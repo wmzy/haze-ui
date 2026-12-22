@@ -1,8 +1,3 @@
-// ─── Mock streaming service ─────────────────────────────────────────
-// Network-free, timer-driven playback for the AI showcase. Every
-// "assistant reply" below is a fixed list of steps that use-chat-run.ts
-// walks with setTimeout — deterministic, replayable, and parameterized by
-// the selected model (speed + style only, never content correctness).
 
 export type RunStep =
   | { t: 'think'; reasoning: string }
@@ -22,8 +17,6 @@ export type ConversationScript = {
   id: string;
   title: string;
   subtitle: string;
-  /** Whether opening this conversation auto-sends the opener and plays
-   * the scripted run (the showcase scenarios do; the sandbox does not). */
   autoPlay: boolean;
   opener: string;
   steps: RunStep[];
@@ -33,13 +26,9 @@ export type MockModel = {
   value: string;
   label: string;
   contextLength: string;
-  /** TokenCounter max — modest so the bar stays legible. */
   contextTokens: number;
-  /** ms per revealed character (handed to StreamingText `speed`). */
   streamSpeed: number;
-  /** Thinking phase duration. */
   thinkMs: number;
-  /** Tool call "running" phase duration. */
   toolMs: number;
 };
 
@@ -73,10 +62,8 @@ export const MODELS: MockModel[] = [
   },
 ];
 
-/** Rough chars/4 heuristic — the same estimate most token counters ship. */
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 4);
 
-// ─── Conversation A — streaming, thinking, tools, markdown ──────────
 
 const cssSplitAnswer = `## How haze-ui ships per-component CSS
 
@@ -130,7 +117,6 @@ const conversationCss: ConversationScript = {
   ],
 };
 
-// ─── Conversation B — human-in-the-loop approval ────────────────────
 
 const releaseNotes = `## haze-ui 1.14.0 released
 
@@ -189,7 +175,6 @@ const conversationRelease: ConversationScript = {
   ],
 };
 
-// ─── Conversation C — sandbox ────────────────────────────────────────
 
 const conversationSandbox: ConversationScript = {
   id: 'sandbox',
@@ -206,7 +191,6 @@ export const CONVERSATIONS: ConversationScript[] = [
   conversationSandbox,
 ];
 
-/** Reply chain used for free-typed follow-ups in any conversation. */
 export function makeGenericReply(question: string): RunStep[] {
   const short =
     question.length > 48 ? `${question.slice(0, 45).trimEnd()}…` : question;

@@ -1,5 +1,3 @@
-// Direct component import until the barrel wiring lands with the Wave 3
-// shared-file patches (DescriptionsDemo/JsonViewDemo precedent).
 import { QRCode } from '@/lib/components/QRCode';
 
 
@@ -11,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── QRCode ─────────────────────────────────────────────────────
 export default function QRCodeDemo() {
   return (
     <DemoPage

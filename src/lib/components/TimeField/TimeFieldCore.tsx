@@ -11,7 +11,6 @@ import {
   to12Hour,
 } from '../../utils/time-math';
 
-/** Per-segment placeholder strings for the empty state. */
 type TimePlaceholder = {
   hour?: string;
   minute?: string;
@@ -19,7 +18,6 @@ type TimePlaceholder = {
   dayPeriod?: string;
 };
 
-/** Accessible segment names, overriding the built-in English ones. */
 type TimeLabels = {
   hour?: string;
   minute?: string;
@@ -28,21 +26,14 @@ type TimeLabels = {
 };
 
 type TimeFieldCoreProps = {
-  /** `"HH:mm"` / `"HH:mm:ss"` matching `format` (TimePicker's value
-   * semantics), or `''` when empty. */
   value: string;
   onChange: (value: string) => void;
-  /** Column granularity and the value's serialization shape; defaults
-   * to `'HH:mm'` (no second segment), matching TimePicker. */
   format?: TimePickerFormat;
-  /** 12-hour presentation with an AM/PM segment; the value stays
-   * 24-hour either way (10 PM serializes as `22:00`). */
   use12Hours?: boolean;
   disabled?: boolean;
   placeholder?: TimePlaceholder;
   labels?: TimeLabels;
   className?: string;
-  /** Forwarded to the current tab-stop segment span. */
   ref?: Ref<HTMLSpanElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange'>;
 
@@ -118,8 +109,6 @@ export default function TimeFieldCore({
     separators.push(' ');
   }
 
-  /* Segment layout is [hour, minute, (second), (dayPeriod)] with the
-   * hour displayed 1–12 in 12-hour mode; serialize back to 24-hour. */
   const serialize = (next: (number | null)[]): string | null => {
     if (next.some((v) => v == null)) return null;
     const hour = next[0]!;

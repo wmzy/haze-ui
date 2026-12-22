@@ -8,7 +8,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Banner ─────────────────────────────────────────────────────
 export default function BannerDemo() {
   return (
     <DemoPage

@@ -7,7 +7,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── InlineEdit ─────────────────────────────────────────────────
 export default function InlineEditDemo() {
   return (
     <DemoPage

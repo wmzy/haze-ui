@@ -1,17 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-/**
- * prefers-reduced-motion contract: the motion token class
- * (src/lib/tokens/motion.ts) overrides --haze-duration-fast/normal/slow
- * to 0ms inside `@media (prefers-reduced-motion: reduce)`. Every
- * token-driven transition and enter/exit animation must therefore
- * resolve to 0s computed durations under
- * emulateMedia({ reducedMotion: 'reduce' }), and keep non-zero values
- * under 'no-preference' — including after a live preference flip
- * without a reload, since the media query re-evaluates in place.
- */
 
-/** Parse a possibly comma-separated computed duration list into seconds. */
 function seconds(computed: string): number[] {
   return computed.split(',').map((entry) => parseFloat(entry));
 }
@@ -24,7 +13,6 @@ async function gotoAt(
   await page.goto('/reduced-motion.html');
 }
 
-/** The harness root carries the motion token class (components/mount.tsx). */
 async function durationTokens(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const style = getComputedStyle(document.querySelector('#root > div')!);
@@ -154,11 +142,6 @@ test.describe('prefers-reduced-motion', () => {
     ).toBe('0.2s');
   });
 
-  // Infinite loops (Spinner spin / Skeleton shimmer) run literal periods
-  // outside the motion-token scale, so reduced-motion compliance is a
-  // per-class media block that collapses them to a single 0.01ms
-  // iteration — parked at a recognizable static frame (spinner ring /
-  // muted placeholder block) instead of removed from the DOM.
   test('spinner loop collapses to one instant iteration under reduce', async ({
     page,
   }) => {
@@ -226,20 +209,7 @@ test.describe('prefers-reduced-motion', () => {
   });
 });
 
-/**
- * Opt-in modal View Transitions (Dialog/Drawer/BottomSheet
- * `viewTransition` prop): the open/close state flips run inside
- * document.startViewTransition — except under prefers-reduced-motion:
- * reduce, where the prop degrades to direct flips so the browser never
- * starts a transition the user asked not to see. A counting wrapper
- * around document.startViewTransition (delegating to the native
- * implementation) observes the calls without changing what the page
- * does. The spec is chromium-only via the config's testMatch; the
- * runtime capability skip mirrors the floating-collision spec's
- * engine-agnostic guards should other engines ever pick this file up.
- */
 
-/** Installs the counting wrapper for startViewTransition on the page. */
 async function installVtSpy(page: Page): Promise<void> {
   await page.evaluate(() => {
     const scope = window as typeof window & { __vtCalls: number };
@@ -253,7 +223,6 @@ async function installVtSpy(page: Page): Promise<void> {
   });
 }
 
-/** How many times startViewTransition has been called on the page. */
 function vtCallCount(page: Page): Promise<number> {
   return page.evaluate(
     () => (window as typeof window & { __vtCalls?: number }).__vtCalls ?? 0
@@ -278,12 +247,10 @@ test.describe('modal view transitions', () => {
     await expect(dialog).toBeHidden();
     await page.locator('#vt-dialog-opener').click();
     await expect(dialog).toBeVisible();
-    // reduce 偏好：开路径不启动 VT
     expect(await vtCallCount(page)).toBe(0);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    // 关路径同样不启动 VT
     expect(await vtCallCount(page)).toBe(0);
   });
 
@@ -303,11 +270,8 @@ test.describe('modal view transitions', () => {
     const dialog = page.locator('#vt-dialog-demo dialog');
     await page.locator('#vt-dialog-opener').click();
     await expect(dialog).toBeVisible();
-    // 开路径：状态翻转包在 VT 里
     expect(await vtCallCount(page)).toBe(1);
 
-    // 等进场的组件动画结束再关（与 dialog.spec.ts 同款防护），避免
-    // 半途取消进场动画影响关闭断言
     await expect
       .poll(() =>
         dialog.evaluate((el) => {
@@ -319,7 +283,6 @@ test.describe('modal view transitions', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    // 关路径（Esc → onCancel）同样包在 VT 里，且只有这一次
     expect(await vtCallCount(page)).toBe(2);
   });
 });

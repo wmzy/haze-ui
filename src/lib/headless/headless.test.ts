@@ -1,8 +1,6 @@
 import type { FloatingBehavior } from './index';
 
 import { expect } from 'vitest';
-// Explicit vitest expect: jest-axe's @types pull in a global jest expect
-// whose matchers may shadow vitest's.
 import {
   act,
   fireEvent,
@@ -53,18 +51,7 @@ import {
   whenExitSettles,
 } from './index';
 
-/**
- * Contract test for the `haze-ui/headless` surface: every curated export
- * exists with the documented kind, and the core primitives satisfy their
- * minimal call/render contracts. Deep behavior is covered by the
- * co-located suites in src/lib/utils/.
- */
 
-/*
- * The surface as a local record: iterating named imports keeps the module
- * namespace un-computed (import-x/namespace cannot validate dynamic member
- * access), while still asserting every curated export is defined.
- */
 const functionSurface: Record<string, unknown> = {
   supportsNativePopover,
   supportsAnchorPositioning,
@@ -117,7 +104,6 @@ describe('haze-ui/headless exports', () => {
   });
 
   it('exposes SubmenuProvider as the React 19 context provider object', () => {
-    // React 19 ships Context.Provider as an exotic object, not a function
     expect(SubmenuProvider).toBeDefined();
     expect(typeof SubmenuProvider).toBe('object');
   });
@@ -144,9 +130,6 @@ describe('useFloating', () => {
 
     render(createElement(Probe));
 
-    // Tier-independent invariants: closed-from-birth panels are exited,
-    // non-animated behaviors carry no data-state, and the anchor name is
-    // a valid dashed ident derived from useId.
     expect(behavior).toBeDefined();
     expect(behavior?.open).toBe(false);
     expect(behavior?.shown).toBe(false);
@@ -191,7 +174,6 @@ describe('Portal', () => {
     );
     const ported = screen.getByTestId('ported');
     expect(ported).toBeInTheDocument();
-    // Ported to the top-level body, not the render container subtree.
     expect(ported.closest('[data-testid="ported"]')).toBe(ported);
     expect(container.contains(ported)).toBe(false);
     expect(document.body.contains(ported)).toBe(true);
@@ -211,7 +193,6 @@ describe('Portal', () => {
     );
     expect(host.contains(screen.getByTestId('in-host'))).toBe(true);
 
-    // A lazy getter resolves after mount — query-based lookups are safe.
     rerender(
       createElement(Portal, {
         container: () => lazy,
@@ -229,7 +210,6 @@ describe('Portal', () => {
         children: createElement('div', { 'data-testid': 'inline' }),
       })
     );
-    // No portal: the child stays inside the render container subtree.
     expect(container.contains(screen.getByTestId('inline'))).toBe(true);
   });
 
@@ -240,7 +220,6 @@ describe('Portal', () => {
         children: createElement('div', { 'data-testid': 'server' }),
       })
     );
-    // SSR produces no output — hydration (also empty) cannot mismatch.
     expect(markup).toBe('');
   });
 });
@@ -270,9 +249,6 @@ describe('computeFloatingPosition', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Menu keyboard / roving tabindex (../utils/menuKeyboard)
-// ---------------------------------------------------------------------------
 
 describe('getEnabledMenuItems', () => {
   it('scopes role=menu containers to their nearest menu ancestor', () => {
@@ -332,9 +308,6 @@ describe('useMenuKeyboard / useRovingTabindex', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Submenu mechanism (../utils/submenu)
-// ---------------------------------------------------------------------------
 
 describe('useSubmenu', () => {
   it('returns the behavior record for a closed submenu', () => {
@@ -381,9 +354,6 @@ describe('useSubmenu', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Direction / RTL (../utils/direction)
-// ---------------------------------------------------------------------------
 
 describe('direction', () => {
   it('derives the direction from BCP 47 tags', () => {
@@ -405,9 +375,6 @@ describe('direction', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Ref composition (../utils/refs)
-// ---------------------------------------------------------------------------
 
 describe('mergeRefs', () => {
   it('forwards the node to object and callback refs alike', () => {
@@ -423,9 +390,6 @@ describe('mergeRefs', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// View transitions (../utils/view-transition)
-// ---------------------------------------------------------------------------
 
 describe('useViewTransitionFlip', () => {
   it('degrades to a direct state write without startViewTransition', () => {
@@ -442,9 +406,6 @@ describe('useViewTransitionFlip', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Document-level interaction hooks (../hooks)
-// ---------------------------------------------------------------------------
 
 describe('useHotkeys', () => {
   it('fires only the matching spec and returns void', () => {
@@ -488,8 +449,6 @@ describe('useClickOutside', () => {
 
 describe('useMediaQuery', () => {
   it('returns a stable false for never-matching queries', () => {
-    // 999999px never matches on any engine, and engines without
-    // matchMedia (the documented no-engine contract) stay false too.
     const { result } = renderHook(() => useMediaQuery('(min-width: 999999px)'));
     expect(result.current).toBe(false);
   });
@@ -497,8 +456,6 @@ describe('useMediaQuery', () => {
 
 describe('useInView', () => {
   it('returns a callback ref plus a false flag without an element', () => {
-    // jsdom ships no IntersectionObserver — the documented no-engine
-    // contract is a stable false without throwing.
     const { result } = renderHook(() => useInView<HTMLDivElement>());
     const [ref, inView] = result.current;
     expect(typeof ref).toBe('function');
@@ -506,9 +463,6 @@ describe('useInView', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Persistent state hooks (../hooks)
-// ---------------------------------------------------------------------------
 
 describe('useLocalStorage / useSessionStorage', () => {
   it('persists uncontrolled writes to localStorage as JSON', () => {

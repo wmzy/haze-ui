@@ -10,14 +10,7 @@ import { motionPresets } from '@/lib/tokens';
 import { page } from '@/views/ComponentDetail/styles';
 import { GuideDocView, useGuideDoc } from '@/views/Guides/guide-content';
 
-/*
- * Motion guide: the data-state-driven enter/exit pattern. Prose, the
- * preset gallery table and code samples live in guide-content.tsx; this
- * shell owns the live preset playground (stateful demo).
- */
 
-/* Fixed-height stage: the card mounts/unmounts inside it without the
- * controls below jumping around the layout shift. */
 const demoStage = css`
   min-height: 148px;
   border: 1px dashed var(--haze-color-border);
@@ -58,15 +51,8 @@ const PRESETS: readonly MotionPreset[] = [
   'slideRight',
 ];
 
-/**
- * The pattern in miniature: one control drives both the Switch and
- * Presence (the ControlOrValue idiom), Presence injects data-state and
- * defers the unmount while the preset's exit keyframes play, and the
- * preset class itself is the only styling involved.
- */
 function PresetPlaygroundDemo({ switchLabel }: { switchLabel: string }) {
   const [preset, setPreset] = useState<MotionPreset>('fadeScale');
-  // One control, two consumers: the Switch writes it, Presence reads it.
   const [shown, , shownCtrl] = useControl(undefined, true);
 
   return (

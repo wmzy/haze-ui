@@ -1,17 +1,3 @@
-/*
- * Density/spacing token contract: the compact scale stays one-to-one
- * aligned with the default spacing scale at ~75% per step, and the spacing
- * class keeps its indirect addressing form (--haze-space-N resolves through
- * var(--haze-density-space-N, <default>)).
- *
- * vitest runs with css:false, so the Linaria template text is not
- * observable at runtime. The emitted declarations are therefore asserted
- * through spacingDeclarations() — the exact function the css template
- * interpolates and Linaria evaluates at build time (colors.ts precedent) —
- * plus source-level regex checks that the template actually interpolates it
- * and carries no direct space values (fs source assertions follow the
- * rest-forward.test.ts / rtl.test.tsx precedent).
- */
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -102,9 +88,6 @@ describe('spacing.ts source (css template wiring)', () => {
   });
 
   it('declares no direct (non-zero) space values outside SPACING_DEFAULTS', () => {
-    // Object-literal entries are quoted ('--haze-space-1': '4px'), so this
-    // only matches a hand-written `--haze-space-N: <px>;` in the template.
-    // --haze-space-0 stays direct on purpose: zero needs no density form.
     expect(source).not.toMatch(/--haze-space-\d+:\s*[1-9][\d.]*px/);
   });
 });

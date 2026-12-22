@@ -101,7 +101,6 @@ function SchedulePlayground() {
   );
 }
 
-// ─── Schedule ──────────────────────────────────────────────────
 export default function ScheduleDemo() {
   return (
     <DemoPage

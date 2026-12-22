@@ -9,7 +9,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Disclosure ────────────────────────────────────────────────
 export default function DisclosureDemo() {
   return (
     <DemoPage

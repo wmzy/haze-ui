@@ -13,7 +13,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Calendar ──────────────────────────────────────────────────
 export default function CalendarDemo() {
   const [, , dateCtrl] = useControl(undefined, '');
   const [date] = useControl(dateCtrl);

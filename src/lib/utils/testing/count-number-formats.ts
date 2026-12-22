@@ -1,13 +1,5 @@
-/**
- * Counts Intl.NumberFormat constructions for the co-located tests of the
- * formatter cache and its consumer NumberFormatter. The spy hands back
- * the real formatter, so rendered output stays the engine's own.
- * Test-only module — never import from library source and never re-export
- * through a barrel. Pair with vi.restoreAllMocks().
- */
 import { vi } from 'vitest';
 
-/** One `[locales, options]` entry per construction, in call order. */
 export type NumberFormatConstructions = Parameters<
   Intl.NumberFormatConstructor
 >[];

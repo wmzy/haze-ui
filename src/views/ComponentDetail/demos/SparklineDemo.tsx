@@ -23,7 +23,6 @@ const down = [27, 24, 25, 21, 19, 20, 16, 14, 15, 11];
 const jittery = [5, 9, 4, 11, 3, 12, 6, 10, 2, 8];
 const flat = [7, 7, 7, 7, 7, 7, 7, 7, 7, 7];
 
-// ─── Sparkline ─────────────────────────────────────────────────
 export default function SparklineDemo() {
   return (
     <DemoPage

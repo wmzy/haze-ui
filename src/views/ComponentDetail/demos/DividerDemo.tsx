@@ -12,7 +12,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Divider ────────────────────────────────────────────────────
 export default function DividerDemo() {
   return (
     <DemoPage

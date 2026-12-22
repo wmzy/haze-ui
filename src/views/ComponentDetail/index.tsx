@@ -300,7 +300,6 @@ import SpoilerDemo from './demos/SpoilerDemo';
 import VisuallyHiddenDemo from './demos/VisuallyHiddenDemo';
 import DateTimePickerDemo from './demos/DateTimePickerDemo';
 
-// ─── Demo registry ─────────────────────────────────────────────
 const demos: Record<string, () => ReactNode> = {
   button: ButtonDemo,
   'button-group': ButtonGroupDemo,
@@ -467,7 +466,6 @@ const demos: Record<string, () => ReactNode> = {
   'date-time-picker': DateTimePickerDemo,
 };
 
-// ─── Copy import ────────────────────────────────────────────────
 const copyBar = css`
   display: flex;
   align-items: center;
@@ -476,7 +474,6 @@ const copyBar = css`
   margin-bottom: var(--haze-space-3);
 `;
 
-/* 页头动作行里的 /api/<route> 深链，与旁边的 copy-import 按钮同高。 */
 const apiLink = css`
   font-family: var(--haze-font-mono);
   font-size: var(--haze-text-sm);
@@ -489,7 +486,6 @@ const apiLink = css`
   }
 `;
 
-/** route param (`:name`, e.g. 'number-input') → generated component entry. */
 const propsByRoute = new Map(
   Object.values(generatedProps.components).map((entry) => [
     entry.routeKey,
@@ -497,15 +493,12 @@ const propsByRoute = new Map(
   ])
 );
 
-/* route → display name, for the locale-aware one-line lede overlay. */
 const NAME_BY_ROUTE = new Map(
   COMPONENT_GROUPS.flatMap((group) =>
     group.items.map((item) => [item.route, item.name] as const)
   )
 );
 
-/* localized lede sits above the demo's own English h1/intro (component doc bodies
- * stay untranslated this round); en renders nothing extra. */
 const lede = css`
   font-family: var(--haze-font-sans);
   font-size: var(--haze-text-base);
@@ -514,7 +507,6 @@ const lede = css`
   margin: 0 0 var(--haze-space-4);
 `;
 
-/** Locale overlay for the per-component one-line description. */
 function ComponentLede({ route }: { route: string }) {
   const { locale, t } = useSiteLocale();
   if (locale === 'en') return null;
@@ -556,7 +548,6 @@ const suggestionLink = css`
   }
 `;
 
-/** 404 兜底：标题 + 最近匹配建议（≤3 条）+ 返回组件列表。 */
 function NotFound({ name }: { name: string }) {
   const { t } = useSiteLocale();
   const suggestions = suggestComponents(name);
@@ -584,13 +575,6 @@ function NotFound({ name }: { name: string }) {
   );
 }
 
-/**
- * Small wrapper-level actions: the per-route 「API」 reference link (every
- * demo route has an /api/<route> page) plus the copy-import button that
- * copies the `import { … } from 'haze-ui'` lines (plus the tokens.css /
- * per-component css imports). The copy button self-hides when the route
- * has no component entry in the generated props index (e.g. 'form').
- */
 function HeaderActions({ name }: { name: string }) {
   return (
     <div className={copyBar}>
@@ -602,11 +586,6 @@ function HeaderActions({ name }: { name: string }) {
   );
 }
 
-/**
- * Copies the `import { … } from 'haze-ui'` lines for the current route.
- * Hidden when the route has no component entry in the generated props
- * index (e.g. 'form').
- */
 function CopyImportButton({ name }: { name: string }) {
   const { t } = useSiteLocale();
   const [copied, setCopied] = useState(false);
@@ -651,8 +630,6 @@ export default function ComponentDetail() {
   const Demo = demos[name];
   const redirectTo = LEGACY_REDIRECTS[name];
 
-  // 旧 slug 命中：replace 改写当前历史条目（后退键不落回旧地址），
-  // 跳转解析期间不渲染 404，避免闪现。
   useEffect(() => {
     if (!redirectTo) return;
     const to = `/components/${redirectTo}`;

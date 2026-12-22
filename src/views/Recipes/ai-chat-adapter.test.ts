@@ -23,7 +23,6 @@ import {
 import { renderUIMessages, useHazeChat } from './ai-chat-adapter';
 import { useMockChat } from './mock-use-chat';
 
-// ─── fixtures ──────────────────────────────────────────────────────────
 
 const text = (t: string, state?: 'streaming' | 'done') => ({
   type: 'text',
@@ -32,10 +31,8 @@ const text = (t: string, state?: 'streaming' | 'done') => ({
 });
 const msg = (role: string, parts: unknown[], id = `m-${role}`) => ({ id, role, parts });
 
-/** React 19 types element props as `unknown` — assert through a loose record. */
 type El = ReactElement<Record<string, unknown>>;
 const el = (node: ReactNode): El => node as El;
-/** First child element of a rendered ChatMessage's children. */
 const firstBody = (messageNode: ReactNode): El => {
   const children = el(messageNode).props.children as ReactNode;
   return el((Array.isArray(children) ? children[0] : children) as ReactNode);
@@ -43,11 +40,6 @@ const firstBody = (messageNode: ReactNode): El => {
 const bodyOf = (messageNode: ReactNode): El[] =>
   el(messageNode).props.children as El[];
 
-// ---------------------------------------------------------------------------
-// Native popover API tier: jsdom ships no popover machinery, so the minimal
-// surface the floating engine relies on is mocked here (same approach as
-// Popover.test.tsx / InlineCitation.test.tsx) to exercise the native path.
-// ---------------------------------------------------------------------------
 
 class ToggleEventPolyfill extends Event {
   newState: string;
@@ -90,7 +82,6 @@ function removeNativePopover() {
   delete proto.hidePopover;
 }
 
-// ─── text parts → messages ─────────────────────────────────────────────
 
 describe('renderUIMessages', () => {
   it('maps text parts to ChatMessage bubbles with role and content', () => {
@@ -105,7 +96,6 @@ describe('renderUIMessages', () => {
     expect(userNode.type).toBe(ChatMessage);
     expect(userNode.props.role).toBe('user');
     expect(firstBody(nodes[0]).props.children).toBe('Hello');
-    // settled runs mark user messages as sent
     expect(userNode.props.status).toBe('sent');
     expect(assistantNode.props.role).toBe('assistant');
     expect(firstBody(nodes[1]).props.children).toBe('Hi there');
@@ -137,7 +127,6 @@ describe('renderUIMessages', () => {
     expect(plainEl.props.children).toBe('The answer, typed out');
   });
 
-  // ─── tool parts → ToolCallCard ─────────────────────────────────────
 
   it('maps v5 tool parts to ToolCallCard across the state lifecycle', () => {
     const card = (states: string[], extra: Record<string, unknown> = {}) =>
@@ -162,7 +151,6 @@ describe('renderUIMessages', () => {
     expect(done.props.output).toBe('{\n  "temp": 21\n}');
 
     expect(card(['output-error']).props.status).toBe('error');
-    // unknown/absent states → pending
     expect(card([]).props.status).toBe('pending');
   });
 
@@ -177,7 +165,7 @@ describe('renderUIMessages', () => {
       ],
     });
     const body = bodyOf(nodes[0]);
-    expect(body).toHaveLength(1); // two parts, one card
+    expect(body).toHaveLength(1);
     expect(body[0]!.type).toBe(ToolCallCard);
     expect(body[0]!.props.name).toBe('searchDocs');
     expect(body[0]!.props.input).toContain('"q": "css"');
@@ -216,7 +204,6 @@ describe('renderUIMessages', () => {
     expect(orphanCard.props.status).toBe('done');
   });
 
-  // ─── reasoning → ThinkingIndicator / StepTimeline ─────────────────
 
   it('shows ThinkingIndicator while reasoning streams with no text, then a collapsible StepTimeline transcript', () => {
     const pending = renderUIMessages({
@@ -225,7 +212,6 @@ describe('renderUIMessages', () => {
     });
     expect(firstBody(pending[0]).type).toBe(ThinkingIndicator);
 
-    // Text landing mid-stream upgrades the dots to a running row.
     const running = renderUIMessages({
       status: 'streaming',
       messages: [msg('assistant', [{ type: 'reasoning', text: 'Hmm…', state: 'streaming' }])],
@@ -238,7 +224,6 @@ describe('renderUIMessages', () => {
     expect(runningItem.props.collapsible).toBe(true);
     expect(runningItem.props.time).toBeUndefined();
 
-    // Settled → done row with the provider-reported thinking time.
     const done = renderUIMessages({
       status: 'ready',
       messages: [
@@ -265,12 +250,10 @@ describe('renderUIMessages', () => {
     };
     expect(item({ type: 'reasoning', text: 'a', state: 'done', duration: 900 }).props.time).toBe('900ms');
     expect(item({ type: 'reasoning', text: 'a', state: 'done', duration: 2050 }).props.time).toBe('2.1s');
-    // absurd / absent values render no time at all
     expect(item({ type: 'reasoning', text: 'a', state: 'done', duration: -5 }).props.time).toBeUndefined();
     expect(item({ type: 'reasoning', text: 'a', state: 'done', providerMetadata: { x: { duration: 0 } } }).props.time).toBeUndefined();
   });
 
-  // ─── status → in-flight presentation ───────────────────────────────
 
   it('marks the in-flight user message sending and appends waiting dots while submitted', () => {
     const nodes = renderUIMessages({
@@ -314,25 +297,25 @@ describe('renderUIMessages', () => {
         msg('assistant', [
           text('Answer with two sources.'),
           { type: 'source', source: { url: 'https://example.com/a', title: 'A doc', snippet: 'From A.' } },
-          { type: 'source-url', url: 'https://example.com/b' }, // ai-sdk v5 shape
+          { type: 'source-url', url: 'https://example.com/b' },
           { type: 'source', source: { title: 'no url — skipped' } },
         ]),
       ],
     });
     const body = bodyOf(nodes[0]);
-    expect(body).toHaveLength(2); // text block + citation strip
+    expect(body).toHaveLength(2);
     const strip = body[1]!;
     expect(strip.type).toBe('div');
     const badges = strip.props.children as El[];
     expect(badges).toHaveLength(2);
     expect(badges[0]!.type).toBe(InlineCitation);
-    expect(badges[0]!.props.index).toBe(1); // numbered in part order
+    expect(badges[0]!.props.index).toBe(1);
     expect(badges[0]!.props.href).toBe('https://example.com/a');
     expect(badges[0]!.props.title).toBe('A doc');
     expect(badges[0]!.props.snippet).toBe('From A.');
     expect(badges[1]!.props.index).toBe(2);
     expect(badges[1]!.props.href).toBe('https://example.com/b');
-    expect(badges[1]!.props.title).toBe('https://example.com/b'); // falls back to the url
+    expect(badges[1]!.props.title).toBe('https://example.com/b');
   });
 
   it('opens the citation source card from the strip on the native popover tier', async () => {
@@ -354,20 +337,17 @@ describe('renderUIMessages', () => {
       const panel = document.getElementById(badge.getAttribute('aria-controls')!)!;
       expect(within(panel).getByText('A doc')).toBeInTheDocument();
       expect(within(panel).getByText('From A.')).toBeInTheDocument();
-      // jsdom's UA sheet keeps [popover] display:none (:popover-open is
-      // unknowable to it), so the link is "hidden" to the a11y tree here.
       expect(within(panel).getByRole('link', { name: 'A doc', hidden: true })).toHaveAttribute(
         'href',
         'https://example.com/a'
       );
-      await userEvent.setup().click(badge); // leave the panel closed
+      await userEvent.setup().click(badge);
       expect(badge).toHaveAttribute('aria-expanded', 'false');
     } finally {
       removeNativePopover();
     }
   });
 
-  // ─── data-plan → Plan ─────────────────────────────────────────────
 
   it('maps data-plan parts to a Plan tree with normalized step statuses', () => {
     const nodes = renderUIMessages({
@@ -382,7 +362,7 @@ describe('renderUIMessages', () => {
               steps: [
                 { id: 's1', label: 'Search docs', status: 'completed' },
                 { id: 's2', title: 'Read results', status: 'in progress', description: 'skimming' },
-                { status: 'queued' }, // no label → positional fallback
+                { status: 'queued' },
               ],
             },
           },
@@ -430,7 +410,6 @@ describe('renderUIMessages', () => {
     expect(bar).toHaveAttribute('aria-valuemax', '3');
   });
 
-  // ─── data-queue → Queue ───────────────────────────────────────────
 
   it('maps data-queue parts to Queue items and wires remove to onQueueRemove', async () => {
     const onQueueRemove = vi.fn();
@@ -485,7 +464,6 @@ describe('renderUIMessages', () => {
     expect(container.querySelector('[data-slot="queue-remove-button"]')).toBeNull();
   });
 
-  // ─── accessibility ─────────────────────────────────────────────────
 
   it('renders the full agentic transcript with no axe violations', async () => {
     const { axe } = await import('jest-axe');
@@ -547,7 +525,6 @@ describe('renderUIMessages', () => {
     expect(results.violations).toEqual([]);
   });
 
-  // ─── tolerance: empty / malformed / hostile ─────────────────────────
 
   it('returns no nodes for empty or missing conversations', () => {
     expect(renderUIMessages({})).toEqual([]);
@@ -603,7 +580,6 @@ describe('renderUIMessages', () => {
   });
 });
 
-// ─── useHazeChat hook wiring ────────────────────────────────────────────
 
 describe('useHazeChat', () => {
   it('routes sends through v5 sendMessage, else v4 append, trimming blanks', () => {
@@ -649,7 +625,6 @@ describe('useHazeChat', () => {
   });
 });
 
-// ─── mock script drives the full adapter ────────────────────────────────
 
 describe('useMockChat script', () => {
   it('plays the full agentic part spectrum through the adapter', async () => {
@@ -659,8 +634,6 @@ describe('useMockChat script', () => {
       act(() => result.current.send('css'));
       expect(result.current.busy).toBe(true);
 
-      // Advance until the scripted run settles (reasoning → plan → tool
-      // → text reveal → sources → queue → ready).
       await act(async () => {
         for (let i = 0; i < 600 && result.current.busy; i += 1) {
           vi.advanceTimersByTime(100);
@@ -669,17 +642,14 @@ describe('useMockChat script', () => {
       });
       expect(result.current.busy).toBe(false);
 
-      // welcome(0) → user(1) → assistant(2); the assistant body covers
-      // every agentic mapping the adapter promises.
       const assistant = el(result.current.messages[2]);
       const body = assistant.props.children as El[];
       const bodyParts = body.map((node) => el(node).type);
-      expect(bodyParts).toContain(StepTimeline); // reasoning row
+      expect(bodyParts).toContain(StepTimeline);
       expect(bodyParts).toContain(Plan);
       expect(bodyParts).toContain(ToolCallCard);
       expect(bodyParts).toContain(Queue);
 
-      // The citation strip: two numbered InlineCitation badges, in order.
       const strip = body.find(
         (node) => el(node).type === 'div' && Array.isArray(el(node).props.children)
       );
@@ -690,12 +660,10 @@ describe('useMockChat script', () => {
       expect(el(badges[0]).props.index).toBe(1);
       expect(el(badges[1]).props.index).toBe(2);
 
-      // The scripted plan finished: every item done, Plan's own count full.
       const planNode = body.find((node) => el(node).type === Plan)!;
       const planItems = el(planNode).props.children as El[];
       expect(planItems.map((item) => item.props.status)).toEqual(['done', 'done', 'done']);
 
-      // The scripted queue ends with one failed delivery.
       const queueNode = body.find((node) => el(node).type === Queue)!;
       const queueItems = el(queueNode).props.children as El[];
       expect(queueItems.map((item) => item.props.status)).toEqual(['failed', 'queued']);

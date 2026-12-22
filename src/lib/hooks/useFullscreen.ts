@@ -2,17 +2,12 @@ import type { RefObject } from 'react';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-/** A fullscreen target: the element itself or a ref holding it. */
 export type FullscreenTarget = HTMLElement | RefObject<HTMLElement | null>;
 
 export type UseFullscreenHandle = {
-  /** Whether the target element is currently fullscreen. */
   readonly isFullscreen: boolean;
-  /** Request fullscreen for the target; a no-op when the API is missing. */
   enter: () => void;
-  /** Exit fullscreen when the target is the fullscreen element. */
   exit: () => void;
-  /** Enter or exit based on what the document currently shows. */
   toggle: () => void;
 };
 
@@ -21,25 +16,6 @@ function resolveElement(target?: FullscreenTarget): HTMLElement | null {
   return 'current' in target ? target.current : target;
 }
 
-/**
- * Track and drive the Fullscreen API for `target` (an element or a ref;
- * defaults to `document.documentElement`).
- *
- * ```tsx
- * const boxRef = useRef<HTMLDivElement>(null);
- * const [isFullscreen, toggle] = useFullscreen(boxRef);
- * <button onClick={toggle}>{isFullscreen ? 'Exit' : 'Enter'} fullscreen</button>
- * ```
- *
- * State mirrors `fullscreenchange`: entering/exiting through any path
- * (toggle, another component, the browser's Esc) updates `isFullscreen` —
- * only when the fullscreen element is *this* target. Engines without the
- * Fullscreen API (jsdom, iOS Safari) degrade to a permanent `false` and
- * no-op commands instead of throwing.
- *
- * @returns `[isFullscreen, toggle, handle]` — the third element bundles the
- * same commands with `isFullscreen` for stable-effect consumers.
- */
 export function useFullscreen(
   target?: FullscreenTarget
 ): [boolean, () => void, UseFullscreenHandle] {
@@ -59,7 +35,6 @@ export function useFullscreen(
   const enter = useCallback(() => {
     const el = resolveElement(target);
     if (!el || typeof el.requestFullscreen !== 'function') return;
-    // rejections (permissions policy, gesture rules) leave state at false
     void el.requestFullscreen().catch(() => undefined);
   }, [target]);
 

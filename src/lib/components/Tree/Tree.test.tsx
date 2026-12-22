@@ -105,9 +105,6 @@ describe('Tree', () => {
 
   it('renders the shared picker chevron as a decorative switcher glyph', () => {
     render(<Tree treeData={basicData} />);
-    // The glyph rides utils/picker-trigger's ChevronRight (Cascader
-    // precedent): the switcher button's aria-label owns the name, so
-    // the svg itself must stay hidden from the a11y tree.
     const svg = screen.getAllByRole('button', { name: 'Expand' })[0]!.querySelector('svg');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
   });
@@ -309,7 +306,7 @@ describe('Tree keyboard navigation', () => {
     render(<Tree treeData={basicData} />);
     await user.tab();
     await user.keyboard('{ArrowRight}');
-    await user.keyboard('{ArrowRight}{ArrowRight}'); // descend to leaf 0-0-0
+    await user.keyboard('{ArrowRight}{ArrowRight}');
     const leaf = screen
       .getByText('leaf 0-0-0')
       .closest('[role="treeitem"]');
@@ -323,13 +320,13 @@ describe('Tree keyboard navigation', () => {
     render(<Tree treeData={basicData} />);
     const [first] = screen.getAllByRole('treeitem');
     await user.tab();
-    await user.keyboard('{ArrowRight}{ArrowRight}'); // expand, descend
-    await user.keyboard('{ArrowLeft}'); // leaf → parent
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await user.keyboard('{ArrowLeft}');
     expect(document.activeElement).toBe(first);
-    await user.keyboard('{ArrowLeft}'); // expanded root → collapse
+    await user.keyboard('{ArrowLeft}');
     expect(screen.queryByText('leaf 0-0-0')).not.toBeInTheDocument();
     expect(document.activeElement).toBe(first);
-    await user.keyboard('{ArrowLeft}'); // collapsed root → no-op
+    await user.keyboard('{ArrowLeft}');
     expect(document.activeElement).toBe(first);
   });
 
@@ -423,13 +420,13 @@ describe('Tree keyboard navigation', () => {
       </div>
     );
     await user.tab();
-    await user.keyboard('{ArrowLeft}'); // rtl: ArrowLeft is the inward key
+    await user.keyboard('{ArrowLeft}');
     expect(screen.getByText('leaf 0-0-0')).toBeInTheDocument();
-    await user.keyboard('{ArrowLeft}'); // descend to the first child
+    await user.keyboard('{ArrowLeft}');
     expect(document.activeElement).toHaveAttribute('data-tree-key', '0-0-0');
-    await user.keyboard('{ArrowRight}'); // rtl: outward — leaf hops to parent
+    await user.keyboard('{ArrowRight}');
     expect(document.activeElement).toHaveAttribute('data-tree-key', '0-0');
-    await user.keyboard('{ArrowRight}'); // outward again — collapse
+    await user.keyboard('{ArrowRight}');
     expect(screen.queryByText('leaf 0-0-0')).not.toBeInTheDocument();
   });
 
@@ -462,8 +459,6 @@ describe('Tree virtualization', () => {
     title: `Node ${i}`,
   }));
 
-  /** jsdom scrollports have no layout — give the VirtualList scrollport a
-   *  real scroll range so programmatic scrollTop is not clamped to 0. */
   function giveScrollRange(port: HTMLElement, rows: number) {
     Object.defineProperty(port, 'scrollHeight', {
       value: rows * 32,
@@ -475,7 +470,6 @@ describe('Tree virtualization', () => {
     render(<Tree treeData={flatData} virtualized />);
     expect(document.querySelector('[data-virtualized]')).not.toBeNull();
     const mounted = screen.getAllByRole('treeitem');
-    // 320px viewport / 32px rows = 10 visible + 2×5 overscan = 20.
     expect(mounted.length).toBeLessThan(50);
     expect(screen.getByRole('treeitem', { name: 'Node 0' })).toBeInTheDocument();
     expect(
@@ -517,8 +511,6 @@ describe('Tree virtualization', () => {
     expect(port.scrollTop).toBe(0);
 
     await user.keyboard('{End}');
-    // Row 999 (top 31968) aligns to start, clamped by the max scroll
-    // 32000 − 320 = 31680.
     expect(port.scrollTop).toBe(31680);
     expect(document.activeElement).toHaveAttribute('data-tree-key', 'n-999');
     expect(
@@ -538,7 +530,6 @@ describe('Tree virtualization', () => {
 
     await user.tab();
     await user.keyboard('{ArrowDown}'.repeat(15));
-    // Row 10 is the first to leave the 320px viewport and aligns to start.
     expect(port.scrollTop).toBe(320);
     expect(document.activeElement).toHaveAttribute('data-tree-key', 'n-15');
   });
@@ -601,7 +592,6 @@ describe('Tree lazy loading', () => {
     render(<Tree treeData={lazyData} loadData={loadChildren} />);
 
     const parent = screen.getByRole('treeitem', { name: /lazy parent/i });
-    // loadData arms expansion: a childless node renders a switcher.
     expect(parent).toHaveAttribute('aria-expanded', 'false');
     await user.click(parent);
 
@@ -627,10 +617,8 @@ describe('Tree lazy loading', () => {
     expect(await screen.findByText('Loaded child')).toBeInTheDocument();
     expect(loadChildren).toHaveBeenCalledTimes(1);
 
-    // Collapse…
     await user.click(screen.getByText('Lazy parent'));
     expect(screen.queryByText('Loaded child')).not.toBeInTheDocument();
-    // …and re-expand: the cache serves the children.
     await user.click(screen.getByText('Lazy parent'));
     expect(await screen.findByText('Loaded child')).toBeInTheDocument();
     expect(loadChildren).toHaveBeenCalledTimes(1);
@@ -648,7 +636,6 @@ describe('Tree lazy loading', () => {
     await user.click(pinned);
     expect(loadChildren).not.toHaveBeenCalled();
 
-    // The loadable sibling still loads — only for its own key.
     await user.click(screen.getByText('Lazy parent'));
     await screen.findByText('Loaded child');
     expect(loadChildren).toHaveBeenCalledTimes(1);
@@ -669,7 +656,6 @@ describe('Tree lazy loading', () => {
 
     expect(loadChildren).toHaveBeenCalledTimes(1);
     expect(parent).not.toHaveAttribute('aria-busy');
-    // The server said "no children" — the node settles as a leaf.
     expect(parent).not.toHaveAttribute('aria-expanded');
   });
 
@@ -706,7 +692,6 @@ describe('Tree lazy loading', () => {
 
     await user.click(screen.getByText('Lazy parent'));
     await screen.findByRole('button', { name: /load failed/i });
-    // Collapse the failed node, then expand again — a fresh request fires.
     await user.click(screen.getByText('Lazy parent'));
     await user.click(screen.getByText('Lazy parent'));
     expect(await screen.findByText('Loaded child')).toBeInTheDocument();
@@ -725,7 +710,6 @@ describe('Tree lazy loading', () => {
     await user.click(screen.getByText('Lazy parent'));
     await screen.findByText('Loaded child');
 
-    // Controlled swap: the loaded key disappears — its cache dies with it.
     rerender(
       <Tree
         treeData={[{ key: 'fresh', title: 'Fresh parent' }]}
@@ -735,8 +719,6 @@ describe('Tree lazy loading', () => {
     expect(screen.queryByText('Loaded child')).not.toBeInTheDocument();
 
     rerender(<Tree treeData={lazyData} loadData={loadChildren} />);
-    // expandedKeys persisted through the swap — the cleared cache re-arms
-    // the load for the returning key without any further interaction.
     expect(await screen.findByText('Loaded child')).toBeInTheDocument();
     expect(loadChildren).toHaveBeenCalledTimes(2);
   });
@@ -782,7 +764,7 @@ describe('Tree lazy loading', () => {
     await screen.findByText('Loaded child 0');
 
     const checkboxes = screen.getAllByRole('checkbox');
-    await user.click(checkboxes[0]!); // Lazy parent
+    await user.click(checkboxes[0]!);
     expect(checkboxes[1]!).toHaveAttribute('aria-checked', 'true');
     expect(checkboxes[2]!).toHaveAttribute('aria-checked', 'true');
   });
@@ -839,11 +821,9 @@ describe('Tree search filtering', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Alpha folder')).toBeInTheDocument();
     expect(screen.getByText('Root')).toBeInTheDocument();
-    // Ancestors on the hit path are auto-expanded so the hit is visible.
     expect(
       screen.getByRole('treeitem', { name: /alpha folder/i })
     ).toHaveAttribute('aria-expanded', 'true');
-    // Non-matching subtrees are pruned entirely.
     expect(screen.queryByText('Beta folder')).not.toBeInTheDocument();
     expect(screen.queryByText('Other file')).not.toBeInTheDocument();
   });
@@ -852,11 +832,8 @@ describe('Tree search filtering', () => {
     render(<Tree treeData={searchData} searchValue='target' />);
     const marks = document.querySelectorAll('mark');
     expect(marks).toHaveLength(1);
-    expect(marks[0]!.textContent).toBe('Target'); // original casing kept
-    // The shared Mark slot: the same warning-subtle highlight chassis
-    // Highlight renders (incl. its forced-colors arm).
+    expect(marks[0]!.textContent).toBe('Target');
     expect(marks[0]).toHaveAttribute('data-slot', 'mark');
-    // The hit's title keeps its full text around the mark.
     expect(marks[0]!.parentElement).toHaveTextContent('Target file');
   });
 
@@ -908,7 +885,6 @@ describe('Tree search filtering', () => {
     rerender(
       <Tree treeData={searchData} searchValue='' expandedKeys={['root', 'beta']} />
     );
-    // The full tree returns — including subtrees the filter had pruned.
     expect(screen.getByText('Beta folder')).toBeInTheDocument();
     expect(screen.getByText('Other file')).toBeInTheDocument();
     expect(document.querySelector('mark')).toBeNull();
@@ -928,7 +904,6 @@ describe('Tree search filtering', () => {
     }));
     render(<Tree treeData={bigData} virtualized searchValue='needle' />);
 
-    // Only matched leaves + their ancestors land in the window.
     expect(screen.getByRole('treeitem', { name: /needle in 0/i })).toBeInTheDocument();
     expect(screen.getByRole('treeitem', { name: /group 0/i })).toBeInTheDocument();
     expect(

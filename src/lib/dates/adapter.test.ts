@@ -41,8 +41,6 @@ describe('getAdapter', () => {
   });
 
   it('throws RangeError for identifiers without a built-in adapter', () => {
-    // Runtime callers are not bound by the compile-time union; `chinese`
-    // is a real Intl calendar with no adapter here.
     const unknownCalendar = 'chinese' as unknown as HazeCalendarIdentifier;
     expect(() => getAdapter(unknownCalendar)).toThrow(RangeError);
   });
@@ -50,8 +48,6 @@ describe('getAdapter', () => {
 
 describe('adapter contract (shared invariants)', () => {
   it('fromGregorian/toGregorian round-trip identically across a shared sample', () => {
-    // Year starts, month ends, a leap day and mid-month dates across
-    // 2020–2030 — inside the tabulated range of both calendars.
     const samples = [
       new Date(2020, 0, 1),
       new Date(2022, 6, 30),
@@ -95,8 +91,6 @@ describe('adapter contract (shared invariants)', () => {
         expect(shifted.day).toBeLessThanOrEqual(
           adapter.getDaysInMonth(shifted.year, shifted.month)
         );
-        // The shifted parts must be a real date: converting back to a
-        // Date and reading its parts again returns them unchanged.
         expect(adapter.fromGregorian(adapter.toGregorian(shifted))).toEqual(
           shifted
         );
@@ -106,8 +100,6 @@ describe('adapter contract (shared invariants)', () => {
 
   it('exposes month names and an era label in every adapter', () => {
     for (const adapter of ADAPTERS) {
-      // Twelve names per cycle; ethiopic's cycle ends in the permanent
-      // thirteenth month Pagume.
       expect(adapter.monthNames('en')).toHaveLength(
         adapter.identifier === 'ethiopic' ? 13 : 12
       );
@@ -118,8 +110,6 @@ describe('adapter contract (shared invariants)', () => {
 });
 
 describe('clampMonthShift', () => {
-  // January 31, February 28 (2026 is not a leap year) — a fixed table
-  // keeps the helper unit independent of any real calendar.
   const gregorianLength = (_year: number, month: number) =>
     month === 1 ? 28 : 31;
 
@@ -139,8 +129,6 @@ describe('clampMonthShift', () => {
   });
 
   it('carries exactly like date-math addMonths on the default grid', () => {
-    // The monthsPerYear=12 default is documented as the date-math
-    // formula; pin one cross-year sample per sign of delta.
     for (const delta of [-14, 14]) {
       const shifted = clampMonthShift(
         { year: 2026, month: 0, day: 15 },
@@ -154,9 +142,6 @@ describe('clampMonthShift', () => {
   });
 
   it('shifts over a custom months-per-year grid', () => {
-    // Ethiopic shape: twelve 30-day months + a 5-day Pagume (index 12)
-    // — day 30 landing in Pagume clamps to 5, and Pagume + 1 carries
-    // into next year's Maskaram.
     const ethiopicLength = (_year: number, month: number) =>
       month === 12 ? 5 : 30;
     expect(
@@ -170,7 +155,6 @@ describe('clampMonthShift', () => {
 
 describe('foldFormatParts', () => {
   it('folds numeric part types with the month offset and skips the rest', () => {
-    // The islamic shape: 2026-01-01 = 1447-07-12 AH.
     const formatted: Intl.DateTimeFormatPart[] = [
       { type: 'year', value: '1447' },
       { type: 'literal', value: '-' },
@@ -183,8 +167,6 @@ describe('foldFormatParts', () => {
   });
 
   it('folds the five zoned-part types out of Intl order', () => {
-    // formatToParts emits literal separators and may carry dayPeriod
-    // parts; neither names a key of the target, so both fall through.
     const formatted: Intl.DateTimeFormatPart[] = [
       { type: 'month', value: '02' },
       { type: 'day', value: '17' },

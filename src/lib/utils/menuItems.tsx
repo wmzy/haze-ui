@@ -3,12 +3,6 @@ import type { ControlOrValue } from 'react-use-control';
 
 import { Fragment } from 'react';
 
-/**
- * Data-driven menu description shared by the Menu and DropdownMenu
- * families: an `items` array replaces composed children on the root.
- * The renderer is family-agnostic — each root passes its own component
- * record, so the two families keep their independent skins.
- */
 export type MenuDataItem =
   | {
       type: 'item';
@@ -18,7 +12,6 @@ export type MenuDataItem =
       danger?: boolean;
       icon?: ReactNode;
       kbdLabel?: ReactNode;
-      /** Stable React key; the array index is used when omitted. */
       key?: Key;
     }
   | {
@@ -34,7 +27,6 @@ export type MenuDataItem =
     }
   | {
       type: 'radio';
-      /** Value this option selects in its group. */
       value: string;
       label: ReactNode;
       disabled?: boolean;
@@ -45,12 +37,7 @@ export type MenuDataItem =
     }
   | {
       type: 'group';
-      /** Non-interactive heading above the group's items. */
       label?: ReactNode;
-      /**
-       * When set, the group is a radio group bound to this value —
-       * its `radio` children become one single-select cluster.
-       */
       value?: ControlOrValue<string>;
       onValueChange?: (value: string) => void;
       children: MenuDataItem[];
@@ -65,7 +52,6 @@ export type MenuDataItem =
       key?: Key;
     };
 
-/** The family's components the renderer composes `items` from. */
 type MenuDataFamily = {
   Item: ComponentType<{
     children: ReactNode;
@@ -117,11 +103,6 @@ type MenuDataFamily = {
   SubContent: ComponentType<{ children: ReactNode; className?: string }>;
 };
 
-/**
- * Renders a `MenuDataItem[]` through a family's components. Recursion:
- * `group` and `sub` render their `children` through the same walk, so
- * nested submenus compose to any depth.
- */
 export function renderMenuDataItems(
   items: MenuDataItem[],
   family: MenuDataFamily

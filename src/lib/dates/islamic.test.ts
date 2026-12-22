@@ -1,12 +1,5 @@
 import { islamicUmalquraAdapter } from './islamic';
 
-/**
- * Authoritative Gregorian → Umm al-Qura pairs. Values verified against
- * Node 22 full-ICU `Intl.DateTimeFormat('en-u-ca-islamic-umalqura')
- * .formatToParts` (UTC civil timeline) and stable across ICU versions —
- * the Umm al-Qura tabulation is frozen observational data. 2022-07-30
- * being 1444-01-01 (a Hijri new year) is an extra structural anchor.
- */
 const FIXED_PAIRS: readonly {
   gregorian: { year: number; month: number; day: number };
   hijri: { year: number; month: number; day: number };
@@ -42,9 +35,6 @@ describe('islamicUmalquraAdapter', () => {
   });
 
   it('round-trips every day of 2020–2030', () => {
-    // Dense sweep across year boundaries, month ends, leap days — every
-    // conversion must land back on the exact local civil date it
-    // started from (both directions agree with Intl everywhere).
     for (let t = Date.UTC(2020, 0, 1); t <= Date.UTC(2030, 11, 31); t += 86400000) {
       const utc = new Date(t);
       const local = new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
@@ -66,8 +56,6 @@ describe('islamicUmalquraAdapter', () => {
   });
 
   it('reads the local civil date, not the UTC instant', () => {
-    // 2026-01-01 local is 1447-07-12 in every zone: parts follow the
-    // wall clock because the conversion reads local fields first.
     expect(islamicUmalquraAdapter.fromGregorian(new Date(2026, 0, 1, 23, 59))).toEqual({
       year: 1447,
       month: 6,
@@ -76,12 +64,6 @@ describe('islamicUmalquraAdapter', () => {
   });
 
   it('reports 29/30-day months and 354/355-day years (Umm al-Qura tables)', () => {
-    // Month lengths of 1446–1450 AH from ICU's tabulation:
-    //   1446: 29,30,30,30,29,30,30,29,29,30,29,29  (354)
-    //   1447: 30,29,30,30,30,29,30,29,30,29,30,29  (355)
-    //   1448: 29,30,29,30,30,29,30,30,29,30,29,30  (355)
-    //   1449: 29,29,30,29,30,29,30,30,29,30,30,29  (354)
-    //   1450: 30,29,30,29,29,30,29,30,29,30,30,29  (354)
     for (const year of [1446, 1447, 1448, 1449, 1450]) {
       let yearLength = 0;
       for (let month = 0; month < 12; month++) {
@@ -96,8 +78,6 @@ describe('islamicUmalquraAdapter', () => {
   });
 
   it('keeps month starts contiguous (probe method is exact)', () => {
-    // Day 1 of month m+1 must be exactly `daysInMonth(m)` days after
-    // day 1 of month m — the day-1 anchor probe cannot be off.
     for (let year = 1446; year <= 1450; year++) {
       for (let month = 0; month < 12; month++) {
         const next = islamicUmalquraAdapter.addMonths({ year, month, day: 1 }, 1);
@@ -126,25 +106,21 @@ describe('islamicUmalquraAdapter', () => {
   });
 
   it('shifts months with year carry and truncates the day', () => {
-    // 1447-07 has 29 days, so 1447-07-30 + 1 clamps to 1447-08-29.
     expect(islamicUmalquraAdapter.addMonths({ year: 1447, month: 6, day: 30 }, 1)).toEqual({
       year: 1447,
       month: 7,
       day: 29,
     });
-    // Year carry into a 29-day month: day survives intact.
     expect(islamicUmalquraAdapter.addMonths({ year: 1447, month: 11, day: 29 }, 1)).toEqual({
       year: 1448,
       month: 0,
       day: 29,
     });
-    // Day 30 into a 30-day month two months away.
     expect(islamicUmalquraAdapter.addMonths({ year: 1447, month: 6, day: 30 }, 2)).toEqual({
       year: 1447,
       month: 8,
       day: 30,
     });
-    // Backwards: 1447-03 has 30 days, 1447-02 has 29.
     expect(islamicUmalquraAdapter.addMonths({ year: 1447, month: 2, day: 30 }, -1)).toEqual({
       year: 1447,
       month: 1,
@@ -170,7 +146,6 @@ describe('islamicUmalquraAdapter', () => {
   it('lists month names per locale and style', () => {
     const en = islamicUmalquraAdapter.monthNames();
     expect(en).toHaveLength(12);
-    // 2026-01-01 is mid-Rajab 1447 (month index 6), pinning the mapping.
     expect(en[0]).toBe('Muharram');
     expect(en[6]).toBe('Rajab');
     expect(en[11]).toBe('Dhuʻl-Hijjah');

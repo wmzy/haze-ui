@@ -24,7 +24,6 @@ describe('TagInput', () => {
         aria-describedby="haze-field-1-error"
       />
     );
-    // FormItem 桥依赖 id 落在可聚焦元素上（<label htmlFor> 才能接通）
     const input = document.getElementById('haze-field-1');
     expect(input).toBe(screen.getByRole('textbox'));
     expect(container.firstChild).not.toHaveAttribute('id');
@@ -91,8 +90,6 @@ describe('TagInput', () => {
   });
 
   it('describes the tag count on the input aria-label', () => {
-    // Uncontrolled default: value only seeds on mount, so use fresh
-    // renders per case.
     const first = render(<TagInput value={['react']} placeholder="Add tag" />);
     expect(screen.getByRole('textbox')).toHaveAttribute(
       'aria-label',
@@ -116,7 +113,6 @@ describe('TagInput', () => {
     render(<TagInput value={['react', 'vue', 'ng']} />);
     const input = screen.getByRole('textbox');
     await user.type(input, '{Backspace}');
-    // 'ng' removed; focus lands on the new last tag's remove button
     expect(screen.getByRole('button', { name: 'Remove vue' })).toHaveFocus();
   });
 
@@ -148,7 +144,6 @@ describe('TagInput', () => {
     render(<TagInput value={['react', 'vue', 'ng']} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: 'Remove vue' }));
     expect(onChange).toHaveBeenCalledWith(['react', 'ng']);
-    // the tag after the removed one shifts into its place and takes focus
     expect(screen.getByRole('button', { name: 'Remove ng' })).toHaveFocus();
   });
 
@@ -231,7 +226,6 @@ describe('TagInput native form participation', () => {
 
     const unnamed = render(<TagInput value={['react']} />);
     expect(unnamed.container.querySelector("[data-slot='native-input']")).toBeNull();
-    // the inner draft input never carries the field name
     expect(unnamed.container.querySelector('input')).not.toHaveAttribute('name');
   });
 });

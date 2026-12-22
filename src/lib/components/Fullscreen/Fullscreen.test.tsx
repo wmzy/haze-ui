@@ -6,7 +6,6 @@ import { Button } from '../Button';
 
 import Fullscreen from './Fullscreen';
 
-/** jsdom has no Fullscreen API — install it around the elements under test. */
 let fullscreenElement: Element | null = null;
 
 function installFullscreen(element: HTMLElement) {
@@ -57,7 +56,6 @@ describe('Fullscreen', () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(true);
 
-    // the browser exits on its own (Esc) — change reports back
     act(() => {
       void document.exitFullscreen();
     });
@@ -102,12 +100,10 @@ describe('Fullscreen', () => {
     render(<Controlled />);
     expect(screen.getByTestId('mirror')).toHaveTextContent('[false]');
 
-    // external write drives the API…
     await user.click(screen.getByRole('button', { name: 'force on' }));
     expect(request).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('mirror')).toHaveTextContent('[true]');
 
-    // …and a browser-side exit writes back to the parent
     act(() => {
       void document.exitFullscreen();
     });

@@ -6,14 +6,6 @@ type ListProps = {
   variant?: 'unordered' | 'ordered' | 'none';
   className?: string;
   children: ReactNode;
-  /**
-   * Explicit load-more area rendered as the final list item. Zero
-   * policy: the consumer decides what appears — a "Load more" button, a
-   * skeleton, a spinner. Pair it with whatever triggers the next page:
-   * the consumer's own scroll logic (e.g. VirtualList `onEndReached`
-   * driving the data) or a plain button inside the slot; the slot itself
-   * has no behavior.
-   */
   loadMore?: ReactNode;
 };
 

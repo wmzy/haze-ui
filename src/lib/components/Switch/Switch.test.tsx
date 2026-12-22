@@ -153,7 +153,6 @@ describe('Switch native form participation', () => {
   it('renders no bridge input and keeps name off the button without name', () => {
     const {container} = render(<Switch checked aria-label="Notifications" />);
     expect(container.querySelector("[data-slot='native-input']")).toBeNull();
-    // a <button>'s own name would be submitter-scoped — must not leak there
     expect(screen.getByRole('switch')).not.toHaveAttribute('name');
   });
 

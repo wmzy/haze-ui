@@ -1,27 +1,4 @@
-/**
- * Shared calendar-date math for the date-picker family (Calendar,
- * Datepicker, DateRangePicker, DateField, Schedule and the dates/
- * multi-calendar adapters), extracted from Calendar.tsx.
- *
- * Semantics — naive local civil time:
- *
- * - Every `(year, month, day)` triple denotes a civil calendar date realized
- *   as a *local* Date at midnight via `new Date(year, month, day)`. The UTC
- *   constructor (`new Date(Date.UTC(…))`) is deliberately never used, and
- *   `new Date('YYYY-MM-DD')` — which parses as UTC midnight and therefore
- *   shifts a day in zones behind UTC — is never a source of truth here.
- * - DST transitions move wall-clock hours (typically 02:00/03:00), never
- *   midnight, so constructing a local midnight and reading back
- *   `getFullYear`/`getMonth`/`getDate` round-trips exactly even on
- *   spring-forward and fall-back days.
- * - Months are 0-based (`Date#getMonth` semantics: 0 = January, 11 =
- *   December). All functions are pure: they only read the local zone to
- *   query weekdays of civil dates they constructed themselves, and never
- *   normalize dates through out-of-range days (the classic
- *   `new Date(y, m + 1, 31)` rollover hazard).
- */
 
-/** One cell of the Calendar grid; `outside` marks days of adjacent months. */
 export type CalendarCell = {
   day: number;
   month: number;
@@ -29,23 +6,10 @@ export type CalendarCell = {
   outside: boolean;
 };
 
-/**
- * Number of days in a month, via day 0 of the following month
- * (`new Date(year, month + 1, 0).getDate()`). Out-of-range months
- * normalize through the Date constructor, so `month` may be `-1` or `12`
- * and still yields the true length of the adjacent month.
- */
 export function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
 
-/**
- * Shift a `(year, month)` view by `delta` months with year carry, e.g.
- * `(2026, 11) + 1 → { year: 2027, month: 0 }`. Pure integer arithmetic on
- * the month index — no Date is constructed, so navigating from a long month
- * into a short one (Jan 31 → February) can never roll a phantom day 29–31
- * over into the next month the way `new Date(y, m + 1, 31)` would.
- */
 export function addMonths(
   year: number,
   month: number,
@@ -55,13 +19,6 @@ export function addMonths(
   return { year: Math.floor(total / 12), month: ((total % 12) + 12) % 12 };
 }
 
-/**
- * Number of leading cells (previous-month days) before day 1 of the month,
- * for a grid whose first column is `weekStart` (`Date#getDay` semantics:
- * 0 = Sunday, 1 = Monday). The weekday of day 1 is read from the
- * local-midnight Date of that civil date; DST never moves midnight, so the
- * offset is stable across transitions.
- */
 export function getLeadingDays(
   year: number,
   month: number,
@@ -71,13 +28,6 @@ export function getLeadingDays(
   return (firstDayOfWeek - weekStart + 7) % 7;
 }
 
-/**
- * Flat list of grid cells for one month view: `getLeadingDays` previous-month
- * days, then every day of the month itself, then just enough next-month days
- * to complete the final week row. When the month already fills its rows
- * exactly (e.g. a Sunday-first February with 28 days), no padding row is
- * added. The result length is always a multiple of 7.
- */
 export function buildMonthCells(
   year: number,
   month: number,
@@ -110,53 +60,29 @@ export function buildMonthCells(
   return cells;
 }
 
-/* Legacy weekday headers, indexed 0 = Sunday … 6 = Saturday. Kept for the
-   no-locale default: Intl "short" weekday names differ ("Sun" vs "Su") and
-   the default rendering must stay unchanged. */
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-/* getWeekInfo is a recent Intl addition — treat it as optional so engines
-   without it fall back to the legacy Sunday-first grid. */
 type WeekInfoSource = { getWeekInfo?: () => { firstDay: number } };
 
-/**
- * First day of the week (`Date#getDay` semantics: 0 = Sunday, 1 =
- * Monday) for a locale: the explicit `weekStartsOn` when given, else
- * the locale's CLDR week info via Intl, with the legacy Sunday-first
- * grid whenever the locale is absent, unknown, or reports nothing.
- */
 export function resolveWeekStart(
   locale: string | undefined,
   weekStartsOn: 0 | 1 | undefined
 ) {
   if (weekStartsOn !== undefined) return weekStartsOn;
-  // Without an explicit locale keep the legacy Sunday-first grid: Intl
-  // resolves the pseudo-tag 'default' to Monday-first, which would silently
-  // change the existing layout.
   if (locale === undefined) return 0;
   try {
     const firstDay = (new Intl.Locale(locale) as WeekInfoSource).getWeekInfo?.()
       .firstDay;
-    // Intl reports 7 for a Sunday start; the grid works on Date#getDay()
-    // semantics where 0 = Sunday.
     return firstDay === undefined || firstDay === 7 ? 0 : firstDay;
   } catch {
-    // Unknown locale tag — fall back to the legacy grid.
     return 0;
   }
 }
 
-/**
- * Seven weekday header labels starting at `weekStart` — the legacy
- * two-letter names when no locale is given (Intl "short" weekday names
- * differ, "Sun" vs "Su", and the default rendering must stay
- * unchanged), else the locale's Intl "short" names.
- */
 export function getWeekdayLabels(locale: string | undefined, weekStart: number) {
   if (locale === undefined) {
     return Array.from({ length: 7 }, (_, i) => WEEKDAYS[(weekStart + i) % 7]!);
   }
-  // 2024-01-07 is a Sunday; index 0…6 map to Sunday…Saturday.
   const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const byDay = Array.from({ length: 7 }, (_, day) =>
     fmt.format(new Date(2024, 0, 7 + day))
@@ -164,20 +90,10 @@ export function getWeekdayLabels(locale: string | undefined, weekStart: number) 
   return Array.from({ length: 7 }, (_, i) => byDay[(weekStart + i) % 7]!);
 }
 
-/**
- * Local-midnight Date of `date`'s civil date — the civil triple with
- * the time-of-day dropped (DST never moves midnight, so the result
- * always round-trips its civil date).
- */
 export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-/**
- * Shift a Date by whole civil days, keeping the hour and minute.
- * Seconds and milliseconds drop — minute resolution, the schedule
- * grids' own.
- */
 export function addDays(date: Date, amount: number): Date {
   return new Date(
     date.getFullYear(),
@@ -188,11 +104,6 @@ export function addDays(date: Date, amount: number): Date {
   );
 }
 
-/**
- * Shift a Date by whole minutes, crossing civil days as the wall clock
- * rolls. Seconds and milliseconds drop — minute resolution, the
- * schedule grids' own.
- */
 export function addMinutes(date: Date, amount: number): Date {
   return new Date(
     date.getFullYear(),
@@ -203,10 +114,6 @@ export function addMinutes(date: Date, amount: number): Date {
   );
 }
 
-/**
- * True when two Dates share the same local civil date — triple equality
- * of year, month and day, never instant equality.
- */
 export function isSameDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -215,13 +122,6 @@ export function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
-/**
- * Shift a Date by whole calendar months with year carry, truncating the
- * day to the target month's length (Jan 31 + 1 → Feb 28/29) and
- * dropping the time-of-day — the Date-based counterpart of
- * {@link addMonths}: the month carry rides that helper's pure integer
- * arithmetic, never a Date rollover.
- */
 export function addMonthsToDate(date: Date, amount: number): Date {
   const shifted = addMonths(date.getFullYear(), date.getMonth(), amount);
   const day = Math.min(
@@ -231,27 +131,8 @@ export function addMonthsToDate(date: Date, amount: number): Date {
   return new Date(shifted.year, shifted.month, day);
 }
 
-/** ISO 8601 week identity of a civil date: the week number together with
- * the ISO week-numbering **year** it belongs to. Days at the calendar
- * year's edges borrow the neighbor year's numbering, so `year` here is
- * not necessarily the civil date's own year (2025-12-31 is week 1 of
- * 2026; 2027-01-01 is week 53 of 2026). */
 export type ISOWeek = { year: number; week: number };
 
-/**
- * Full ISO 8601 week identity of a civil date (the week number plus the
- * ISO week-numbering year the week belongs to). ISO weeks run Monday–
- * Sunday and week 1 is the week containing the year's first Thursday,
- * so days at the year's edges borrow the neighbor year's numbering
- * (2025-12-31 is week 1 of 2026; 2027-01-01 is week 53 of 2026). The
- * weekday is read from the local-midnight Date of the civil triple (a
- * calendar date's weekday is a civil property, identical in every
- * zone); the day arithmetic then moves to UTC milliseconds — whole-day
- * multiples with no DST drift — to reach the week's Thursday, whose
- * year is the ISO year, and counts seven-day spans from that ISO
- * year's January 1. That Thursday's identity is what `"YYYY-Www"`
- * values (see {@link formatWeekValue}) number weeks against.
- */
 export function getISOWeek(
   year: number,
   month: number,
@@ -265,17 +146,6 @@ export function getISOWeek(
   return { year: isoYear, week: Math.floor(days / 7) + 1 };
 }
 
-/**
- * Monday of an ISO week as a civil date — the anchor
- * `picker="week"` derives its month view and row highlight from. January
- * 4 always sits in week 1 (the first-Thursday rule), so Monday of week 1
- * is `Jan 4 − (Jan 4's ISO weekday − 1)`; every later week adds whole
- * seven-day spans. All arithmetic rides UTC milliseconds (whole days, no
- * DST drift); the result is read back as a civil triple. Weeks beyond the
- * year's last (52 or 53 per the ISO calendar) resolve into the neighbor
- * year — callers validate with a `getISOWeek` round-trip (see
- * {@link parseWeekValue}).
- */
 export function getISOWeekStartDate(
   isoYear: number,
   week: number
@@ -293,13 +163,6 @@ export function getISOWeekStartDate(
   };
 }
 
-/**
- * Format a civil date as the `"YYYY-MM-DD"` string Calendar uses as its
- * value. Value semantics: the string denotes the **local** civil date — it
- * is a plain calendar date, not a UTC timestamp (parsing it with
- * `new Date('YYYY-MM-DD')` yields UTC midnight and shifts a day in zones
- * behind UTC). Pure string math; no Date construction.
- */
 export function formatDate(
   year: number,
   month: number,
@@ -308,14 +171,6 @@ export function formatDate(
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/**
- * Format a Date's local civil date as the `"YYYY-MM-DD"` value string —
- * {@link formatDate} applied to the Date's own year/month/day triple with
- * the time-of-day dropped (the projection the Schedule grids key their
- * day maps by and the pickers derive a controlled value's date part
- * through). Never `Date#toISOString`: that serializes the UTC instant
- * and shifts a day in zones behind UTC.
- */
 export function formatDateOf(date: Date): string {
   return formatDate(
     date.getFullYear(),
@@ -324,19 +179,10 @@ export function formatDateOf(date: Date): string {
   );
 }
 
-/**
- * Format a month as the `"YYYY-MM"` string Calendar's `picker="month"`
- * mode uses as its value. Pure string math; no Date construction.
- */
 export function formatMonthValue(year: number, month: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
-/**
- * Parse a `"YYYY-MM"` month-picker value (`{@link formatMonthValue}`'s
- * inverse). Returns `null` unless the month is `01`…`12`; anything with
- * another shape (`"2026-3"`, `"2026-03-15"`, malformed input) is rejected.
- */
 export function parseMonthValue(
   value: string
 ): { year: number; month: number } | null {
@@ -348,19 +194,10 @@ export function parseMonthValue(
   return { year, month };
 }
 
-/**
- * Format a quarter as the `"YYYY-Qn"` string Calendar's
- * `picker="quarter"` mode uses as its value, with `quarter` 1-based
- * (`2026` Q1 → `"2026-Q1"`).
- */
 export function formatQuarterValue(year: number, quarter: number): string {
   return `${year}-Q${quarter}`;
 }
 
-/**
- * Parse a `"YYYY-Qn"` quarter-picker value (`{@link formatQuarterValue}`'s
- * inverse). Returns `null` unless `n` is 1…4.
- */
 export function parseQuarterValue(
   value: string
 ): { year: number; quarter: number } | null {
@@ -369,44 +206,20 @@ export function parseQuarterValue(
   return { year: Number(match[1]), quarter: Number(match[2]) };
 }
 
-/**
- * Format a year as the `"YYYY"` string Calendar's `picker="year"` mode
- * uses as its value.
- */
 export function formatYearValue(year: number): string {
   return String(year);
 }
 
-/**
- * Parse a `"YYYY"` year-picker value (`{@link formatYearValue}`'s
- * inverse). Returns `null` for anything that is not exactly four digits.
- */
 export function parseYearValue(value: string): { year: number } | null {
   const match = /^(\d{4})$/.exec(value);
   if (!match) return null;
   return { year: Number(match[1]) };
 }
 
-/**
- * Format an ISO week as the `"YYYY-Www"` string Calendar's
- * `picker="week"` mode uses as its value (`isoYear` is the ISO
- * week-numbering year — not necessarily the civil year of every day in
- * the week — and `week` is 1-based, zero-padded: 2026 week 37 →
- * `"2026-W37"`). Pure string math; no Date construction.
- */
 export function formatWeekValue(isoYear: number, week: number): string {
   return `${isoYear}-W${String(week).padStart(2, '0')}`;
 }
 
-/**
- * Parse a `"YYYY-Www"` week-picker value (`{@link formatWeekValue}`'s
- * inverse). Accepts weeks `01`…`53` shape-wise, then rejects the ones
- * that do not exist in the given ISO year via a round-trip: 2025 is a
- * 52-week year, so `"2025-W53"` resolves to a Monday that belongs to
- * 2026 week 1 and is rejected. Anything with another shape
- * (`"2026-W1"`, `"2026-w05"`, a date/month/quarter serialization) is
- * rejected outright.
- */
 export function parseWeekValue(value: string): ISOWeek | null {
   const match = /^(\d{4})-W(\d{2})$/.exec(value);
   if (!match) return null;
@@ -419,14 +232,6 @@ export function parseWeekValue(value: string): ISOWeek | null {
   return { year, week };
 }
 
-/**
- * Monday of the ISO week a `"YYYY-Www"` week-picker value names, as a
- * local-midnight Date — `parseWeekValue` feeding `getISOWeekStartDate`,
- * with the returned civil triple constructed as a Date. Returns `null`
- * for anything that is not a real ISO week string (the same values
- * `parseWeekValue` rejects), so callers are free to fall back to their
- * own parsing.
- */
 export function weekStartDate(value: string): Date | null {
   const week = parseWeekValue(value);
   if (!week) return null;
@@ -434,15 +239,6 @@ export function weekStartDate(value: string): Date | null {
   return new Date(monday.year, monday.month, monday.day);
 }
 
-/**
- * Parse a `"YYYY-MM-DD"` value string into a local-midnight Date — the
- * inverse of {@link formatDate} and the only safe way to turn a value into
- * a Date (`new Date('YYYY-MM-DD')` parses as UTC midnight and shifts a
- * day in zones behind UTC, e.g. `'2026-03-01'` lands on local Feb 28 in
- * America/New_York). Returns `null` for anything that is not a real
- * calendar date (`'2026-02-30'`, `'2026-13-01'`, malformed input),
- * leaving the caller free to fall back to today.
- */
 export function parseCivilDate(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;
@@ -452,9 +248,6 @@ export function parseCivilDate(value: string): Date | null {
   if (month < 0 || month > 11) return null;
   if (day < 1 || day > getDaysInMonth(year, month)) return null;
   const date = new Date(year, month, day);
-  // Belt and braces: a local midnight always round-trips its civil date
-  // (DST never moves midnight), so any drift means an invalid input
-  // slipped through the arithmetic checks above.
   if (
     date.getFullYear() !== year ||
     date.getMonth() !== month ||

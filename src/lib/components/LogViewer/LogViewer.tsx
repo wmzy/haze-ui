@@ -19,22 +19,10 @@ type LogEntry = {
 type LogViewerProps = {
   logs: LogEntry[];
   filter?: ControlOrValue<LogLevel | null>;
-  /**
-   * Infinite-scroll trigger on the log body's scrollport: fired when the
-   * scroll position comes within 200px of the end. Entering the zone
-   * fires once; staying inside does not re-fire; scrolling back out
-   * re-arms, and growth of the rendered (filtered) entries re-arms too,
-   * so a still-short list chains straight into the next page. Typical
-   * use: append the next page of `logs`. Ignored when not provided.
-   */
   onLoadMore?: () => void;
   className?: string;
 };
 
-// Outer chrome and header band shared with DiffViewer
-// (utils/mono-panel-skin); the toolbar keeps only its filter-row gap —
-// text-xs inherits from the monoPanelBase wrapper. The classes below
-// are family deltas.
 const toolbarGap = css`
   gap: var(--haze-space-1);
 `;
@@ -97,8 +85,6 @@ const messageStyle = css`
   color: var(--haze-color-text);
 `;
 
-/* Empty-state message: messageStyle's layout with the muted tone —
-   declared after it so the later rule wins the color cascade. */
 const emptyMessage = css`
   color: var(--haze-color-text-muted);
 `;
@@ -122,9 +108,6 @@ export default function LogViewer({ logs, filter: filterControl, onLoadMore, cla
     [logs, filter],
   );
 
-  // The body is a plain scroll container (not virtualized), so the
-  // end-reached trigger rides its own scrollport; `contentUnits` tracks
-  // the rendered entries so filtering counts, not just `logs` growth.
   useEndReached({
     ref: bodyRef,
     onEndReached: onLoadMore,

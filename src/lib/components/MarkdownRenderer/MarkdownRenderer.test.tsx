@@ -1,6 +1,3 @@
-// Explicit vitest expect: jest-axe's @types/jest pollutes the global
-// expect (jest.Expect), whose call signature drops the optional
-// message argument used below.
 import { expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
@@ -73,8 +70,6 @@ describe('MarkdownRenderer', () => {
         content={'# Title\n\nSome **bold** text and a [link](https://example.com).\n\n- item 1\n- item 2'}
       />
     );
-    // 'region' fires for any content outside a landmark — an artifact of
-    // the bare test document, not the component.
     const results = await axe(document.body, {
       rules: { region: { enabled: false } },
     });
@@ -89,7 +84,6 @@ describe('MarkdownRenderer XSS hardening', () => {
     expect(a).toBeInTheDocument();
     expect(a).toHaveAttribute('href', '#');
     expect(container.innerHTML).not.toContain('javascript');
-    // The link text survives the downgrade.
     expect(screen.getByText('click')).toBeInTheDocument();
   });
 
@@ -101,12 +95,9 @@ describe('MarkdownRenderer XSS hardening', () => {
       ['[ok](#section)', '#section'],
       ['[bad](javascript:alert(1))', '#'],
       ['[bad](JavaScript:alert(1))', '#'],
-      // The browser URL parser strips embedded tab/CR/LF before matching
-      // schemes — the whitelist must not let this through as "relative".
       ['[bad](java\tscript:alert(1))', '#'],
       ['[bad](data:text/html;base64,PHNjcmlwdD4)', '#'],
       ['[bad](vbscript:msgbox)', '#'],
-      // Protocol-relative inherits the page protocol — refused.
       ['[bad](//evil.example.com)', '#'],
     ];
     for (const [content, href] of cases) {
@@ -154,9 +145,6 @@ describe('MarkdownRenderer XSS hardening', () => {
   });
 });
 
-// ≥20KB of mixed headings / lists / code blocks, streamed as 200 chunks
-// cut at fixed width — deliberately NOT aligned with block boundaries,
-// so chunks routinely land mid-paragraph and mid-fence.
 function buildCorpus() {
   const sections = Array.from({ length: 40 }, (_, s) =>
     [
@@ -184,11 +172,6 @@ function buildCorpus() {
   return { full, prefixes, chunkCount };
 }
 
-// The two corpus-driven streaming tests rerender a 20KB document 200
-// times through jsdom's innerHTML pipeline (~2s on a dev machine, 2-3x
-// that on a shared CI runner) — well over the 5s default test timeout.
-// The assertions are structural counters, not wall-clock, so a generous
-// timeout only absorbs runner speed, never a perf regression.
 describe('MarkdownRenderer incremental streaming', () => {
   it('re-parses only the active tail block per chunk, not the whole document', () => {
     const { full, prefixes, chunkCount } = buildCorpus();
@@ -197,8 +180,6 @@ describe('MarkdownRenderer incremental streaming', () => {
     expect(chunkCount).toBe(200);
     expect(blockCount).toBeGreaterThan(100);
 
-    // Pre-incremental baseline: the old `useMemo(() => parseMarkdown(content),
-    // [content])` ran one FULL-document parse per chunk — quadratic work.
     parseStats.calls = 0;
     parseStats.chars = 0;
     for (const prefix of prefixes) parseMarkdown(prefix);
@@ -214,19 +195,13 @@ describe('MarkdownRenderer incremental streaming', () => {
     const newCalls = parseStats.calls;
     const newChars = parseStats.chars;
 
-    // Structural bounds — counters, no wall-clock timing. Each chunk may
-    // re-parse only the tail block (plus first parses of newly completed
-    // blocks): linear in blocks + chunks, never chunk×document.
     expect(newCalls).toBeLessThanOrEqual(blockCount + chunkCount + 4);
     expect(newChars).toBeLessThanOrEqual(full.length * 3);
 
-    // The corpus genuinely exercises the quadratic path…
     expect(oldCalls).toBe(chunkCount);
     expect(oldChars).toBeGreaterThan(full.length * 50);
-    // …and the incremental renderer avoids it by an order of magnitude.
     expect(newChars * 10).toBeLessThan(oldChars);
 
-    // Completion: the streamed final render contains the whole document.
     rerender(<MarkdownRenderer content={full} />);
     expect(container.querySelectorAll('h2')).toHaveLength(40);
     expect(container.textContent).toContain('value39_7');
@@ -244,10 +219,6 @@ describe('MarkdownRenderer incremental streaming', () => {
   }, 30_000);
 
   it('keeps unpaired-backtick regions fused (bug-for-bug parity while streaming)', () => {
-    // An inline code span crossing a blank line must not become a block
-    // boundary mid-stream: splitBlocks holds the region together until
-    // parity returns to even, so streaming matches one-shot parsing at
-    // every prefix.
     const full = 'before `tick\n\nafter` end\n\n- item 1\n- item 2';
     const { container, rerender } = render(<MarkdownRenderer content='' />);
     for (let i = 1; i <= full.length; i++) {

@@ -7,8 +7,6 @@ import { expect } from 'vitest';
 
 import * as icons from './index';
 
-// The curation contract: exactly these 100 glyphs, alphabetical. Adding or
-// dropping one is a deliberate API change — update this list with intent.
 const CURATED_ICONS = [
   'ArrowDown',
   'ArrowLeft',
@@ -121,8 +119,6 @@ describe('haze-ui/icons', () => {
   });
 
   it('imports every curated icon from lucide-react as a renderable component', () => {
-    // lucide icons are forwardRef exotics (typeof 'object'), so the shape
-    // check is the render itself: every glyph must mount an <svg>.
     const barrel = icons as unknown as Record<string, unknown>;
     for (const name of CURATED_ICONS) {
       const IconComponent = barrel[name] as ComponentType<SVGProps<SVGSVGElement>>;

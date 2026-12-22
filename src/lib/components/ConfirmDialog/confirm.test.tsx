@@ -5,9 +5,6 @@ import { expect } from 'vitest';
 import { confirm } from './confirm';
 
 beforeEach(() => {
-  // jsdom does not implement showModal/close for HTMLDialogElement (same
-  // stub shape as Dialog.test.tsx; ConfirmDialog now renders a native
-  // <dialog> through the shared shell).
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement
   ) {
@@ -24,7 +21,6 @@ describe('confirm()', () => {
     const pending = confirm({ title: 'Delete?', children: 'This cannot be undone.' });
     expect(await screen.findByRole('dialog', { name: 'Delete?' })).toBeInTheDocument();
     expect(screen.getByText('This cannot be undone.')).toBeInTheDocument();
-    // settle so the promise/host cleanup doesn't leak across tests
     const user = userEvent.setup();
     await user.click(screen.getByText('Cancel'));
     expect(await pending).toBe(false);

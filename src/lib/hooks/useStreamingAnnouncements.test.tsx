@@ -45,8 +45,6 @@ describe('useStreamingAnnouncements', () => {
       vi.advanceTimersByTime(1);
     });
     expect(result.current).toBe('one');
-    // mid-interval, content growth stays silent — per-change updates are
-    // exactly what the throttle exists to suppress
     text = 'two';
     act(() => {
       vi.advanceTimersByTime(199);
@@ -67,8 +65,6 @@ describe('useStreamingAnnouncements', () => {
       vi.advanceTimersByTime(100);
     });
     expect(result.current).toBe('same');
-    // equal text makes setState bail without a re-render — the next
-    // boundary must still fire and pick up the growth
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -113,7 +109,6 @@ describe('useStreamingAnnouncements', () => {
     );
     rerender({ active: false });
     expect(result.current).toBe('the full answer');
-    // settled: nothing further mutates the region
     act(() => {
       vi.advanceTimersByTime(5000);
     });
@@ -160,7 +155,6 @@ describe('useStreamingAnnouncements', () => {
     expect(result.current).toBe('first');
     text = 'second';
     rerender({ resetKey: 'second-stream' });
-    // blanked during the render that observed the change, then re-cued
     expect(result.current).toBe('Generating');
     act(() => {
       vi.advanceTimersByTime(1200);
@@ -174,7 +168,6 @@ describe('useStreamingAnnouncements', () => {
     );
     expect(result.current).toBe('Generating');
     unmount();
-    // the pending snapshot would fire setState on an unmounted hook
     expect(() =>
       act(() => {
         vi.advanceTimersByTime(5000);

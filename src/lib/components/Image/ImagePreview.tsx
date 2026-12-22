@@ -26,50 +26,23 @@ import { useMergedRefs } from '../../utils/refs';
 import { usePointerDrag } from '../../utils/use-pointer-drag';
 import { quietIconButton } from '../../utils/quiet-button-skin';
 
-/**
- * Fullscreen preview overlay for Image (`preview` prop) and for
- * ImagePreviewGroup's shared gallery. Internal part — not exported from
- * the directory barrel: it has no standalone use, every knob rides on
- * Image's `preview` config or the group's.
- *
- * Rendered as a native `<dialog>` whose lifecycle (focus scope,
- * showModal/animated close, Esc/backdrop/native-close trio) rides
- * utils/native-dialog's `useNativeDialogShell` — the same primitive as
- * Dialog.tsx — with `onShown` keeping the custom initial focus. The
- * shared `open` control comes from the parent (Image or the group) so
- * the thumbnail's click can drive it.
- */
 
 const SCALE_MIN = 0.25;
 const SCALE_MAX = 4;
 const SCALE_STEP = 0.25;
 const ROTATE_STEP = 90;
 
-/** Keeps zoom inside the 25%–400% window (binary-exact at 0.25 steps). */
 const clampScale = (value: number): number =>
   Math.min(SCALE_MAX, Math.max(SCALE_MIN, value));
 
 type ImagePreviewProps = {
   src: string;
   alt: string;
-  /** Shared open state — Image passes its control so both ends drive it. */
   open?: ControlOrValue<boolean>;
-  /** Zoom buttons, wheel zoom and drag pan are available (default true). */
   zoom?: boolean;
-  /** The rotate control is available (default true). */
   rotate?: boolean;
-  /**
-   * Gallery entries, handed over by ImagePreviewGroup. Two or more
-   * switch the overlay into gallery mode: prev/next arrows flanking the
-   * image, an `n / total` counter in the toolbar, ArrowLeft/ArrowRight
-   * keys (wrap-around at both ends) and — unless `showThumbnails` is
-   * false — a keyboard-focusable thumbnail strip that stays in sync
-   * with the active entry.
-   */
   images?: readonly GalleryImage[];
-  /** Active gallery entry, shared with the group (defaults to 0). */
   index?: ControlOrValue<number>;
-  /** The thumbnail strip is rendered in gallery mode (default true). */
   showThumbnails?: boolean;
 };
 
@@ -87,10 +60,6 @@ const overlay = css`
   margin: 0;
   overflow: hidden;
 
-  /* Layout lives on the open state only: an author-level display
-     declaration would beat the UA sheet's
-     dialog:not([open]) { display: none } and paint the closed overlay
-     in flow, shoving following content a viewport down. */
   &[open] {
     display: flex;
     align-items: center;
@@ -163,18 +132,10 @@ const imgPanning = css`
   cursor: grabbing;
 `;
 
-/* Transform transitions animate toolbar/wheel zoom and rotation. Skipped
-   while dragging (each pan frame would fight the 200ms transition) and
-   automatically collapsed to 0ms under prefers-reduced-motion — the
-   motion tokens redefine every --haze-duration-* inside that media query. */
 const imgAnimated = css`
   transition: transform var(--haze-duration-normal) var(--haze-ease);
 `;
 
-/* Shared chrome of the overlay's floating strips (toolbar, thumbnail
-   strip): an absolutely positioned, horizontally centered fit-content
-   box carrying the raised panel skin (border/radius/bg/shadow). The
-   per-strip classes below add only their edge offset and layout. */
 const chromeStrip = css`
   position: absolute;
   left: 0;
@@ -195,12 +156,6 @@ const toolbar = css`
   padding: var(--haze-space-1);
 `;
 
-/* Toolbar tools + close: the quietIconButton chrome (borderless,
-   muted→text ink, bg-muted hover, keyboard ring) plus the local
-   geometry/typography delta. The skin's hover arm is
-   :not(:disabled)-guarded, so a disabled tool keeps the resting muted
-   ink with no local re-mute patch — only the not-allowed cursor stays
-   local. */
 const toolButton = css`
   width: var(--haze-space-8);
   height: var(--haze-space-8);
@@ -221,11 +176,6 @@ const toolButton = css`
   }
 `;
 
-/* Flanking prev/next arrows (gallery mode), vertically centered at the
-   viewport edges — absolutely positioned so they never join the flex
-   centering that places the image. The interaction chrome rides
-   quietIconButton; only the circle geometry and the edge offsets stay
-   local. */
 const navButton = css`
   position: absolute;
   top: 50%;
@@ -249,8 +199,6 @@ const navNext = css`
   right: var(--haze-space-4);
 `;
 
-/* The n / total readout riding in the toolbar between the tools and
-   the close button. */
 const counter = css`
   min-width: var(--haze-space-12);
   padding-inline: var(--haze-space-2);
@@ -260,9 +208,6 @@ const counter = css`
   color: var(--haze-color-text-secondary);
 `;
 
-/* Bottom thumbnail strip (gallery mode): the chromeStrip chrome plus a
-   scrollable flex row, scrolling horizontally when the entries
-   overflow. */
 const thumbnailStrip = css`
   bottom: var(--haze-space-4);
   max-width: 90%;
@@ -273,8 +218,6 @@ const thumbnailStrip = css`
   overflow-x: auto;
 `;
 
-/* Keyboard ring composes focusRingVisible — adds the forced-colors
-   Highlight arm the local copy never had. */
 const thumbnailButton = css`
   display: block;
   flex-shrink: 0;
@@ -299,8 +242,6 @@ const thumbnailImg = css`
   object-fit: cover;
 `;
 
-/* Pan origin math only: the active pointer's identity is gated by the
-   shared usePointerDrag wiring, so the frozen geometry lives here. */
 type DragState = {
   startX: number;
   startY: number;
@@ -326,13 +267,9 @@ export default function ImagePreview({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
 
-  // Gallery mode kicks in at two entries: with fewer there is nothing to
-  // navigate and the overlay stays in its single-image shape.
   const galleryImages = images !== undefined && images.length > 0 ? images : null;
   const total = galleryImages?.length ?? 1;
   const galleryMode = total > 1;
-  // Clamped for display: a controlled index (or entries shrinking while
-  // the overlay is open) can point past the end.
   const activeIndex = Math.min(Math.max(index, 0), total - 1);
   const active: GalleryImage = galleryImages?.[activeIndex] ?? { src, alt };
 
@@ -346,16 +283,6 @@ export default function ImagePreview({
     setOffset({ x: 0, y: 0 });
   };
 
-  // The native-<dialog> lifecycle (focus scope, showModal/animated
-  // close, Esc/backdrop/native-close trio) rides the shared shell
-  // Dialog uses. onShown keeps the custom initial-focus contract — the
-  // toolbar's close button, not the first tabbable the scope's
-  // autoFocus would land on; it runs after showModal so focus lands
-  // inside the now-revealed dialog. The transform reset rides onClose:
-  // the native close event stays the single funnel every exit path
-  // runs through. viewTransition stays off (the overlay animates via
-  // its own keyframes) and the always-mounted dialog needs no
-  // keepMounted dormant markers.
   const {setDialogRef, dialogProps} = useNativeDialogShell({
     open,
     setOpen,
@@ -365,13 +292,8 @@ export default function ImagePreview({
     onShown: () => closeRef.current?.focus(),
   });
 
-  // The non-passive wheel listener below needs the node as well — merge
-  // the shell's ref callback with a local copy.
   const setPreviewRef = useMergedRefs(internalRef, setDialogRef);
 
-  // Wheel zoom as a native non-passive listener: React's onWheel is
-  // passive at the root, so preventDefault (stop the page behind the
-  // dialog from scrolling) needs addEventListener with passive: false.
   useEffect(() => {
     if (!open || !zoom) return;
     const el = internalRef.current;
@@ -384,12 +306,6 @@ export default function ImagePreview({
     return () => el.removeEventListener('wheel', onWheel);
   }, [open, zoom]);
 
-  // Pan rides the shared usePointerDrag hook (pointerId gate + guarded
-  // capture — the Signature/ImageCrop precedent): extract streams the
-  // raw pointer position, apply freezes the gesture origin on down and
-  // commits pan frames against it, release drops the frozen geometry.
-  // The zoom guard is start-only — an already-open gesture keeps
-  // resolving so its release can end it cleanly.
   const panDrag = usePointerDrag<HTMLImageElement, { x: number; y: number }>(
     (event) => {
       if (dragRef.current === null && !zoom) return null;
@@ -413,36 +329,22 @@ export default function ImagePreview({
       });
     },
     () => {
-      // Every pan frame applied live; ending the gesture only drops the
-      // frozen origin and the grabbing cursor.
       dragRef.current = null;
       setDragging(false);
     }
   );
 
-  // The hook's pointercancel arm aborts without a commit — the frozen
-  // gesture and the grabbing cursor need dropping on this side.
   const cancelPan = (event: ReactPointerEvent<HTMLImageElement>) => {
     panDrag.onPointerCancel(event);
     dragRef.current = null;
     setDragging(false);
   };
 
-  /** Single funnel for every gallery navigation path. */
   const goToImage = (next: number) => {
-    // Wrap-around at both ends: any offset lands inside 0..total-1.
     setIndex(((next % total) + total) % total);
-    // The new image starts from the untouched transform (the same reset
-    // the close funnel performs) — index and transform must commit in
-    // one render, or the transition below animates the old pan/zoom
-    // collapsing onto the new image.
     resetTransform();
   };
 
-  // ArrowLeft/ArrowRight while the overlay is open. The dialog only
-  // receives keys while open (the UA sheet hides it otherwise), and the
-  // handler rides the dialog element so it works wherever focus sits
-  // inside — toolbar, arrows or thumbnail strip.
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
     if (!galleryMode) return;
     if (event.key === 'ArrowLeft') {

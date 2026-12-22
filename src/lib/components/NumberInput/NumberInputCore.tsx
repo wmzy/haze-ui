@@ -11,21 +11,15 @@ import { btnSizes } from './number-input-styles';
 type NumberInputCoreProps = {
   value: number;
   onChange: (value: number) => void;
-  /** Native change event passthrough — invoked with the DOM event after
-   * `onChange`, so a spread can never override the controlled callback. */
   onNativeChange?: ComponentPropsWithoutRef<'input'>['onChange'];
   min?: number;
   max?: number;
   step?: number;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  /** Forwarded to the inner number `<input>` (not the wrapper div). */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'value' | 'onChange' | 'size'>;
 
-/* The wrapper keeps its own border/radius/fill delta (no background —
- * the inner input and the step buttons paint their own surfaces) and
- * wears the shared :focus-within ring from utils/field-skin.ts. */
 const wrapper = css`
   display: inline-flex;
   align-items: stretch;
@@ -37,10 +31,6 @@ const wrapper = css`
     box-shadow var(--haze-duration-fast);
 `;
 
-/* The inner input's bare base (no border/outline, ink, sans) is the
- * shared fieldBareInner (utils/field-skin.ts); padding/font-size ride
- * the shared fieldSizes map composed at the element. Local: the input's
- * own surface fill, centered figures and the spinner-chrome strip. */
 const input = css`
   background: var(--haze-color-bg);
   text-align: center;
@@ -96,9 +86,6 @@ export default function NumberInputCore({
   ...rest
 }: NumberInputCoreProps) {
   const strings = useStrings('numberInput');
-  // Round away binary-float noise (0.30000000000000004) at 1e10
-  // precision, then clamp via the shared clamp — an undefined bound is
-  // passed as ±Infinity, i.e. unbounded.
   const clamp = (n: number) =>
     clampToRange(quantize(n, 1e10), min ?? -Infinity, max ?? Infinity);
 

@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── AvatarGroup ───────────────────────────────────────────────
 export default function AvatarGroupDemo() {
   return (
     <DemoPage

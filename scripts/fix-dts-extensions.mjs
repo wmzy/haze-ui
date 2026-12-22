@@ -1,15 +1,3 @@
-/*
- * 产出的 .d.ts 相对导入补 .js 扩展名（arethetypeswrong --profile esm-only
- * 门禁项：node16-ESM 类型解析拒绝无扩展名相对导入，bundler 宽容所以本地
- * vite/webpack 消费者从未暴露）。tsc 的 rewriteRelativeImportExtensions
- * 只重写源码里显式带 .ts/.tsx 扩展的导入，本仓库源码是 bundler 风格的
- * 无扩展名导入，故在 tsc + tsc-alias 之后做一次确定性文本重写：
- *
- *   from './FormItem'  →  from './FormItem.js'
- *
- * 只补确实解析到兄弟 .d.ts 的说明符（specifier + '.d.ts' 存在），带扩展名
- * 的（.js/.json/.css）与包名导入一律不动。幂等：重跑不会再改已补过的。
- */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -32,12 +20,9 @@ const files = [];
   }
 })(typesDir);
 
-// from '<spec>' 与 import('<spec>') 两种载体；保留原引号字符。
 const SPECIFIER = /(\bfrom\s*|\bimport\(\s*)(['"])(\.\.?\/[^'"]+)\2/g;
 const SKIP = /\.(?:[cm]?[jt]sx?|json|css)$/;
 
-// node16-ESM 无目录解析：目录导入必须显式落到 /index.js。
-// 命中形态二选一：兄弟文件（./x → x.d.ts）或目录索引（./x → x/index.d.ts）。
 function resolveTarget(file, specifier) {
   const base = join(dirname(file), specifier);
   if (existsSync(`${base}.d.ts`)) return `${specifier}.js`;

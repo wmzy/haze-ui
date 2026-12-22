@@ -31,17 +31,8 @@ import {
   timeOf,
 } from './datetime';
 
-/** One shortcut row at the top of the dropdown panel: clicking applies
- * `value` (serialized per `picker`) and closes the panel. */
 type DatepickerPreset = {
-  /** Visible row copy. */
   label: string;
-  /**
-   * Applied value — "YYYY-MM-DD" (date), an ISO week "YYYY-Www" (week),
-   * "YYYY-MM" (month), "YYYY-Qn" (quarter) or "YYYY" (year), matching
-   * `picker`. With a custom `format`, presets carry the consumer's own
-   * serialization and pass through untouched.
-   */
   value: string;
 };
 
@@ -50,51 +41,19 @@ type DatepickerCoreProps = {
   onChange: (value: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Calendar granularity; forwarded to the panel's Calendar and
-   * followed by `value`/`onChange` serialization. */
   picker?: CalendarPickerMode;
   min?: string;
   max?: string;
-  /** Disables individual dates on the panel's Calendar (see Calendar's
-   * `disabledDate`). Applies to the day grid and the header drill-down
-   * grids alike. */
   disabledDate?: (date: Date) => boolean;
-  /** Shortcut rows rendered above the calendar; clicking applies the
-   * preset and closes the panel. */
   presets?: DatepickerPreset[];
-  /**
-   * Renders a time input below the calendar; `value` serializes as
-   * `"YYYY-MM-DD HH:mm"`, or with seconds as `"YYYY-MM-DD HH:mm:ss"`
-   * (`{ seconds: true }`). Applies to the default date granularity
-   * only; without it the value keeps the plain `"YYYY-MM-DD"` format
-   * (plain-date and minute-precision values stay accepted in seconds
-   * mode — the missing parts read as `00`).
-   */
   showTime?: boolean | { seconds?: boolean };
-  /**
-   * Custom serialization hook: when provided, picks serialize through
-   * it (`format(date-of-pick)`) instead of the built-in
-   * `"YYYY-MM-DD [HH:mm[:ss]]"` format, and the trigger input displays
-   * the resulting string verbatim. Pair with `parse` so a controlled
-   * value round-trips back into the calendar's anchor and highlight.
-   */
   format?: (date: Date) => string;
-  /**
-   * Custom parse hook (the `format` counterpart): reads the value
-   * string back into a Date for the calendar's month view, day
-   * highlight and the time input. Returns `null` for text it does not
-   * recognize (the calendar then opens unanchored). The trigger stays
-   * readOnly — parsing serves controlled-value display, not typing.
-   */
   parse?: (text: string) => Date | null;
   locale?: string;
   weekStartsOn?: 0 | 1;
   placeholder?: string;
   className?: string;
-  /** Appends custom content inside the panel's picker cells (see
-   * Calendar's `cellRender`). */
   cellRender?: CalendarCellRender;
-  /** Forwarded to the trigger `<input>` (not the wrapper div). */
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'>;
 
@@ -103,11 +62,6 @@ const wrapper = css`
   display: inline-block;
 `;
 
-/* Trigger deltas on the shared picker field skin
-   (utils/field-skin.ts): the readonly combobox sizes like a full-width
-   block field, carries the leading the skin's typography pairs with,
-   and shows the pointer cursor a picker trigger earns. Composed with
-   `pickerFieldInput` at the trigger — additive properties only. */
 const input = css`
   display: block;
   width: 100%;
@@ -116,13 +70,7 @@ const input = css`
   box-sizing: border-box;
 `;
 
-/* The dropdown panel wears the shared bare picker surface
-   (utils/panel-skin.ts) verbatim — border, radius, fill, elevation and
-   the forced-colors border restatement. */
 
-/* Time footer (showTime): a hairline-separated row anchoring the
-   hour/minute input to the panel's bottom edge, mirroring the preset
-   rows' inset so both bookends align. */
 const timeRow = css`
   display: flex;
   align-items: center;
@@ -138,9 +86,6 @@ const timeLabel = css`
   color: var(--haze-color-text-muted);
 `;
 
-/* Time-input deltas on the shared sm picker field skin
-   (utils/field-skin.ts): strip the native time input's spinner chrome;
-   the leading pairs with the skin's typography. */
 const timeInput = css`
   appearance: none;
   line-height: var(--haze-leading-normal);
@@ -169,38 +114,24 @@ export default function DatepickerCore({
 }: DatepickerCoreProps) {
   const strings = useStrings('datepicker');
   const inputRef = useRef<HTMLInputElement>(null);
-  // The consumer's ref rides the same trigger input the floating
-  // behavior anchors on.
   const setInputRef = useMergedRefs(inputRef, ref);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  // showTime applies to the day grid only; the coarser granularities
-  // have no time-of-day to pick.
   const withTime =
     (showTime === true || typeof showTime === 'object') &&
     (picker ?? 'date') === 'date';
   const withSeconds = withTime && typeof showTime === 'object' &&
     showTime.seconds === true;
 
-  // Custom format/parse pair: once either hook is provided the value is
-  // the consumer's own serialization — picks serialize through `format`
-  // and `parse` reads the controlled value back for the calendar.
   const custom = format !== undefined || parse !== undefined;
   const parsedDate = parse && value !== '' ? parse(value) : null;
 
-  // Hour/minute(/second) held while no date is chosen yet — the
-  // combined value cannot carry a time without its date part, so the
-  // time input's edit parks here until the first pick applies it.
-  // Purely internal UI state, never surfaced as a prop.
   const [pendingTime, setPendingTime] = useState(() =>
     withSeconds ? '00:00:00' : '00:00'
   );
 
   const split = withTime && !custom ? splitDateTimeValue(value) : null;
-  // The calendar highlights and navigates by the date part alone; the
-  // custom path derives it from `parse` instead of the built-in split
-  // (the week mode wants the picked week's "YYYY-Www" serialization).
   const parsedWeek =
     parsedDate && picker === 'week'
       ? getISOWeek(
@@ -218,8 +149,6 @@ export default function DatepickerCore({
     : withTime
       ? (split?.date ?? '')
       : value;
-  // The time input always reads in the active precision (seconds mode
-  // pads, minute mode truncates — see normalizeTime).
   const parsedTime = custom
     ? withTime && parsedDate
       ? timeOf(parsedDate, withSeconds)
@@ -228,11 +157,6 @@ export default function DatepickerCore({
   const timeValue =
     parsedTime === null ? pendingTime : normalizeTime(parsedTime, withSeconds);
 
-  /** Serialize a pick (plus optional parked time) through the active
-   * format — the consumer hook when provided, the built-in
-   * `"YYYY-MM-DD[ HH:mm[:ss]]"` serialization otherwise. Picks arrive
-   * as `"YYYY-MM-DD"` (or `"YYYY-Www"` in the week mode); the week
-   * value resolves to its Monday before `format` sees it. */
   const serialize = (dayValue: string, time?: string) => {
     if (custom && format) {
       const day =
@@ -258,10 +182,6 @@ export default function DatepickerCore({
 
   return (
     <div x-class={[wrapper, className]} {...rest}>
-      {/* The shared readonly combobox trigger (utils/picker-trigger):
-          same DOM the local input rendered — pickerFieldInput skin,
-          floating wiring, the popup aria set. Family deltas (width,
-          leading, cursor) ride the `input` extension class. */}
       <PickerInputTrigger
         ref={setInputRef}
         behavior={floating}
@@ -300,9 +220,6 @@ export default function DatepickerCore({
           cellRender={cellRender}
           onSelect={(date) => {
             if (withTime) {
-              // Keep the panel open so the time can still be adjusted
-              // after the date pick; outside click and Escape close it
-              // through the floating behavior as usual.
               onChange(serialize(date, timeValue));
             } else {
               onChange(serialize(date));
@@ -321,8 +238,6 @@ export default function DatepickerCore({
               aria-label={strings.time}
               value={timeValue}
               onChange={(e) => {
-                // Native time inputs report '' while cleared; fall back
-                // to midnight so the next pick still serializes.
                 const next =
                   e.target.value || (withSeconds ? '00:00:00' : '00:00');
                 setPendingTime(next);

@@ -3,8 +3,7 @@ import type { ControlOrValue } from 'react-use-control';
 
 import type { SegmentedOption } from './SegmentedCore';
 
-import { useControl } from 'react-use-control';
-
+import { useControlledValue } from '../../utils/use-controlled-value';
 import { NativeHiddenFields } from '../../utils/native-form';
 
 import SegmentedCore from './SegmentedCore';
@@ -15,19 +14,7 @@ type SegmentedProps = {
   onChange?: (value: string) => void;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  /**
-   * Form field name: renders a hidden input bridge next to the button
-   * group so `<form action={fn}>` / `new FormData(form)` receive the
-   * selected option's value. The `''` no-selection sentinel submits
-   * nothing. react-f0rm `FormItem` usage never passes it, so both
-   * worlds coexist.
-   */
   name?: string;
-  /**
-   * Forwarded to the group's focus target — the selected option's
-   * `<button>` (falling back to the first enabled option) — so form
-   * bridges and `ref.current.focus()` reach the group.
-   */
   ref?: Ref<HTMLButtonElement>;
 };
 
@@ -40,7 +27,7 @@ export default function Segmented({
   name,
   ref,
 }: SegmentedProps) {
-  const [value, setValue] = useControl(valueControl, '');
+  const [value, commit] = useControlledValue(valueControl, '', onChange);
 
   return (
     <>
@@ -48,10 +35,7 @@ export default function Segmented({
         ref={ref}
         options={options}
         value={value}
-        onChange={(next) => {
-          setValue(next);
-          onChange?.(next);
-        }}
+        onChange={commit}
         size={size}
         className={className}
       />

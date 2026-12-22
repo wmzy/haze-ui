@@ -21,17 +21,8 @@ import {
 } from './scroll-math';
 
 type ScrollbarProps = {
-  /**
-   * Axis this track overlays. The track is an absolutely positioned
-   * strip on the corresponding root edge.
-   */
   orientation?: Orientation;
   className?: string;
-  /**
-   * Track content — defaults to `<ScrollThumb orientation/>`. Custom
-   * children replace the thumb wholesale (and with it the automatic
-   * `data-scrollable` hit-testing toggle the built-in thumb maintains).
-   */
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
@@ -42,8 +33,6 @@ const track = css`
   touch-action: none;
   user-select: none;
 
-  /* The built-in thumb flips this to 'true' while the axis overflows;
-     an idle track must not swallow clicks on the content below it. */
   pointer-events: none;
 
   &[data-scrollable='true'] {
@@ -74,8 +63,6 @@ export default function Scrollbar({
 }: ScrollbarProps) {
   const { viewport } = useScrollAreaContext();
 
-  // Track-press paging: native-scrollbar semantics (one viewport toward
-  // the press, or land the thumb edge on it when nearer).
   const onPage = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
     if (!viewport || event.button !== 0) return;
@@ -104,8 +91,6 @@ export default function Scrollbar({
       scrollSize: axis.scrollSize,
     });
     writeViewportAxis(viewport, orientation, rtl, next);
-    // Keyboard follows pointer: continue from the paged position with
-    // arrows/page keys.
     viewport.focus({ preventScroll: true });
   };
 

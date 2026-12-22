@@ -13,15 +13,12 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── InlineCompletion ─────────────────────────────────────────
 const CANNED = [
   'The quick brown fox jumps over the lazy dog',
   'Design tokens keep every component on the same scale',
   'Press Tab to accept the suggestion',
 ];
 
-/** Fake completion engine: the first canned line that continues the
- * current draft, offered as the remaining suffix. */
 function suggestFor(value: string): string | undefined {
   if (value === '') return undefined;
   return CANNED.find(

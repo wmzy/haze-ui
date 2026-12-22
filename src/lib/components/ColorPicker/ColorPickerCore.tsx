@@ -11,10 +11,6 @@ type ColorPickerCoreProps = {
   onChange: (value: string) => void;
   presets?: string[];
   className?: string;
-  /**
-   * Forwarded to the color swatch `<input type='color'>` (not the root
-   * div).
-   */
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -32,7 +28,6 @@ const previewRow = css`
 `;
 
 const colorInput = css`
-  /* Square with the field height next to it (space-10 = 40px). */
   width: var(--haze-space-10);
   height: var(--haze-space-10);
   border: 2px solid var(--haze-color-border);
@@ -51,14 +46,6 @@ const colorInput = css`
   }
 `;
 
-/* The hex field's surface, native chrome (hover/:focus/:disabled,
- * forced-colors) and md size are the shared field skin — see
- * utils/field-skin.ts. Local: the flex share, the fixed height keeping
- * the field as tall as the swatch input beside it, and the mono font.
- * The font override rides a `&[data-slot]` compound because it must
- * beat the chrome's sans in any cascade order — dev-server injection
- * order and dist split-css order disagree (Banner's closeBtnSize
- * precedent). */
 const textInput = css`
   flex: 1;
   height: var(--haze-space-10);

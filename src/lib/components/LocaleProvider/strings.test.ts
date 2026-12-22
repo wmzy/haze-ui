@@ -49,7 +49,6 @@ describe('createStrings', () => {
     });
     expect(strings.pagination.next).toBe('Suivant');
     expect(strings.empty.description).toBe('Aucune donnée');
-    // a third section stays on the base copy
     expect(strings.spinner.loading).toBe(defaultStrings.spinner.loading);
   });
 
@@ -66,7 +65,6 @@ describe('createStrings', () => {
       tagInput: { tagCount: '{count} étiquettes' },
     });
     expect(strings.tagInput.tagCount).toBe('{count} étiquettes');
-    // an untouched templated message keeps its placeholder too
     expect(strings.rating.stars).toBe(defaultStrings.rating.stars);
   });
 
@@ -102,9 +100,6 @@ describe('createStrings', () => {
   });
 
   it('has no axe violations', async () => {
-    // strings.ts is a pure merge module with no DOM footprint of its
-    // own, so axe scans a minimal host element standing in for a
-    // consumer rendering merged copy.
     const { axe } = await import('jest-axe');
     const host = document.createElement('div');
     host.textContent = createStrings(defaultStrings, {
@@ -118,7 +113,6 @@ describe('createStrings', () => {
   });
 });
 
-/** Every shipped pack, name first for it.each titles. */
 const builtinPacks = [
   ['zhCN', zhCN],
   ['jaJP', jaJP],
@@ -132,7 +126,6 @@ const builtinPacks = [
   ['arSA', arSA],
 ] as const;
 
-/** Every leaf path ('section.key') of a strings pack, depth-first. */
 function leafPaths(node: unknown, prefix = ''): string[] {
   if (node !== null && typeof node === 'object') {
     return Object.entries(node).flatMap(([key, value]) =>
@@ -142,7 +135,6 @@ function leafPaths(node: unknown, prefix = ''): string[] {
   return [prefix];
 }
 
-/** Value at a dotted leaf path ('section.key'). */
 function leafValue(pack: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>(
     (node, key) => (node as Record<string, unknown> | undefined)?.[key],
@@ -150,7 +142,6 @@ function leafValue(pack: unknown, path: string): unknown {
   );
 }
 
-/** Sorted comma-joined `{name}` placeholders of a message template. */
 function placeholders(template: unknown): string {
   return [...String(template).matchAll(/\{\w+\}/g)]
     .map((match) => match[0])
@@ -158,7 +149,6 @@ function placeholders(template: unknown): string {
     .join(',');
 }
 
-/** Renders the useDirection() resolution for provider-chain assertions. */
 function DirectionProbe() {
   return createElement('output', { 'data-testid': 'direction' }, useDirection());
 }
@@ -167,7 +157,6 @@ describe('built-in locale packs', () => {
   it.each(builtinPacks)(
     '%s covers the default pack key-for-key',
     (_name, pack) => {
-      // recursive key-path diff catches missing, extra and renamed keys
       expect(leafPaths(pack).sort()).toEqual(
         leafPaths(defaultStrings).sort()
       );
@@ -194,13 +183,9 @@ describe('built-in locale packs', () => {
   });
 
   it('serves the ar-SA pack RTL: localeDirection and DirectionProbe', () => {
-    // pure mapping the provider chain consults for the direction
     expect(localeDirection('ar')).toBe('rtl');
     expect(localeDirection('ar-SA')).toBe('rtl');
 
-    // the pack is opt-in via strings (only zh/ja resolve automatically),
-    // so mount it alongside the tag it belongs to; useDirection must
-    // report the derived 'rtl' and consumers must see Arabic copy.
     render(
       createElement(LocaleProvider, {
         locale: 'ar-SA',

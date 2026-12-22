@@ -26,7 +26,6 @@ describe('useDebouncedValue', () => {
       });
       expect(result.current).toBe('a');
 
-      // 'ab' 的窗口内又变到 'abc'：窗口重启，'ab' 永远不会被暴露
       rerender({ v: 'abc' });
       act(() => {
         vi.advanceTimersByTime(1);
@@ -49,7 +48,6 @@ describe('useDebouncedValue', () => {
         { initialProps: { v: 'a', d: 300 } }
       );
       rerender({ v: 'b', d: 100 });
-      // 新窗口 100ms：旧的 300ms 计时器已被清理
       act(() => {
         vi.advanceTimersByTime(100);
       });

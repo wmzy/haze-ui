@@ -47,16 +47,13 @@ describe('NumberFormatter', () => {
     const { rerender } = render(
       <NumberFormatter value={1} locale='en-US' formatOptions={{ style: 'unit', unit: 'kilometer' }} />
     );
-    // Same options, fresh object and different key order: still one entry.
     rerender(
       <NumberFormatter value={2} locale='en-US' formatOptions={{ unit: 'kilometer', style: 'unit' }} />
     );
-    // A changed option is a new entry.
     rerender(
       <NumberFormatter value={3} locale='en-US' formatOptions={{ style: 'unit', unit: 'mile' }} />
     );
 
-    // The default unit display is short ("mi", not "miles").
     expect(screen.getByText('3 mi')).toBeInTheDocument();
     expect(constructions).toHaveLength(2);
   });

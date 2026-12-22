@@ -4,13 +4,6 @@ import { Link } from '@native-router/react';
 import { CodeBlock } from '@/lib';
 import { intro, page, section } from '@/views/ComponentDetail/styles';
 
-/*
- * Tokens in Figma guide: the W3C DTF token archives the package ships
- * (haze-ui/design-tokens/*.json), how they flow into Tokens Studio and on
- * to Figma Variables, and where that pipeline flattens or loses fidelity —
- * so designers reading Figma variables know exactly which mirror of the
- * system they are looking at.
- */
 
 const paragraph = css`
   font-family: var(--haze-font-sans);

@@ -30,8 +30,6 @@ import { clamp, quantize } from '../../utils/math';
 import { capturePointer } from '../../utils/pointer-capture';
 import { useStrings } from '../LocaleProvider';
 
-/** Membership marker only — per-pane data (size, index) is injected by the
- * group through cloneElement, so the context just guards misuse. */
 const SplitterContext = createContext<boolean | null>(null);
 
 function useSplitterMembership() {
@@ -40,15 +38,10 @@ function useSplitterMembership() {
   }
 }
 
-/** Arrow-key step in percent points of the pane area (WCAG 2.5.1: the
- * drag-styled divider is fully operable without a pointer). */
 const KEYBOARD_STEP = 5;
 
-/** A pane's resize contract, read from its declaration props. */
 type PaneDeclaration = { min: number; max: number };
 
-/** Effective clamp for a divider: the leading pane may only take what
- * the trailing pane can give up, and vice versa. */
 function dividerBounds(
   lead: PaneDeclaration,
   trail: PaneDeclaration,
@@ -60,34 +53,21 @@ function dividerBounds(
   };
 }
 
-/** One in-flight pointer gesture, captured at divider pointerdown. */
 type DragState = {
   pointerId: number;
   origin: number;
-  /** Rendered pane-area extent in px — the denominator that converts
-   * pointer deltas to percent points of the pane area. */
   extent: number;
   leadIndex: number;
   startLead: number;
   pairSum: number;
   lo: number;
   hi: number;
-  /** Last lead applied during the gesture — suppresses no-op moves. */
   lastLead: number;
 };
 
-// Splitter
 type SplitterProps = {
-  /** Layout axis: horizontal stacks panes left-to-right, vertical
-   * top-to-bottom. */
   orientation?: 'horizontal' | 'vertical';
-  /** Pane sizes in percent of the pane area (the container minus the
-   * dividers), one entry per pane, summing to 100. Accepts a Control for
-   * controlled usage or a plain array as the uncontrolled initial
-   * value (equal split when omitted). */
   sizes?: ControlOrValue<number[]>;
-  /** Fired on every applied change — pointer moves and keyboard steps
-   * alike — with the full next sizes array. */
   onSizesChange?: (sizes: number[]) => void;
   children?: ReactNode;
   className?: string;
@@ -119,9 +99,6 @@ export function Splitter({
   className,
   ...rest
 }: SplitterProps) {
-  // Inter-element text (the JSX whitespace between panes) is dropped —
-  // only elements participate; anything that is not a SplitterPane is a
-  // consumer error and fails loudly.
   const panes = Children.toArray(children)
     .filter(isValidElement)
     .map((child) => {
@@ -162,29 +139,18 @@ export function Splitter({
 
   const strings = useStrings('splitter');
 
-  /** Pre-collapse size per pane, so the expand trigger restores what the
-   * collapse trigger took (antd semantics). Sizes dragged to zero have
-   * no memory — the fallback is half the pair, clamped. */
   const restoreRef = useRef<Map<number, number>>(new Map());
 
   const collapsibleOf = (index: number): boolean =>
     panes[index]?.props.collapsible === true;
 
-  /** Collapsedness is derived, not stored: a collapsible pane sitting at
-   * size 0 IS collapsed. Consumers forcing a 0 entry without the flag
-   * get the same divider behavior (min suspended) but no triggers. */
   const collapsed = (index: number): boolean => paneSize(index) === 0;
 
-  /** A collapsed pane suspends its min: the divider can drag it straight
-   * back out (and aria-valuemin reports the reachable range). */
   const declarationWith = (index: number): PaneDeclaration => {
     const decl = declarationOf(index);
     return collapsed(index) ? { ...decl, min: 0 } : decl;
   };
 
-  /** Collapse/expand trigger on a divider: zeroes one pane of the pair
-   * (the partner absorbs its share) or restores it, always through the
-   * pair-preserving applyDivider. */
   const togglePane = (paneIndex: number, partnerIndex: number) => {
     const leadIndex = Math.min(paneIndex, partnerIndex);
     const pairSum = paneSize(leadIndex) + paneSize(leadIndex + 1);
@@ -213,17 +179,9 @@ export function Splitter({
     }
   };
 
-  /** RTL mirror: in a horizontal splitter flex paints the DOM-lead pane
-   * on the RIGHT under rtl, so rightward motion moves the divider INTO
-   * it and must shrink it (read at event time — the
-   * src/lib/utils/direction convention). Vertical splitters are
-   * direction-invariant. */
   const mirrored = (): boolean =>
     gripMirrored(orientation, containerRef.current);
 
-  /** Sizes are emitted rounded to 2 decimals (quantize's 100 tier) so
-   * consumer payloads stay clean; the trailing pane is derived
-   * (pairSum − lead) so the pair sum is preserved exactly. */
   const applyDivider = (
     leadIndex: number,
     nextLead: number,
@@ -244,11 +202,6 @@ export function Splitter({
   const axisOf = (event: ReactPointerEvent<HTMLDivElement>): number =>
     orientation === 'horizontal' ? event.clientX : event.clientY;
 
-  /** Pane-area extent along the layout axis, summed from the rendered
-   * panes — exact regardless of divider hit-strip sizing (it changes
-   * with the coarse-pointer media query). Zero in unmeasured
-   * environments (jsdom, display:none) — the pointer path no-ops there
-   * while the keyboard path keeps working. */
   const measurePaneExtent = (): number => {
     const container = containerRef.current;
     if (container === null) return 0;
@@ -293,8 +246,6 @@ export function Splitter({
   const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
-    // A drag re-sizes a collapsed pane directly — its stored pre-collapse
-    // size is stale, the drag IS the chosen size.
     if (collapsed(drag.leadIndex)) restoreRef.current.delete(drag.leadIndex);
     if (collapsed(drag.leadIndex + 1)) {
       restoreRef.current.delete(drag.leadIndex + 1);
@@ -344,10 +295,6 @@ export function Splitter({
         declarationWith(index),
         pairSum
       );
-      /* The bar is a wrapper so the separator role and the collapse
-       * triggers stay SIBLINGS — a focusable separator is
-       * children-presentational (ARIA 1.2), buttons inside it would be
-       * swallowed by assistive tech. */
       items.push(
         <div
           key={`splitter-divider-${index}`}
@@ -451,27 +398,14 @@ export function Splitter({
   );
 }
 
-// SplitterPane
 type SplitterPaneProps = {
-  /** Minimum size in percent of the pane area. */
   min?: number;
-  /** Maximum size in percent of the pane area. */
   max?: number;
-  /** Opt the pane into divider collapse triggers: every divider
-   * touching it grows a button that zeroes the pane (the partner
-   * absorbs its share) and, once collapsed, expands it back to its
-   * pre-collapse size. */
   collapsible?: boolean;
   children?: ReactNode;
   className?: string;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'min' | 'max'>;
 
-/* Panes are flex-grow ratios over a zero basis (the antd Splitter
-   technique): the panes share the container's free space — the area
-   left after the divider hit strips — in proportion to their percent
-   size, so `sizes` sums to 100 with no overflow regardless of how
-   wide the dividers render (24px, or 44px for coarse pointers). The
-   flexGrow value itself is injected inline by the group. */
 const paneBase = css`
   box-sizing: border-box;
   flex-basis: 0;
@@ -500,19 +434,9 @@ export function SplitterPane({
   );
 }
 
-// Splitter divider
-/* Splitter-local chrome layered on the shared grip skin
-   (utils/grip-skin): the bar is a positioning context for the drag
-   handle (which owns role=separator) and the collapse triggers — focus
-   styling keys off the focused descendant via :has since the bar
-   itself is inert. */
 const dividerShell = css`
   position: relative;
 
-  /* Collapse triggers stay keyboard-reachable while hidden (opacity,
-   * not display) and surface on bar hover, on any focused descendant
-   * (the separator grip or a trigger itself), and — for pointing —
-   * whenever the pointer can actually reach them. */
   &:hover > [data-slot='divider-collapse'],
   &:focus-within > [data-slot='divider-collapse'],
   > [data-slot='divider-collapse']:focus-visible {
@@ -521,10 +445,6 @@ const dividerShell = css`
   }
 `;
 
-/* The drag/keyboard surface fills the bar's padding box (inset: 0 on
-   an absolutely positioned child spans padding edges), so pointer
-   events and the separator role cover the full 24/44px strip while
-   the bar keeps painting only its 2px content box. */
 const dividerHandle = css`
   position: absolute;
   inset: 0;
@@ -535,8 +455,6 @@ const dividerHandle = css`
   }
 `;
 
-/* One chevron points INTO the pane its trigger collapses; the
-   per-position classes rotate it (left base). */
 const collapseChevron = (
   <svg
     width="12"
@@ -556,9 +474,6 @@ const collapseChevron = (
   </svg>
 );
 
-/* 24x24 (WCAG 2.5.8) trigger centered on the bar ends. Hidden by
-   opacity — never display — so keyboard focus (which reveals it via
-   the bar's focus-within rule) keeps it in the tab order. */
 const collapseButtonBase = css`
   position: absolute;
   box-sizing: border-box;
@@ -581,9 +496,6 @@ const collapseButtonBase = css`
     color: var(--haze-color-text);
   }
 
-  /* Only the offset is local — the outline arm itself is the shared
-     outlineFocusVisible (utils/focus-ring.ts), composed at the
-     x-class sites; additive delta per that module's header contract. */
   &:focus-visible {
     outline-offset: 1px;
   }
@@ -594,9 +506,6 @@ const collapseButtonBase = css`
   }
 `;
 
-/* Horizontal bar (vertical grip): triggers park at the block ends,
-   centered on the 24/44px strip width. DOM-lead paints on the RIGHT
-   under rtl, so both horizontal chevrons flip. */
 const collapseLeadHorizontal = css`
   top: var(--haze-space-1);
   left: 50%;
@@ -625,8 +534,6 @@ const collapseTrailHorizontal = css`
   }
 `;
 
-/* Vertical bar (horizontal grip): logical inline ends, so rtl mirrors
-   placement automatically; up/down chevrons are direction-invariant. */
 const collapseLeadVertical = css`
   inset-inline-start: var(--haze-space-1);
   top: 50%;

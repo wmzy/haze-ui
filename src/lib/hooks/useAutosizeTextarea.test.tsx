@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useAutosizeTextarea } from './useAutosizeTextarea';
 
-/** jsdom has no layout: fabricate the content extent the hook measures. */
 function giveScrollHeight(el: HTMLElement, value: number) {
   Object.defineProperty(el, 'scrollHeight', {
     value,
@@ -10,7 +9,6 @@ function giveScrollHeight(el: HTMLElement, value: number) {
   });
 }
 
-/** Stub the computed metrics the row cap reads (line height + padding). */
 function stubComputed(metrics: Partial<CSSStyleDeclaration>) {
   const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation(
     () => metrics as CSSStyleDeclaration,
@@ -18,7 +16,6 @@ function stubComputed(metrics: Partial<CSSStyleDeclaration>) {
   return () => spy.mockRestore();
 }
 
-/** Mounted textarea the hook's ref can attach to. */
 function mountTextarea() {
   const el = document.createElement('textarea');
   document.body.appendChild(el);
@@ -72,7 +69,6 @@ describe('useAutosizeTextarea', () => {
       act(() => {
         result.current.resize();
       });
-      // 3 rows × 20px + 4px + 4px of block padding
       expect(el.style.height).toBe('68px');
       el.remove();
     } finally {
@@ -105,8 +101,6 @@ describe('useAutosizeTextarea', () => {
   });
 
   it('skips the row cap when no computed metric resolves', () => {
-    // a style sheet that resolves nothing: every length reads as
-    // undefined → readablePx 0 → the clamp cannot compute and steps aside
     const restore = stubComputed({});
     try {
       const { result } = renderHook(() => useAutosizeTextarea({ maxRows: 3 }));
@@ -161,7 +155,6 @@ describe('useAutosizeTextarea', () => {
     expect(result.current).toBe(first);
     rerender({ maxRows: 5 });
     expect(result.current).not.toBe(first);
-    // the ref callback itself survives the maxRows change
     expect(result.current.ref).toBe(first.ref);
   });
 });

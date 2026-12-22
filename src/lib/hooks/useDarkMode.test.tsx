@@ -4,10 +4,6 @@ import { vi } from 'vitest';
 
 import { useDarkMode } from './useDarkMode';
 
-// colors.ts 的 Linaria 插值（themeDeclarations(mode)）会让 wyw 在 vitest 里
-// 拉起嵌套求值 server，worker 关闭时 10s 超时——全仓唯一被求值的 css`` 模板。
-// 这里 mock 掉 token 模块：被测契约是「把 lightTheme/darkTheme 两个类恰好
-// 挂其一」，真实类名字符串由 tokens 自己的契约（e2e oklch-derivation）覆盖。
 const { lightTheme, darkTheme } = vi.hoisted(() => ({
   lightTheme: 'haze-light-theme-stub',
   darkTheme: 'haze-dark-theme-stub',
@@ -15,8 +11,6 @@ const { lightTheme, darkTheme } = vi.hoisted(() => ({
 
 vi.mock('@/lib/tokens', () => ({ lightTheme, darkTheme }));
 
-// jsdom 30 没有 matchMedia——按 useMediaQuery.test.tsx 的既有 stub 全量模拟：
-// matches + change 监听，setMatches 同步派发（浏览器行为也是同步派发）。
 type MqlEntry = { matches: boolean; listeners: Set<() => void> };
 
 function installMatchMedia() {
@@ -64,7 +58,6 @@ function installMatchMedia() {
 const KEY = 'haze-use-dark-mode-test';
 const QUERY = '(prefers-color-scheme: dark)';
 
-// documentElement 是跨用例共享的宿主元素，主题类必须显式回收
 afterEach(() => {
   document.documentElement.classList.remove(lightTheme, darkTheme);
   window.localStorage.clear();
@@ -86,7 +79,6 @@ describe('useDarkMode', () => {
     expect(document.documentElement.className).toContain(darkTheme);
     expect(document.documentElement.className).not.toContain(lightTheme);
 
-    // 函数式更新以当前 isDark 为 prev
     act(() => result.current[1]((prev) => !prev));
     expect(result.current[0]).toBe(false);
     expect(result.current[2]).toBe('light');
@@ -100,7 +92,6 @@ describe('useDarkMode', () => {
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify('dark'));
     first.unmount();
 
-    // 重新挂载：持久化值优先于 defaultMode='light'
     const second = renderHook(() =>
       useDarkMode({ storageKey: KEY, defaultMode: 'light' })
     );
@@ -114,7 +105,6 @@ describe('useDarkMode', () => {
       const { result } = renderHook(() => useDarkMode({ storageKey: KEY }));
       expect(result.current[0]).toBe(false);
 
-      // system 模式跟随 prefers-color-scheme 变化
       act(() => mq.setMatches(QUERY, true));
       expect(result.current[0]).toBe(true);
       expect(document.documentElement.className).toContain(darkTheme);
@@ -123,7 +113,6 @@ describe('useDarkMode', () => {
       expect(result.current[0]).toBe(false);
       expect(document.documentElement.className).toContain(lightTheme);
 
-      // 显式 mode 后不再跟随系统
       act(() => result.current[3]('dark'));
       act(() => mq.setMatches(QUERY, false));
       expect(result.current[0]).toBe(true);
@@ -156,16 +145,12 @@ describe('useDarkMode', () => {
     expect(target.className).toContain(darkTheme);
     expect(document.documentElement.className).not.toContain(darkTheme);
 
-    // ref 形式：同组件渲染的元素在 effect 期已挂到 ref 上
     const ref = { current: null as HTMLElement | null };
     const { result: refResult } = renderHook(() =>
       useDarkMode({ storageKey: KEY, target: ref })
     );
-    expect(ref.current).toBeNull(); // 未渲染元素：不炸、不落类
+    expect(ref.current).toBeNull();
 
-    // ref 经 props 传入而非捕获外层闭包：React Compiler 会把仅引用
-    // 组件外自由变量的内联回调 hoist 出词法作用域，it() 作用域里的
-    // ref 会变成 ReferenceError（发布产物无此形态，测试侧改 props 传递）。
     const Probe = ({ target }: { target: { current: HTMLElement | null } }) => {
       const [, setIsDark] = useDarkMode({ storageKey: KEY, target });
       return (
@@ -179,7 +164,6 @@ describe('useDarkMode', () => {
     };
     render(<Probe target={ref} />);
     expect(ref.current).not.toBeNull();
-    // 本用例此前 setIsDark(true) 已把 'dark' 持久化，Probe 恢复即暗色
     expect(ref.current?.className).toContain(darkTheme);
 
     target.remove();
@@ -195,7 +179,6 @@ describe('useDarkMode', () => {
   });
 
   it('does not throw when localStorage is unavailable', () => {
-    // vi.spyOn 会先读原 getter 存底——抛错型 getter 只能整体换 accessor
     const descriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -212,7 +195,6 @@ describe('useDarkMode', () => {
       expect(result.current[2]).toBe('dark');
       expect(document.documentElement.className).toContain(darkTheme);
     } finally {
-      // 不恢复会污染 afterEach 的 localStorage.clear()
       if (descriptor !== undefined) {
         Object.defineProperty(window, 'localStorage', descriptor);
       } else {
@@ -230,7 +212,6 @@ describe('useDarkMode', () => {
         </span>
       );
     };
-    // renderToString 不跑 effect：无 DOM 类副作用；渲染期也不读 storage
     const html = renderToString(<Probe />);
     expect(html).toContain('data-mode="system"');
     expect(document.documentElement.className).not.toContain(darkTheme);

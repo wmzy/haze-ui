@@ -4,7 +4,6 @@ import { row } from '../styles';
 
 import { DemoPage, DemoSection, PropsSection } from './shared';
 
-// ─── Mark ─────────────────────────────────────────────────────
 export default function MarkDemo() {
   return (
     <DemoPage

@@ -39,7 +39,6 @@ const cohort = [
   { height: 190, runners: 66, lifters: 90 },
 ];
 
-// ─── Chart ─────────────────────────────────────────────────────
 export default function ChartDemo() {
   return (
     <DemoPage

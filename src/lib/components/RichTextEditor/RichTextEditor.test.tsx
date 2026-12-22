@@ -7,18 +7,9 @@ import { useControl } from 'react-use-control';
 
 import RichTextEditor from './RichTextEditor';
 
-/**
- * jsdom ships no layout: ProseMirror's `scrollToSelection` (reached when
- * typing chains `scrollIntoView`) reads Range client rects that jsdom
- * never implements. An empty rect list + a zero rect make the scroll
- * computation a no-op instead of an uncaught TypeError mid-keystroke.
- */
 beforeAll(() => {
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
-  // Clicks inside the editor resolve their document position through
-  // elementFromPoint; without layout the contenteditable itself is the
-  // only honest answer.
   document.elementFromPoint = () => document.querySelector('.tiptap');
 });
 
@@ -108,11 +99,8 @@ describe('RichTextEditor', () => {
 
     const editor = ref.current!.getEditor()!;
     await waitFor(() => expect(editor.getHTML()).toBe('<p>Hello</p>'));
-    // The caret sits after the 5 typed chars — the equal-HTML echo of the
-    // controlled round-trip must not rebuild the document.
     expect(editor.state.selection.from).toBe(6);
 
-    // An external reset to empty still clears (differs from current HTML).
     await user.click(screen.getByRole('button', { name: 'clear' }));
     await waitFor(() => expect(editor.isEmpty).toBe(true));
   });
@@ -166,8 +154,6 @@ describe('RichTextEditor', () => {
       'Code',
       'Link',
     ]);
-    // marks / headings / lists / blocks / link: a separator after each
-    // group but the last.
     const separators = within(toolbar).getAllByRole('separator');
     expect(
       separators.map((separator) =>
@@ -198,8 +184,6 @@ describe('RichTextEditor', () => {
     await user.type(editable, 'Hello');
     await user.keyboard('{Control>}a{/Control}');
 
-    // The first press applies the placeholder scheme, the second removes
-    // the mark again.
     const link = screen.getByRole('button', { name: 'Link' });
     await user.click(link);
     const anchor = getEditable(container).querySelector('a');
@@ -232,7 +216,6 @@ describe('RichTextEditor', () => {
     await user.keyboard('nope');
     expect(ref.current!.getEditor()!.getHTML()).toBe('<p></p>');
 
-    // Read-only toolbars go inert with the editor.
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
   });
 

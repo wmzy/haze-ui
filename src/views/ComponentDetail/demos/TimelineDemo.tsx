@@ -4,7 +4,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// ─── Timeline ───────────────────────────────────────────────────
 export default function TimelineDemo() {
   return (
     <DemoPage

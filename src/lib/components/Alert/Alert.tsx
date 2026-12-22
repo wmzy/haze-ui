@@ -14,12 +14,10 @@ import { base, colors, borders } from './alert-styles';
 type AlertProps = {
   visible?: ControlOrValue<boolean>;
   onClose?: () => void;
-  /** Semantic status color. */
   color?: StatusColor;
   closable?: boolean;
   className?: string;
   children: ReactNode;
-  /** Forwarded to the root div (data-slot='alert'). */
   ref?: Ref<HTMLDivElement>;
 };
 

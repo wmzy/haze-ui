@@ -1,18 +1,6 @@
-/**
- * Pure geometry for ImageCrop — every exported helper works in normalized
- * space (0..1 relative to the image's own pixel box) so pointer, keyboard
- * and aspect math share one clamp story. Unit tests exercise these
- * directly (the signature-points precedent).
- */
 
-// clamp/quantize come from utils/math; clamp's inverted-range rule
-// (max < min → the max wins) is the semantics the anchor paths rely on —
-// an anchor with no room floors to its own space. quantize's default
-// 1e-6 magnitude is the JSON-clean rounding this module always used.
 import { clamp, quantize } from '../../utils/math';
 
-/** Normalized crop rectangle: top-left corner (x, y) and size, every
- * field 0..1 relative to the image's own pixel box. */
 export type CropRect = {
   x: number;
   y: number;
@@ -20,34 +8,20 @@ export type CropRect = {
   height: number;
 };
 
-/** Natural pixel size of the loaded source image. */
 export type NaturalSize = { width: number; height: number };
 
-/** Corner handles of the crop box. */
 export type CropCorner = 'nw' | 'ne' | 'sw' | 'se';
 
-/** Size floor for the crop box on both axes — a box smaller than this is
- * no longer grabbable and crops to a degenerate image. */
 export const MIN_CROP = 0.05;
 
-/** Keyboard step for arrow keys: 1% of the image per press (the Resizable
- * handle's fully-pointer-free contract, scaled to normalized space). */
 export const KEYBOARD_STEP = 0.01;
 
 const isLocked = (aspect: number | undefined): aspect is number =>
   aspect !== undefined && aspect > 0;
 
-/** Normalized height per unit normalized width for a pixel-space aspect
- * ratio on a natural image: pixel aspect A = (w·W) / (h·H), so
- * h = w · W / (A·H). A square crop (A = 1) of a 640×360 image therefore
- * spans 640/360 ≈ 1.78× more of the image's height than its width. */
 const aspectFactor = (aspect: number, natural: NaturalSize): number =>
   natural.width / (aspect * natural.height);
 
-/** Fit a rect to a locked pixel-space aspect ratio. Width drives; when
- * the derived height overflows the unit square the height clamps to 1
- * and the width re-derives from it. Position keeps x/y, clamped so the
- * box stays inside the image. */
 export function fitAspect(
   rect: CropRect,
   aspect: number,
@@ -69,11 +43,6 @@ export function fitAspect(
   };
 }
 
-/** Clamp any rect into a legal crop: sizes into [MIN_CROP, 1] — with an
- * aspect refit when the ratio is locked — and the position so the box
- * stays inside the unit square. Display and every commit path run
- * through this, so a stale or consumer-supplied value can never paint an
- * illegal box. */
 export function normalizeRect(
   rect: CropRect,
   aspect: number | undefined,
@@ -90,9 +59,6 @@ export function normalizeRect(
   };
 }
 
-/** Centered default crop covering 80% of the image (aspect-refit first —
- * a square crop of a wide image saturates height before width, then the
- * smaller box recenters). */
 export function defaultRect(
   aspect: number | undefined,
   natural: NaturalSize
@@ -110,8 +76,6 @@ export function defaultRect(
   };
 }
 
-/** Translate by (dx, dy) — position clamps inside the image, size is
- * frozen (the keyboard move contract). */
 export function moveRect(rect: CropRect, dx: number, dy: number): CropRect {
   return {
     x: quantize(clamp(rect.x + dx, 0, 1 - rect.width)),
@@ -121,10 +85,6 @@ export function moveRect(rect: CropRect, dx: number, dy: number): CropRect {
   };
 }
 
-/** Keyboard resize anchored at the top-left corner: dw/dh grow the box
- * towards the right/bottom. With a locked aspect both axes drive the
- * shared width (dh is translated through the aspect factor), so all four
- * Shift+arrow keys stay functional. */
 export function resizeRect(
   rect: CropRect,
   dw: number,
@@ -147,10 +107,6 @@ export function resizeRect(
   };
 }
 
-/** Corner-handle resize: the opposite corner stays anchored and the
- * dragged corner follows the normalized pointer. Dragging across the
- * anchor floors at MIN_CROP instead of inverting; a locked aspect fits
- * width-first, clamped to the space the anchor leaves. */
 export function resizeFromAnchor(
   start: CropRect,
   corner: CropCorner,
@@ -198,9 +154,6 @@ export function resizeFromAnchor(
   };
 }
 
-/** Frame-relative normalized pointer position from client coordinates.
- * The width/height guards keep a zero-sized rect (jsdom, not-yet-laid-out
- * frames) from producing NaN instead of merely useless numbers. */
 export function pointerToNormalized(
   clientX: number,
   clientY: number,

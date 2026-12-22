@@ -7,7 +7,6 @@ import PropsTable from '../PropsTable';
 
 import { AccessibilitySection, DemoPage, DemoSection } from './shared';
 
-// Constrained width so truncation is observable in the demo.
 const box = css`
   max-width: 22rem;
   padding: var(--haze-space-3);
@@ -24,7 +23,6 @@ const stateLine = css`
 const LOREM =
   'The interactive variant of text truncation: it measures the clamped element with scrollHeight against clientHeight, exposes the full text through a Tooltip, and can grow a controlled expand/collapse toggle once overflow is detected. Typography.ellipsis covers the pure-CSS cases; Ellipsis adds behavior on top.';
 
-/** Controlled expand state driven through the useControl triple. */
 function ExpandableExample() {
   const [expanded, , ctrl] = useControl(undefined, false);
   return (
@@ -37,7 +35,6 @@ function ExpandableExample() {
   );
 }
 
-// ─── Ellipsis ──────────────────────────────────────────────────
 export default function EllipsisDemo() {
   return (
     <DemoPage

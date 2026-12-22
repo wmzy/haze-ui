@@ -10,7 +10,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── LogViewer ────────────────────────────────────────────────
 export default function LogViewerDemo() {
   const logs = [
     { level: 'debug' as const, message: 'Initializing parser', timestamp: '10:00:00' },

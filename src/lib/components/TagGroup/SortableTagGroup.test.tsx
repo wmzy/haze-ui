@@ -6,8 +6,6 @@ import userEvent from '@testing-library/user-event';
 import SortableTagGroup from './SortableTagGroup';
 import TagGroupItem from './TagGroupItem';
 
-/** SortableTagGroup's reorder contract is parent-driven: onReorder reports
- * the new index order and the owner re-renders the children accordingly. */
 function applyOrder<T>(list: T[], order: number[]): T[] {
   return order.flatMap((index) => {
     const item = list[index];
@@ -27,9 +25,6 @@ function ReorderableTagGroup() {
 }
 
 describe('SortableTagGroup', () => {
-  /** jsdom rects are all 0×0 at (0,0) and dnd-kit's sortable keyboard
-   * coordinate getter snaps onto neighbors by rect geometry — every chip
-   * wrapper needs a distinct rect before a keyboard drag can walk the row. */
   const giveChipsDistinctRects = () => {
     screen.getByRole('group').querySelectorAll(':scope > span').forEach((chip, index) => {
       const left = index * 26;
@@ -53,11 +48,10 @@ describe('SortableTagGroup', () => {
     render(<ReorderableTagGroup />);
     giveChipsDistinctRects();
     screen.getByRole('button', { name: 'React' }).focus();
-    await user.keyboard(' '); // lift 'React'
-    await user.keyboard('{ArrowRight}'); // over 'Vue'
-    await user.keyboard('{ArrowRight}'); // over 'Angular'
-    await user.keyboard(' '); // drop
-    // chips are the only buttons here — their names follow the DOM order
+    await user.keyboard(' ');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard(' ');
     expect(screen.getAllByRole('button').map((chip) => chip.textContent)).toEqual([
       'Vue',
       'Angular',

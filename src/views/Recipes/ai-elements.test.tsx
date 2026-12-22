@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
@@ -78,15 +78,11 @@ describe('ai-elements recipe: ThoughtChain', () => {
     const user = userEvent.setup();
     render(<ThoughtChainDemo />);
 
-    // collapse: Presence keeps the subtree mounted while the exit
-    // transition would run, then unmounts once it settles (instant in
-    // jsdom, still async).
     await user.click(screen.getByRole('button', { name: /Thought for 4s/ }));
     await waitFor(() =>
       expect(screen.queryByText('Search the docs corpus')).not.toBeInTheDocument()
     );
 
-    // reopen, then replay: dots replace the chain until the timer lands
     await user.click(screen.getByRole('button', { name: /Thought for 4s/ }));
     await user.click(screen.getByRole('button', { name: 'Replay thinking' }));
     expect(screen.getByText(/Thinking — retracing/)).toBeInTheDocument();
@@ -100,7 +96,6 @@ describe('ai-elements recipe: ThoughtChain', () => {
 describe('ai-elements recipe: Subagent', () => {
   it('runs the staged trace to completion with nested tool calls', async () => {
     const { container } = render(<SubagentDemo />);
-    // planner starts running on mount
     expect(
       container.querySelector("[data-slot='item'][data-status='running']")
     ).not.toBeNull();
@@ -125,13 +120,10 @@ describe('ai-elements recipe: Subagent', () => {
     await user.click(research);
     expect(research).toHaveAttribute('aria-expanded', 'true');
 
-    // the nested trace is present in the panel — the step title and the
-    // tool card's name both read search_docs
     expect(screen.getAllByText('search_docs').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('fetch_metrics').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('anchor positioning tier')).toBeInTheDocument();
 
-    // replay resets the run to the planner-running stage
     await user.click(screen.getByRole('button', { name: 'Replay the run' }));
     await waitFor(() =>
       expect(
@@ -149,7 +141,6 @@ describe('ai-elements recipe: Context', () => {
     expect(screen.getByText('q3-popover-metrics.csv')).toBeInTheDocument();
     expect(screen.getByText('CSS anchor positioning — MDN')).toBeInTheDocument();
     expect(screen.getByText('Floating tier notes (internal)')).toBeInTheDocument();
-    // the citations are links where a url exists
     expect(
       screen.getByRole('link', { name: /CSS anchor positioning — MDN/ })
     ).toBeInTheDocument();
@@ -171,7 +162,6 @@ describe('ai-elements recipe: Data', () => {
 
     expect(screen.getByText('Tier coverage by engine')).toBeInTheDocument();
     expect(screen.getByText('Chromium 119+')).toBeInTheDocument();
-    // three engines share the anchored-tier answer text
     expect(screen.getAllByText('Anchored tier (top layer)').length).toBe(3);
 
     await user.click(screen.getByRole('button', { name: 'Rows' }));
@@ -189,7 +179,6 @@ describe('ai-elements recipe: answer + tasks + follow-ups', () => {
     expect(
       screen.getByRole('button', { name: 'Draft the release note' })
     ).toBeInTheDocument();
-    // the list role is the TaskList; Sources-like structure is not needed here
     expect(screen.getAllByRole('list').length).toBeGreaterThan(0);
   });
 
@@ -207,7 +196,6 @@ describe('ai-elements recipe: answer + tasks + follow-ups', () => {
     render(<AnswerTasksDemo />);
 
     await user.click(screen.getByRole('button', { name: 'What breaks in the JS tier?' }));
-    // the chip and the appended user turn both carry the text
     expect(screen.getAllByText('What breaks in the JS tier?').length).toBe(2);
     expect(screen.getByText(/Composing the follow-up/)).toBeInTheDocument();
 
@@ -240,10 +228,9 @@ describe('ai-elements page', () => {
         heading
       ).toBeInTheDocument();
     }
-    // the page shows its own source (the ?raw self-import)
     const pres = document.querySelectorAll('pre');
     expect(pres.length).toBeGreaterThanOrEqual(8);
     const last = pres[pres.length - 1]!;
-    expect(within(last).getByText(/The live source behind the Recipes/)).toBeInTheDocument();
+    expect(last.textContent).toContain('export default function AiElements');
   });
 });

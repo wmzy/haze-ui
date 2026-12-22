@@ -23,14 +23,9 @@ const GROUP_NAMES = [
   'Utilities',
 ];
 
-/*
- * props.json 的 routeKey 与 demo 路由同源（均 kebab 化，见
- * component-groups.ts 头注释），对账直接比对 routeKey，无需换算。
- */
 
 describe('component groups', () => {
   it('passes the module-load coverage guard', () => {
-    // import 本身已在模块加载时执行守卫；这里再显式跑一遍断言可重入。
     expect(() => assertGroupCoverage()).not.toThrow();
   });
 
@@ -63,7 +58,6 @@ describe('component groups', () => {
   });
 
   it('uses kebab-case routes everywhere (no lowercase-concat slugs)', () => {
-    // 旧形态（'numberinput'）与小写连写残留都不得回归
     expect(ROUTES.length).toBeGreaterThan(0);
     for (const route of ROUTES) {
       expect(route).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);

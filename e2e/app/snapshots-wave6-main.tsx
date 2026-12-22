@@ -1,21 +1,3 @@
-/**
- * Fixture for the Wave 6 pixel baselines (e2e/snapshots.spec.ts): the
- * DataTable in its enterprise combination — sticky header + selection
- * column + pinned left/right columns over a horizontally scrolling
- * middle — plus the Workbench shell in its docked-sidebar desktop form
- * and the Datepicker's open calendar panel (value pinned to 2026-09-01,
- * so the frame is always September 2026; the spec opens the panel and
- * captures it directly, the same contract as the other overlay
- * baselines).
- *
- * Mounted fully determined like every snapshots page: controlled values
- * only, no timers, no network. Widths are fixed px classes —
- * shrink-to-fit sections would track the host font's glyph advances
- * (see the wave5 buttonGroupWidth rationale), and the Workbench needs
- * a container wider than its own 768px container-query breakpoint so
- * the desktop grid form (docked sidebar, side rail) engages instead of
- * the mobile one.
- */
 import type { ReactNode } from 'react';
 
 import { css } from '@linaria/core';
@@ -49,11 +31,6 @@ const section = css`
   gap: var(--haze-space-3);
 `;
 
-/* Narrower than the declared column widths (52 + 120 + 170 + 210 + 130
-   + 90 + 120 = 892px) so the fixed left/right columns pin against a
-   scrolling middle; the table must size to its colgroup sum —
-   shrink-to-fit would squeeze the declared widths into the container
-   and leave nothing to scroll (same override as snapshots-main). */
 const dataTableWidth = css`
   width: 520px;
 
@@ -63,16 +40,10 @@ const dataTableWidth = css`
   }
 `;
 
-/* Height bound on the DataTable root (className lands there): only a
-   bounded root makes the scroll area actually scroll, which is what
-   makes stickyHeader stick — 12 rows overflow 240px comfortably. */
 const dataTableViewport = css`
   max-height: 240px;
 `;
 
-/* Wider than the Workbench's own 768px container-query breakpoint, so
-   the desktop form engages (the shell reads ITS inline size, not the
-   viewport); fixed px so the baseline geometry never tracks the host. */
 const workbenchWidth = css`
   width: 900px;
 `;
@@ -186,8 +157,6 @@ const PANEL_LINES = [
   '✓ built in 4.20s',
 ];
 
-/** One sidebar file row; `icon` is a fixed lucide glyph so the tree
- * paints identically on every host. */
 function FileRow({
   icon,
   label,
@@ -226,7 +195,6 @@ mountPage(
     </section>
 
     <section data-snap='datepickeropen' className={section}>
-      {/* Controlled constant: the panel is always September 2026. */}
       <Datepicker value='2026-09-01' placeholder='Review date' />
     </section>
 

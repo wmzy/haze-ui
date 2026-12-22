@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * Measure the built library's CSS footprint and write
- * src/generated/size-report.json for the docs site's Home "Bundle size"
- * section.
- *
- * Inputs are the artifacts of scripts/split-css.mjs:
- *   - dist/css/<family>.css  one file per component family, plus tokens.css
- *   - dist/haze-ui.css       the full aggregate served as 'haze-ui/styles.css'
- *
- * Each family is recorded as { family, cssBytes, cssGzipBytes } (gzip via
- * node:zlib gzipSync, level 9), alongside the aggregate. When dist/ is
- * absent — fresh clone, or a docs build before any lib build — the script
- * writes an empty report flagged `distAvailable: false` instead of
- * failing; the Home section then renders its "run pnpm build" hint.
- *
- * Runs standalone (`node scripts/generate-size-report.mjs`) and is invoked
- * from the docs app's vite configResolved (after generate-props), mirroring
- * writeLlmsFull.
- */
 import {
   existsSync,
   mkdirSync,
@@ -30,7 +11,6 @@ import { gzipSync } from 'node:zlib';
 
 import { defaultRoot, invokedDirectly, runCli, wroteLine } from './cli-utils.mjs';
 
-/** Raw and gzipped byte size of a CSS file on disk. */
 const measureCss = (file) => {
   const content = readFileSync(file);
   return {
@@ -39,11 +19,6 @@ const measureCss = (file) => {
   };
 };
 
-/**
- * Collect the report data: every dist/css/*.css family (tokens first, then
- * alphabetical — the deterministic split-css ordering) plus the
- * dist/haze-ui.css aggregate. Empty when dist/ is missing.
- */
 export function generateSizeReport(rootDir = defaultRoot()) {
   const cssDir = path.join(rootDir, 'dist', 'css');
   const aggregateFile = path.join(rootDir, 'dist', 'haze-ui.css');
@@ -79,11 +54,6 @@ const sameFamily = (a, b) =>
 const sameFamilyList = (a = [], b = []) =>
   a.length === b.length && a.every((row, i) => sameFamily(row, b[i]));
 
-/**
- * Write src/generated/size-report.json. Idempotent on the measured data:
- * `generatedAt` is refreshed only when the sizes actually change, keeping
- * watcher/build timestamps stable like generate-props.mjs.
- */
 export function writeSizeReport(rootDir = defaultRoot()) {
   const data = generateSizeReport(rootDir);
   const outDir = path.join(rootDir, 'src/generated');

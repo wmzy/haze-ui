@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useControl } from 'react-use-control';
 
 import { Button, Combobox, ComboboxGroup, ComboboxOption } from '@/lib';
 
 import { fieldRow } from '../styles';
+
+import { useRemoteSearch } from './useRemoteSearch';
 
 import {
   AccessibilitySection,
@@ -15,8 +17,6 @@ import {
   PropsSection,
 } from './shared';
 
-// ─── Combobox ──────────────────────────────────────────────────
-// A thousand-option list for the virtualized example.
 const MANY_OPTIONS = Array.from({ length: 1000 }, (_, i) => ({
   value: `opt-${i}`,
   label: `Option ${i + 1}`,
@@ -40,8 +40,6 @@ const PRODUCE = [
   { value: 'endive', label: 'Endive', group: 'Vegetables' },
 ];
 
-// Simulated remote corpus for the remote-search example — stands in
-// for a server-side query endpoint.
 const REMOTE_LIBRARY = [
   ...FRUITS,
   { value: 'kiwano', label: 'Kiwano' },
@@ -50,53 +48,21 @@ const REMOTE_LIBRARY = [
   { value: 'persimmon', label: 'Persimmon' },
 ];
 
-// Number-valued options for the generic-value example.
 const YEARS = [2021, 2022, 2023, 2024, 2025].map((year) => ({
   value: year,
   label: String(year),
 }));
 
 export default function ComboboxDemo() {
-  // ControlOrValue contract: drive the component through a control,
-  // never a bare value (a bare value is only the uncontrolled initial
-  // value — later prop changes are ignored).
   const [, , tagsCtrl] = useControl<string[]>(undefined, []);
-  // maxTagCount/maxCount example: the badge collapses the chips while
-  // the cap keeps the selection itself bounded.
   const [capped, , cappedCtrl] = useControl<string[]>(undefined, []);
-  // Number-valued generic usage: the control and the chips stay
-  // numbers end to end.
   const [years, , yearsCtrl] = useControl<number[]>(undefined, [2024]);
-  // Async-search stand-in for the loading example.
   const [loading, setLoading] = useState(false);
-  // Remote-search stand-in: the fake server owns the option list and
-  // answers each query after a delay. A pending timer is cancelled on
-  // unmount (and superseded by the next query).
-  const [remoteOptions, setRemoteOptions] = useState(REMOTE_LIBRARY);
-  const [remoteLoading, setRemoteLoading] = useState(false);
-  const remoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (remoteTimer.current !== null) clearTimeout(remoteTimer.current);
-    },
-    []
-  );
-  const handleRemoteSearch = (query: string) => {
-    setRemoteLoading(true);
-    if (remoteTimer.current !== null) clearTimeout(remoteTimer.current);
-    remoteTimer.current = setTimeout(() => {
-      setRemoteLoading(false);
-      // "Server-side" matching — the component does none of this.
-      const needle = query.trim().toLowerCase();
-      setRemoteOptions(
-        needle === ''
-          ? REMOTE_LIBRARY
-          : REMOTE_LIBRARY.filter((item) =>
-              item.label.toLowerCase().includes(needle)
-            )
-      );
-    }, 500);
-  };
+  const {
+    options: remoteOptions,
+    loading: remoteLoading,
+    onSearch: handleRemoteSearch,
+  } = useRemoteSearch(REMOTE_LIBRARY);
 
   return (
     <DemoPage
