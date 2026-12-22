@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797853286039,
+  "lastUpdate": 1797908024834,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1244,6 +1244,90 @@ window.BENCHMARK_DATA = {
             "value": 1106.14,
             "unit": "ops/s",
             "extra": "±14.13 ops/s (rme 1.28%, n=1024)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "committer": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "distinct": true,
+          "id": "fcdbb115f3c07f9c4b7f2eedb7e812da40fef358",
+          "message": "docs: removed verbose comments from e2e specs and cli theme\n\n- Stripped JSDoc docblocks and inline explanatory comments from e2e\n  specs, harness fixtures, and cli/theme.mjs.\n- No functional changes: comment and blank-line churn only (1132\n  deletions, 13 insertions).",
+          "timestamp": "2026-12-22T10:51:51+08:00",
+          "tree_id": "cabfdb67db63413196e8f3a435f3c03dc142baa5",
+          "url": "https://github.com/wmzy/haze-ui/commit/fcdbb115f3c07f9c4b7f2eedb7e812da40fef358"
+        },
+        "date": 1797908023920,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 260.455966,
+            "unit": "ms",
+            "extra": "±19.296013 ms (rme 7.41%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 3.89,
+            "unit": "ops/s",
+            "extra": "±0.24 ops/s (rme 6.29%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 132.053619,
+            "unit": "ms",
+            "extra": "±10.254437 ms (rme 7.77%, n=16)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 7.7,
+            "unit": "ops/s",
+            "extra": "±0.52 ops/s (rme 6.70%, n=16)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.496662,
+            "unit": "ms",
+            "extra": "±0.01005 ms (rme 2.02%, n=2014)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 2182.51,
+            "unit": "ops/s",
+            "extra": "±19.82 ops/s (rme 0.91%, n=2014)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 1.529349,
+            "unit": "ms",
+            "extra": "±0.083967 ms (rme 5.49%, n=654)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 736.55,
+            "unit": "ops/s",
+            "extra": "±13.99 ops/s (rme 1.90%, n=654)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.805565,
+            "unit": "ms",
+            "extra": "±0.032886 ms (rme 1.82%, n=554)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 571.21,
+            "unit": "ops/s",
+            "extra": "±7.06 ops/s (rme 1.24%, n=554)"
           }
         ]
       }
