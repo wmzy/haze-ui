@@ -28,6 +28,17 @@ test.use({
 
 test.describe.configure({ mode: 'serial' });
 
+test.afterEach(async ({ nvda }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const [spoken, items] = await Promise.all([
+    nvda.spokenPhraseLog(),
+    nvda.itemTextLog(),
+  ]);
+  console.log(
+    `NVDA spoken: ${spoken.join(' | ')}\nNVDA items: ${items.join(' | ')}`
+  );
+});
+
 async function expectAnnounced(
   nvda: NVDAPlaywright,
   phrase: string
@@ -101,6 +112,9 @@ test.describe('NVDA smoke', () => {
     await nvda.next();
     await nvda.act();
     await expect(page.getByRole('menu')).toBeVisible();
+    // Enter opens the menu but leaves NVDA in browse mode, which would consume
+    // ArrowDown itself; focus mode hands the key to the page.
+    await nvda.perform(nvda.keyboardCommands.toggleBetweenBrowseAndFocusMode);
     await nvda.clearSpokenPhraseLog();
 
     await nvda.press('ArrowDown');
