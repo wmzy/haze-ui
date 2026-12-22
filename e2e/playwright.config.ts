@@ -51,7 +51,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npx vite --config e2e/vite.config.mts --port 5199',
+    // pnpm exec, not npx: npm 11.21+ breaks npx for pnpm .bin shims on Windows (npm/cli#10344).
+    command: 'pnpm exec vite --config e2e/vite.config.mts --port 5199',
     url: 'http://127.0.0.1:5199',
     cwd: repoRoot,
     reuseExistingServer: !process.env.CI,
