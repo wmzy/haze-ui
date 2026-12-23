@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798050955044,
+  "lastUpdate": 1798056112019,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1688,6 +1688,114 @@ window.BENCHMARK_DATA = {
             "value": 1174.67,
             "unit": "ops/s",
             "extra": "±10.41 ops/s (rme 0.89%, n=1131)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "committer": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "distinct": true,
+          "id": "ff01f0781189395a99069383f8c1a7601eeff304",
+          "message": "fix: sync hover intent state at commit so submenu close is not lost\n\n- useHoverIntent synced its options ref in a passive effect. A timer-driven open reaches the DOM before passive effects flush, so a pointerover handled in that gap read a stale isOpen and never scheduled the close (Release \"Run tests\": DropdownMenu submenu grace-period flake).\n- Sync the options ref and the submenu pointerover listener in layout effects, matching useFocusScope.",
+          "timestamp": "2026-12-24T04:00:38+08:00",
+          "tree_id": "a9966ca49acac5d0cc543e72901820c6184ce93a",
+          "url": "https://github.com/wmzy/haze-ui/commit/ff01f0781189395a99069383f8c1a7601eeff304"
+        },
+        "date": 1798056111334,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ChatContainer · rerenders 200 messages with a streaming tail update · 200 messages + streaming rerender · latency",
+            "value": 3.154075,
+            "unit": "ms",
+            "extra": "±0.211672 ms (rme 6.71%, n=476)"
+          },
+          {
+            "name": "ChatContainer · rerenders 200 messages with a streaming tail update · 200 messages + streaming rerender · throughput",
+            "value": 365.14,
+            "unit": "ops/s",
+            "extra": "±7.12 ops/s (rme 1.95%, n=476)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 147.410731,
+            "unit": "ms",
+            "extra": "±6.952931 ms (rme 4.72%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 6.83,
+            "unit": "ops/s",
+            "extra": "±0.31 ops/s (rme 4.53%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 181.409541,
+            "unit": "ms",
+            "extra": "±9.577298 ms (rme 5.28%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 5.56,
+            "unit": "ops/s",
+            "extra": "±0.27 ops/s (rme 4.93%, n=15)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.250888,
+            "unit": "ms",
+            "extra": "±0.004811 ms (rme 1.92%, n=3986)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 4274.85,
+            "unit": "ops/s",
+            "extra": "±21.16 ops/s (rme 0.50%, n=3986)"
+          },
+          {
+            "name": "StreamingText · appends 400 incremental live tokens · 400 live-immediate token updates · latency",
+            "value": 40.484742,
+            "unit": "ms",
+            "extra": "±1.244672 ms (rme 3.07%, n=50)"
+          },
+          {
+            "name": "StreamingText · appends 400 incremental live tokens · 400 live-immediate token updates · throughput",
+            "value": 24.94,
+            "unit": "ops/s",
+            "extra": "±0.65 ops/s (rme 2.61%, n=50)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 0.75819,
+            "unit": "ms",
+            "extra": "±0.034563 ms (rme 4.56%, n=1319)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 1520.79,
+            "unit": "ops/s",
+            "extra": "±20.3 ops/s (rme 1.33%, n=1319)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 0.885556,
+            "unit": "ms",
+            "extra": "±0.014926 ms (rme 1.69%, n=1130)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 1178.13,
+            "unit": "ops/s",
+            "extra": "±10.96 ops/s (rme 0.93%, n=1130)"
           }
         ]
       }
