@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797908024834,
+  "lastUpdate": 1797998771397,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1328,6 +1328,90 @@ window.BENCHMARK_DATA = {
             "value": 571.21,
             "unit": "ops/s",
             "extra": "±7.06 ops/s (rme 1.24%, n=554)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39b4ce3423740e71921e46494d43b80d930f0f73",
+          "message": "Merge pull request #25 from wmzy/dependabot/github_actions/github-actions-3d91b91c09\n\nchore(ci): bump the github-actions group across 1 directory with 7 updates",
+          "timestamp": "2026-12-23T12:05:25+08:00",
+          "tree_id": "e4996e3358b3732d2a0234b2bc76f8bd88705f0d",
+          "url": "https://github.com/wmzy/haze-ui/commit/39b4ce3423740e71921e46494d43b80d930f0f73"
+        },
+        "date": 1797998770482,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 180.252646,
+            "unit": "ms",
+            "extra": "±11.449116 ms (rme 6.35%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 5.61,
+            "unit": "ops/s",
+            "extra": "±0.33 ops/s (rme 5.91%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 112.11734,
+            "unit": "ms",
+            "extra": "±5.035915 ms (rme 4.49%, n=18)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 8.98,
+            "unit": "ops/s",
+            "extra": "±0.38 ops/s (rme 4.21%, n=18)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.330152,
+            "unit": "ms",
+            "extra": "±0.005817 ms (rme 1.76%, n=3029)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 3229.65,
+            "unit": "ops/s",
+            "extra": "±19.83 ops/s (rme 0.61%, n=3029)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 0.983403,
+            "unit": "ms",
+            "extra": "±0.061285 ms (rme 6.23%, n=1017)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 1189.27,
+            "unit": "ops/s",
+            "extra": "±19.55 ops/s (rme 1.64%, n=1017)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.125677,
+            "unit": "ms",
+            "extra": "±0.01949 ms (rme 1.73%, n=889)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 924.12,
+            "unit": "ops/s",
+            "extra": "±9.85 ops/s (rme 1.07%, n=889)"
           }
         ]
       }
