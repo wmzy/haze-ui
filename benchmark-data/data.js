@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797998771397,
+  "lastUpdate": 1798002123370,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1412,6 +1412,90 @@ window.BENCHMARK_DATA = {
             "value": 924.12,
             "unit": "ops/s",
             "extra": "±9.85 ops/s (rme 1.07%, n=889)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "committer": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "distinct": true,
+          "id": "a97508c22d01d6ce9a9f2a7b81b8be81cb302646",
+          "message": "chore(deps): pin semantic-release to the Node 24 compatible majors\n\n- Reverts the semantic-release 26 / @semantic-release/changelog 8 / @semantic-release/git 12 half of #28: semantic-release 26 requires Node >= 26.13 while every workflow pins Node 24, so the Release job died on \"node version >=26.13 is required\".\n- package.json and pnpm-lock.yaml are restored to the 39b4ce34 state (last green release run); dependabot re-proposes the Node 24 compatible commitizen 6 bump on its own.\n- dependabot now ignores those three majors until CI moves to Node 26.",
+          "timestamp": "2026-12-23T13:00:59+08:00",
+          "tree_id": "dbc4d961983b3bb61f691bf90c254887e85419c6",
+          "url": "https://github.com/wmzy/haze-ui/commit/a97508c22d01d6ce9a9f2a7b81b8be81cb302646"
+        },
+        "date": 1798002122831,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 253.929252,
+            "unit": "ms",
+            "extra": "±10.439732 ms (rme 4.11%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 3.96,
+            "unit": "ops/s",
+            "extra": "±0.16 ops/s (rme 4.16%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 132.998367,
+            "unit": "ms",
+            "extra": "±7.204709 ms (rme 5.42%, n=16)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 7.59,
+            "unit": "ops/s",
+            "extra": "±0.39 ops/s (rme 5.14%, n=16)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.471578,
+            "unit": "ms",
+            "extra": "±0.009466 ms (rme 2.01%, n=2121)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 2298.49,
+            "unit": "ops/s",
+            "extra": "±19.05 ops/s (rme 0.83%, n=2121)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 1.534997,
+            "unit": "ms",
+            "extra": "±0.075436 ms (rme 4.91%, n=652)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 738.15,
+            "unit": "ops/s",
+            "extra": "±14.93 ops/s (rme 2.02%, n=652)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.789177,
+            "unit": "ms",
+            "extra": "±0.031816 ms (rme 1.78%, n=559)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 573.71,
+            "unit": "ops/s",
+            "extra": "±6.2 ops/s (rme 1.08%, n=559)"
           }
         ]
       }
