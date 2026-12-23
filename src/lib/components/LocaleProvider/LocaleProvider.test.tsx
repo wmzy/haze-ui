@@ -18,6 +18,11 @@ import { ptBR } from './pt-br';
 import { ruRU } from './ru-ru';
 import { koKR } from './ko-kr';
 import { arSA } from './ar-sa';
+import { getLocalePack } from './locale-packs';
+import { nlNL } from './nl-nl';
+import { plPL } from './pl-pl';
+import { trTR } from './tr-tr';
+import { viVN } from './vi-vn';
 
 function DirectionProbe() {
   return <output data-testid="direction">{useDirection()}</output>;
@@ -147,6 +152,10 @@ describe('LocaleProvider', () => {
     assertSameShape(defaultStrings, ruRU, 'ru-RU');
     assertSameShape(defaultStrings, koKR, 'ko-KR');
     assertSameShape(defaultStrings, arSA, 'ar-SA');
+    assertSameShape(defaultStrings, nlNL, 'nl-NL');
+    assertSameShape(defaultStrings, plPL, 'pl-PL');
+    assertSameShape(defaultStrings, trTR, 'tr-TR');
+    assertSameShape(defaultStrings, viVN, 'vi-VN');
   });
 
   it('keeps enUS as an alias of the default pack', () => {
@@ -236,13 +245,23 @@ describe('LocaleProvider', () => {
     expect(screen.queryByText('No data')).not.toBeInTheDocument();
   });
 
-  it('falls back to English for non-Chinese locales', () => {
+  it('falls back to English for locale tags without an auto-resolved pack', () => {
     render(
       <LocaleProvider locale="fr-FR">
         <Empty />
       </LocaleProvider>
     );
     expect(screen.getByText('No data')).toBeInTheDocument();
+  });
+
+  it('serves any bundled pack resolved through getLocalePack', () => {
+    render(
+      <LocaleProvider locale="nl-NL" strings={getLocalePack('nl-NL')}>
+        <Empty />
+      </LocaleProvider>
+    );
+    expect(screen.getByText(nlNL.empty.description)).toBeInTheDocument();
+    expect(screen.queryByText('No data')).not.toBeInTheDocument();
   });
 
   it('layers the strings prop on top of the selected pack', () => {

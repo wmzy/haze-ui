@@ -646,6 +646,37 @@ const [sorting, setSorting] = useState<SortingState>([]);
 
         <h3>The packs</h3>
         <p className={paragraph}>
+          Fifteen built-in packs ship: <code className={inlineCode}>enUS</code>,{' '}
+          <code className={inlineCode}>zhCN</code>,{' '}
+          <code className={inlineCode}>jaJP</code>,{' '}
+          <code className={inlineCode}>deDE</code>,{' '}
+          <code className={inlineCode}>frFR</code>,{' '}
+          <code className={inlineCode}>esES</code>,{' '}
+          <code className={inlineCode}>itIT</code>,{' '}
+          <code className={inlineCode}>ptBR</code>,{' '}
+          <code className={inlineCode}>ruRU</code>,{' '}
+          <code className={inlineCode}>koKR</code>,{' '}
+          <code className={inlineCode}>arSA</code>,{' '}
+          <code className={inlineCode}>nlNL</code>,{' '}
+          <code className={inlineCode}>plPL</code>,{' '}
+          <code className={inlineCode}>trTR</code> and{' '}
+          <code className={inlineCode}>viVN</code>.{' '}
+          <code className={inlineCode}>LocaleProvider locale</code>{' '}
+          auto-selects the <code className={inlineCode}>zh</code> and{' '}
+          <code className={inlineCode}>ja</code> packs; for every other
+          language, resolve the tag to its pack (or import one pack
+          directly) so the main component bundle never carries all fifteen:
+        </p>
+        <CodeBlock language='tsx' className={codeMargin}>
+          {`import { getLocalePack } from 'haze-ui/locales';
+
+<LocaleProvider locale="de-DE" strings={getLocalePack('de-DE')}>…</LocaleProvider>
+
+// getLocalePack reads the primary subtag (de-AT → deDE, pt-PT → ptBR)
+// and returns undefined for unknown tags, so this falls back to English:
+<LocaleProvider locale={locale} strings={getLocalePack(locale)}>…</LocaleProvider>`}
+        </CodeBlock>
+        <p className={paragraph}>
           The demo is powered by the real module below:{' '}
           <code className={inlineCode}>createStrings</code> merges a partial
           override onto a base pack and returns a complete{' '}
@@ -759,12 +790,15 @@ localeDirection('fr-FR'); // 'ltr'
           translate it (keys 1:1, placeholders verbatim), and open a PR adding{' '}
           <code className={inlineCode}>src/lib/components/LocaleProvider/&lt;tag&gt;.ts</code>{' '}
           following the <code className={inlineCode}>zh-cn.ts</code> file
-          layout. The maintainer-side step is registering the tag mapping in{' '}
-          <code className={inlineCode}>useStrings&apos;</code> pack
-          resolution, after which{' '}
-          <code className={inlineCode}>locale=&quot;fr-FR&quot;</code> selects
-          the pack automatically for every consumer — no{' '}
-          <code className={inlineCode}>strings</code> prop needed.
+          layout. Register the export in the barrel and{' '}
+          <code className={inlineCode}>haze-ui/locales</code>, add its
+          primary subtag to <code className={inlineCode}>locale-packs.ts</code>{' '}
+          (the <code className={inlineCode}>getLocalePack</code> map), and add
+          the pack to the parity matrices in{' '}
+          <code className={inlineCode}>strings.test.ts</code> /{' '}
+          <code className={inlineCode}>LocaleProvider.test.tsx</code> — the
+          type annotation plus those tests catch missing keys, extra keys and
+          placeholder drift.
         </p>
       </div>
 

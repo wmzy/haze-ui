@@ -63,4 +63,20 @@ describe('confirm()', () => {
     await pending;
     expect(document.querySelectorAll('[data-haze-confirm-host]')).toHaveLength(0);
   });
+
+  it('has no axe violations while the imperative dialog is open', async () => {
+    const { axe } = await import('jest-axe');
+    const user = userEvent.setup();
+    const pending = confirm({
+      title: 'Delete?',
+      children: 'This cannot be undone.',
+    });
+    await screen.findByRole('dialog', { name: 'Delete?' });
+    const results = await axe(document.body, {
+      rules: { region: { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
+    await user.click(screen.getByText('Cancel'));
+    await pending;
+  });
 });

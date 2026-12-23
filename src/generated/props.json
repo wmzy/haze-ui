@@ -978,6 +978,11 @@
             "required": false
           },
           {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
+            "required": false
+          },
+          {
             "name": "ref",
             "type": "Ref<HTMLDivElement>",
             "required": false
@@ -2326,6 +2331,11 @@
         ],
         "ContextMenuItemProps": [
           {
+            "name": "className",
+            "type": "string",
+            "required": false
+          },
+          {
             "name": "children",
             "type": "ReactNode",
             "required": true
@@ -2353,11 +2363,6 @@
           {
             "name": "kbdLabel",
             "type": "ReactNode",
-            "required": false
-          },
-          {
-            "name": "className",
-            "type": "string",
             "required": false
           }
         ],
@@ -3100,6 +3105,11 @@
             "required": false
           },
           {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
+            "required": false
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false
@@ -3144,6 +3154,11 @@
           {
             "name": "presets",
             "type": "DateRangePickerPresets",
+            "required": false
+          },
+          {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
             "required": false
           },
           {
@@ -3211,6 +3226,11 @@
           {
             "name": "cellRender",
             "type": "CalendarCellRender",
+            "required": false
+          },
+          {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
             "required": false
           },
           {
@@ -3327,6 +3347,11 @@
             "required": false
           },
           {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
+            "required": false
+          },
+          {
             "name": "ref",
             "type": "Ref<HTMLInputElement>",
             "required": false
@@ -3396,6 +3421,11 @@
           {
             "name": "weekStartsOn",
             "type": "0 | 1",
+            "required": false
+          },
+          {
+            "name": "adapter",
+            "type": "HazeDateAdapter",
             "required": false
           },
           {
@@ -3750,6 +3780,11 @@
         ],
         "DropdownMenuItemProps": [
           {
+            "name": "className",
+            "type": "string",
+            "required": false
+          },
+          {
             "name": "children",
             "type": "ReactNode",
             "required": true
@@ -3777,11 +3812,6 @@
           {
             "name": "kbdLabel",
             "type": "ReactNode",
-            "required": false
-          },
-          {
-            "name": "className",
-            "type": "string",
             "required": false
           }
         ],
@@ -5369,6 +5399,11 @@
         "ruRU",
         "koKR",
         "arSA",
+        "nlNL",
+        "plPL",
+        "trTR",
+        "viVN",
+        "getLocalePack",
         "createStrings"
       ],
       "propsTypes": {
@@ -6684,6 +6719,11 @@
             "required": true
           },
           {
+            "name": "onNativeChange",
+            "type": "ChangeEventHandler<HTMLInputElement, HTMLInputElement> | undefined",
+            "required": false
+          },
+          {
             "name": "placeholder",
             "type": "string",
             "required": false
@@ -6708,11 +6748,6 @@
           {
             "name": "value",
             "type": "ControlOrValue<string>",
-            "required": false
-          },
-          {
-            "name": "onChange",
-            "type": "(value: string) => void",
             "required": false
           },
           {
@@ -9939,23 +9974,6 @@
           {
             "name": "ref",
             "type": "Ref<HTMLInputElement>",
-            "required": false
-          }
-        ],
-        "TagRemoveButtonProps": [
-          {
-            "name": "removeLabel",
-            "type": "string",
-            "required": true
-          },
-          {
-            "name": "onRemove",
-            "type": "() => void",
-            "required": true
-          },
-          {
-            "name": "disabled",
-            "type": "boolean",
             "required": false
           }
         ]

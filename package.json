@@ -239,6 +239,30 @@
       "limit": "25.75 KB"
     },
     {
+      "name": "Datepicker only (bundled from barrel)",
+      "path": "dist/index.js",
+      "import": "{Datepicker}",
+      "limit": "19.75 KB"
+    },
+    {
+      "name": "DataTable only (bundled from barrel)",
+      "path": "dist/index.js",
+      "import": "{DataTable}",
+      "limit": "68.25 KB"
+    },
+    {
+      "name": "RichTextEditor only (pulls tiptap, from barrel)",
+      "path": "dist/index.js",
+      "import": "{RichTextEditor}",
+      "limit": "129.5 KB"
+    },
+    {
+      "name": "Chart only (pulls recharts, from barrel)",
+      "path": "dist/index.js",
+      "import": "{Chart}",
+      "limit": "150.5 KB"
+    },
+    {
       "name": "CSS aggregate (dist/haze-ui.css, brotli)",
       "path": "dist/haze-ui.css",
       "limit": "32.5 KB"

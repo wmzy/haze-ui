@@ -10,7 +10,7 @@ English | [简体中文](./README-zh_CN.md)
 [![Scorecard](https://api.scorecard.dev/projects/github.com/wmzy/haze-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/wmzy/haze-ui)
 
 haze-ui is a React 19 component library styled with Linaria (zero-runtime
-CSS-in-JS) against `--haze-*` design tokens: 148 components in 9 groups,
+CSS-in-JS) against `--haze-*` design tokens: 162 components in 9 groups,
 ESM-only with a tree-shakeable `preserveModules` dist, RTL by construction,
 and an RSC-aware split (`'use client'` is pre-injected only on interactive
 modules, so the static subset renders as React Server Components). Every
@@ -128,7 +128,10 @@ with no polyfills or fallbacks — the same four engines are the hard CSS floor.
 - **Multi-calendar date layer** — Gregorian plus six built-in adapters
   (Hijri Umm al-Qura, Persian, Hebrew, Japanese era, Buddhist, Ethiopic):
   integer-arithmetic implementations cross-verified against full-ICU `Intl`
-  oracles, exported from the barrel via `getAdapter()`.
+  oracles. Pass one to `Calendar`/`Datepicker`/`DateRangePicker`/`DateTimePicker`
+  via `adapter={persianAdapter}` (also configurable through `ConfigProvider`);
+  date values stay ISO Gregorian strings while month/quarter/year pickers
+  serialize in the active calendar's numbering.
   → [Components](https://wmzy.github.io/haze-ui/components)
 - **OKLCH tokens with W3C DTF export** — hover/active/focus-ring colors
   re-derive at runtime from CSS relative-color formulas, and the whole token

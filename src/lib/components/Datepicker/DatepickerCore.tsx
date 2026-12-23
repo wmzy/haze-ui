@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, Ref } from 'react';
 
 import type { CalendarCellRender, CalendarPickerMode } from '../Calendar/Calendar';
+import type { HazeDateAdapter } from '../../dates/adapter';
 
 import { css } from '@linaria/core';
 import { useId, useRef, useState } from 'react';
@@ -54,6 +55,7 @@ type DatepickerCoreProps = {
   placeholder?: string;
   className?: string;
   cellRender?: CalendarCellRender;
+  adapter?: HazeDateAdapter;
   ref?: Ref<HTMLInputElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'children'>;
 
@@ -107,6 +109,7 @@ export default function DatepickerCore({
   locale,
   weekStartsOn,
   cellRender,
+  adapter,
   placeholder,
   className,
   ref,
@@ -218,6 +221,7 @@ export default function DatepickerCore({
           locale={locale}
           weekStartsOn={weekStartsOn}
           cellRender={cellRender}
+          adapter={adapter}
           onSelect={(date) => {
             if (withTime) {
               onChange(serialize(date, timeValue));

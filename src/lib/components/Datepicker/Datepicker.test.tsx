@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import ConfigProvider from '../ConfigProvider/ConfigProvider';
 import LocaleProvider from '../LocaleProvider/LocaleProvider';
+import { persianAdapter } from '../../dates';
 import {
   getLocalizedMonthLabel,
   getLocalizedWeekdays,
@@ -915,5 +916,50 @@ describe('Datepicker cellRender', () => {
         .querySelector('[data-haze-day="2025-01-16"]')!
         .querySelector('[data-testid="dot"]')
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('Datepicker adapter', () => {
+  function persianLabel(year: number, month: number) {
+    return new Intl.DateTimeFormat('en-US', {
+      calendar: 'persian',
+      month: 'long',
+      year: 'numeric',
+    }).format(persianAdapter.toGregorian({ year, month, day: 15 }));
+  }
+
+  it('renders the adapter calendar and writes ISO Gregorian values', async () => {
+    const user = userEvent.setup();
+    render(
+      <Datepicker
+        value='2026-03-21'
+        adapter={persianAdapter}
+        locale='en-US'
+      />
+    );
+    await user.click(screen.getByPlaceholderText('Select date'));
+    expect(
+      screen.getByRole('grid', { name: persianLabel(1405, 0) })
+    ).toBeInTheDocument();
+    const target = document.querySelector<HTMLButtonElement>(
+      '[data-haze-day="2026-03-25"]'
+    )!;
+    await user.click(target);
+    expect(screen.getByPlaceholderText('Select date')).toHaveValue(
+      '2026-03-25'
+    );
+  });
+
+  it('reads the adapter from ConfigProvider defaults', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfigProvider defaults={{ Datepicker: { adapter: persianAdapter } }}>
+        <Datepicker value='2026-03-21' locale='en-US' />
+      </ConfigProvider>
+    );
+    await user.click(screen.getByPlaceholderText('Select date'));
+    expect(
+      screen.getByRole('grid', { name: persianLabel(1405, 0) })
+    ).toBeInTheDocument();
   });
 });

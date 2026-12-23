@@ -9,7 +9,7 @@
 [![CI](https://github.com/wmzy/haze-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/wmzy/haze-ui/actions/workflows/ci.yml)
 
 haze-ui 是一个 React 19 组件库：Linaria（零运行时 CSS-in-JS）+ `--haze-*`
-设计令牌；148 个组件、9 大分组；ESM-only、`preserveModules` 可摇树产物；
+设计令牌；162 个组件、9 大分组；ESM-only、`preserveModules` 可摇树产物；
 RTL 与生俱来；RSC 感知拆分（仅交互模块预注入 `'use client'`，静态子集可直接
 作为 React Server Components 渲染）。每个有状态组件都讲同一套
 `ControlOrValue<T>` 协议——一个 prop（如 `checked?: Control<T> | T`）同时覆盖
@@ -105,7 +105,10 @@ polyfill/回退——同一四引擎即硬性 CSS 底线。
   即可用；react-f0rm 集成依旧是一等公民。
 - **多历法日期层**——公历之外内置六个适配器（Hijri Umm al-Qura、波斯历、
   希伯来历、日本年号、佛历、埃塞俄比亚历）：整数算术实现并与全量 ICU
-  `Intl` oracle 交叉验证，经 barrel 的 `getAdapter()` 导出。
+  `Intl` oracle 交叉验证。通过 `adapter={persianAdapter}` 直接传给
+  `Calendar`/`Datepicker`/`DateRangePicker`/`DateTimePicker`（也可在
+  `ConfigProvider` 中设默认值）；日期值保持 ISO 公历字符串，月/季/年选择器
+  按当前日历编号序列化。
   → [组件](https://wmzy.github.io/haze-ui/components)
 - **OKLCH 令牌 + W3C DTF 导出**——hover/active/focus-ring 颜色在运行时由
   CSS 相对色公式再推导；整个令牌注册表可导出为 W3C Design Tokens 格式

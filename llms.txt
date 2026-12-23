@@ -415,10 +415,14 @@ on the size scale.
 
 `haze-ui/locales` re-exports the string packs standalone — `enUS` (the same
 object as `defaultStrings`), `zhCN`, `jaJP`, `deDE`, `frFR`, `esES`, `itIT`,
-`ptBR`, `ruRU`, `koKR`, `arSA`, plus `createStrings(base, overrides)` and the
+`ptBR`, `ruRU`, `koKR`, `arSA`, `nlNL`, `plPL`, `trTR`, `viVN`, plus
+`getLocalePack(tag)` (primary-subtag lookup over all fifteen packs), `createStrings(base, overrides)` and the
 `HazeStrings`/`LocaleProviderProps` types — for bundle-splitting a single pack
 or type-checking a custom one. No components travel with the import; the
 `LocaleProvider` itself stays on the main entry.
+`LocaleProvider locale` auto-resolves the `zh` and `ja` packs; for every
+other language pass `strings={getLocalePack(locale)}` (or import one pack
+directly) so the main bundle never carries all fifteen packs.
 
 ## Forms: react-f0rm integration
 

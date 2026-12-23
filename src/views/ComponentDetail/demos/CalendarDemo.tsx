@@ -1,6 +1,10 @@
 import { useControl } from 'react-use-control';
 
-import { Calendar } from '@/lib';
+import {
+  Calendar,
+  islamicUmalquraAdapter,
+  persianAdapter,
+} from '@/lib';
 
 import { row } from '../styles';
 
@@ -129,6 +133,33 @@ export default function CalendarDemo() {
         </div>
         <div className={row}>
           <Calendar locale='de-DE' weekStartsOn={1} />
+        </div>
+      </DemoSection>
+
+      <DemoSection title='Calendar systems'>
+        <p>
+          Pass an adapter from <code>haze-ui</code> to lay out and label the
+          grid in another calendar system. Adapters are tree-shakeable, so
+          only the one you import ships. Date values stay ISO Gregorian
+          strings (<code>&apos;2026-03-21&apos;</code>) —{' '}
+          <code>min</code>/<code>max</code>, <code>disabledDate</code> and
+          range highlighting keep working on civil dates. Month, quarter and
+          year pickers serialize in the active calendar&apos;s numbering;
+          ISO week mode ignores the adapter.
+        </p>
+        <div className={row}>
+          <Calendar
+            value='2026-03-21'
+            adapter={islamicUmalquraAdapter}
+            locale='en-US'
+          />
+        </div>
+        <div className={row}>
+          <Calendar
+            value='2026-03-21'
+            adapter={persianAdapter}
+            locale='en-US'
+          />
         </div>
       </DemoSection>
 

@@ -2,6 +2,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { getMonthLabel } from '../../utils/testing/date-test-helpers';
+import { persianAdapter } from '../../dates';
+
+import ConfigProvider from '../ConfigProvider/ConfigProvider';
 
 import DateRangePicker from './DateRangePicker';
 import DateRangePickerCore from './DateRangePickerCore';
@@ -323,5 +326,44 @@ describe('DateRangePicker common presets', () => {
     expect(
       screen.getAllByRole('button', { name: 'Today' })
     ).toHaveLength(2);
+  });
+});
+
+describe('DateRangePicker adapter', () => {
+  it('renders both panes in the passed calendar system', () => {
+    render(
+      <DateRangePicker
+        months={2}
+        adapter={persianAdapter}
+        startDate='2026-03-21'
+        endDate='2026-04-20'
+      />
+    );
+    const label = (month: number) =>
+      new Intl.DateTimeFormat('default', {
+        calendar: 'persian',
+        month: 'long',
+        year: 'numeric',
+      }).format(persianAdapter.toGregorian({ year: 1405, month, day: 15 }));
+    expect(screen.getByRole('grid', { name: label(0) })).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: label(1) })).toBeInTheDocument();
+  });
+
+  it('reads the adapter from ConfigProvider Datepicker defaults', () => {
+    render(
+      <ConfigProvider defaults={{ Datepicker: { adapter: persianAdapter } }}>
+        <DateRangePicker
+          months={2}
+          startDate='2026-03-21'
+          endDate='2026-04-20'
+        />
+      </ConfigProvider>
+    );
+    const label = new Intl.DateTimeFormat('default', {
+      calendar: 'persian',
+      month: 'long',
+      year: 'numeric',
+    }).format(persianAdapter.toGregorian({ year: 1405, month: 0, day: 15 }));
+    expect(screen.getByRole('grid', { name: label })).toBeInTheDocument();
   });
 });

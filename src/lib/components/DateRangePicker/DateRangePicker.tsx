@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import type { ControlOrValue } from 'react-use-control';
 
+import type { HazeDateAdapter } from '../../dates/adapter';
+
 import type { DateRangePickerPreset } from './DateRangePickerCore';
 
 import { useControl } from 'react-use-control';
 
+import { useConfigDefaults } from '../ConfigProvider/useConfigDefaults';
 import { useStrings } from '../LocaleProvider';
 
 import DateRangePickerCore from './DateRangePickerCore';
@@ -24,6 +27,7 @@ type DateRangePickerProps = {
   months?: 1 | 2;
   disabledDate?: (date: Date) => boolean;
   presets?: DateRangePickerPresets;
+  adapter?: HazeDateAdapter;
   className?: string;
 };
 
@@ -63,6 +67,7 @@ export default function DateRangePicker({
   months,
   disabledDate,
   presets,
+  adapter,
   className,
 }: DateRangePickerProps) {
   const [startDate, setStartDate] = useControl(
@@ -74,6 +79,7 @@ export default function DateRangePicker({
     ''
   );
   const strings = useStrings('dateRangePicker');
+  const config = useConfigDefaults('Datepicker');
 
   return (
     <DateRangePickerCore
@@ -90,6 +96,7 @@ export default function DateRangePicker({
       separator={separator}
       months={months}
       disabledDate={disabledDate}
+      adapter={adapter ?? config.adapter}
       presets={resolvePresets(presets, {
         today: strings.presetToday,
         yesterday: strings.presetYesterday,

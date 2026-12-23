@@ -18,6 +18,10 @@ import { ptBR } from './pt-br';
 import { ruRU } from './ru-ru';
 import { koKR } from './ko-kr';
 import { arSA } from './ar-sa';
+import { nlNL } from './nl-nl';
+import { plPL } from './pl-pl';
+import { trTR } from './tr-tr';
+import { viVN } from './vi-vn';
 
 describe('createStrings', () => {
   it('overrides only the named message within a section', () => {
@@ -124,6 +128,10 @@ const builtinPacks = [
   ['ruRU', ruRU],
   ['koKR', koKR],
   ['arSA', arSA],
+  ['nlNL', nlNL],
+  ['plPL', plPL],
+  ['trTR', trTR],
+  ['viVN', viVN],
 ] as const;
 
 function leafPaths(node: unknown, prefix = ''): string[] {

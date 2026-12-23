@@ -7,6 +7,7 @@ import type { MenuClassNames } from '../Menu/MenuContext';
 import type { NotificationCenterClassNames } from '../NotificationCenter/NotificationCenter';
 import type { ToastPlacement } from '../Toast/ToastContainer';
 import type { CalendarPickerMode } from '../Calendar/Calendar';
+import type { HazeDateAdapter } from '../../dates/adapter';
 import type { TimePickerFormat } from '../../utils/time-math';
 
 import { createContext } from 'react';
@@ -48,6 +49,7 @@ type ComponentDefaultsSections = {
   Datepicker: {
     picker?: CalendarPickerMode;
     weekStartsOn?: 0 | 1;
+    adapter?: HazeDateAdapter;
   };
   TimePicker: {
     format?: TimePickerFormat;

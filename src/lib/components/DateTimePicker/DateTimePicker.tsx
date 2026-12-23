@@ -1,5 +1,7 @@
 import type { ControlOrValue } from 'react-use-control';
 
+import type { HazeDateAdapter } from '../../dates/adapter';
+
 import type { DatepickerPreset } from '../Datepicker/DatepickerCore';
 import type { CalendarCellRender } from '../Calendar/Calendar';
 import type { ComponentPropsWithoutRef, Ref } from 'react';
@@ -17,6 +19,7 @@ type DateTimePickerProps = {
   locale?: string;
   weekStartsOn?: 0 | 1;
   cellRender?: CalendarCellRender;
+  adapter?: HazeDateAdapter;
   placeholder?: string;
   className?: string;
   ref?: Ref<HTMLInputElement>;
@@ -33,6 +36,7 @@ export default function DateTimePicker({
   locale,
   weekStartsOn,
   cellRender,
+  adapter,
   placeholder,
   className,
   ref,
@@ -52,6 +56,7 @@ export default function DateTimePicker({
       locale={locale}
       weekStartsOn={weekStartsOn}
       cellRender={cellRender}
+      adapter={adapter}
       placeholder={placeholder}
       className={className}
       {...rest}

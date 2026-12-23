@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { useState } from 'react';
 
 import {
@@ -25,6 +27,11 @@ import {
 } from './shared';
 
 const SIZES = ['sm', 'md', 'lg'] as const;
+
+const pillButtonTokens = {
+  '--haze-button-height-md': '44px',
+  '--haze-button-radius': '9999px',
+} as CSSProperties;
 
 function ToastActions() {
   const toast = useToast();
@@ -139,7 +146,8 @@ export default function ConfigProviderDemo() {
           <code>Pagination</code> take a <code>size</code>{' '}
           (<code>NumberInput</code> also <code>step</code>),{' '}
           <code>Datepicker</code> takes <code>picker</code>/{' '}
-          <code>weekStartsOn</code>, <code>TimePicker</code> takes{' '}
+          <code>weekStartsOn</code>/<code>adapter</code>,{' '}
+          <code>TimePicker</code> takes{' '}
           <code>format</code>/<code>use12Hours</code>.
         </p>
         <ConfigProvider defaults={{ Input: { size: 'lg' } }}>
@@ -148,6 +156,22 @@ export default function ConfigProviderDemo() {
             <Input size='sm' placeholder='size="sm" wins' />
           </div>
         </ConfigProvider>
+      </DemoSection>
+
+      <DemoSection title='Component token override'>
+        <p>
+          Component-scoped CSS variables are the third theming altitude: the
+          stylesheets only read them through fallback chains, so any ancestor
+          can retheme one family without a runtime theme object or a new
+          ConfigProvider key. Here <code>--haze-button-height-md</code> and{' '}
+          <code>--haze-button-radius</code> reshape every Button in the
+          subtree; each component page lists the tokens it reads under CSS
+          Variables.
+        </p>
+        <div className={row} style={pillButtonTokens}>
+          <Button>44px tall, pill radius</Button>
+          <Button variant='outline'>Same tokens, outline variant</Button>
+        </div>
       </DemoSection>
 
       <DemoSection title='Global density'>

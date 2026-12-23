@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { HazeDateAdapter } from '../../dates/adapter';
+
 import { css } from '@linaria/core';
 
 import { pickerFieldInput } from '../../utils/field-skin';
@@ -23,6 +25,7 @@ type DateRangePickerCoreProps = {
   months?: 1 | 2;
   disabledDate?: (date: Date) => boolean;
   presets?: DateRangePickerPreset[];
+  adapter?: HazeDateAdapter;
   className?: string;
 };
 
@@ -78,6 +81,7 @@ export default function DateRangePickerCore({
   months = 1,
   disabledDate,
   presets,
+  adapter,
   className,
 }: DateRangePickerCoreProps) {
   const strings = useStrings('dateRangePicker');
@@ -146,6 +150,7 @@ export default function DateRangePickerCore({
             rangeStart={startDate}
             rangeEnd={endDate}
             disabledDate={disabledDate}
+            adapter={adapter}
             onSelect={handleCalendarSelect}
           />
         )}

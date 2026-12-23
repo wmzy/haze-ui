@@ -5,22 +5,19 @@ import type {
 } from 'react';
 
 import type { CalendarProps, HeaderPanelView } from './types';
-
-import type { MonthPaneView, PeriodGridView } from './grids';
+import type { HazeDateAdapter } from '../../dates/adapter';
+import type { AdapterCalendarCell, MonthPaneView, PeriodGridView } from './grids';
 
 import { useControl } from 'react-use-control';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  addMonths,
-  formatDate,
+  formatDateOf,
   formatMonthValue,
   formatQuarterValue,
   formatYearValue,
-  getDaysInMonth,
   getWeekdayLabels,
   parseCivilDate,
-  parseMonthValue,
   parseQuarterValue,
   parseWeekValue,
   parseYearValue,
@@ -33,6 +30,7 @@ import { useMergedRefs } from '../../utils/refs';
 import { useStrings } from '../LocaleProvider';
 
 import { renderMonthGrid, renderMonthPane, renderQuarterGrid, renderYearGrid } from './grids';
+import { defaultCalendarAdapter } from './gregorian-adapter';
 import {
   calendarWrapper,
   header,
@@ -61,23 +59,76 @@ function decadeStart(year: number): number {
 
 function useGridKeyboard(
   gridRef: RefObject<HTMLDivElement | null>,
+  adapter: HazeDateAdapter,
   view: { year: number; month: number },
   setView: (next: { year: number; month: number }) => void,
   pendingFocusRef: RefObject<string | null>
 ) {
   return useGridRoving(gridRef, 7, (delta, current, buttons) => {
-    const next = addMonths(view.year, view.month, delta);
     const focusedDate =
       current < 0
         ? null
         : parseCivilDate(buttons[current]!.dataset.hazeDay ?? '');
+    const focusedCalendarDay = focusedDate
+      ? adapter.fromGregorian(focusedDate).day
+      : 1;
+    const next = adapter.addMonths(
+      { year: view.year, month: view.month, day: 1 },
+      delta
+    );
     const day = Math.min(
-      focusedDate?.getDate() ?? 1,
-      getDaysInMonth(next.year, next.month)
+      focusedCalendarDay,
+      adapter.getDaysInMonth(next.year, next.month)
     );
     setView(next);
-    pendingFocusRef.current = formatDate(next.year, next.month, day);
+    pendingFocusRef.current = formatDateOf(
+      adapter.toGregorian({ year: next.year, month: next.month, day })
+    );
   });
+}
+
+function parseAdapterMonthValue(
+  adapter: HazeDateAdapter,
+  value: string
+): { year: number; month: number } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const monthCount = adapter.monthsInYear?.(year) ?? 12;
+  if (month < 0 || month >= monthCount) return null;
+  return { year, month };
+}
+
+function computeInitialView(
+  adapter: HazeDateAdapter,
+  picker: CalendarProps['picker'],
+  value: string,
+  rangeStart: string | undefined,
+  weekMode: boolean
+): { year: number; month: number } {
+  if (picker === 'date' || picker === undefined) {
+    const date =
+      (value && parseCivilDate(value)) ||
+      (rangeStart && parseCivilDate(rangeStart)) ||
+      new Date();
+    const parts = adapter.fromGregorian(date);
+    return { year: parts.year, month: parts.month };
+  }
+  if (weekMode) {
+    const date = weekStartDate(value) ?? new Date();
+    const parts = adapter.fromGregorian(date);
+    return { year: parts.year, month: parts.month };
+  }
+  const modeValue =
+    picker === 'month'
+      ? parseAdapterMonthValue(adapter, value)
+      : picker === 'quarter'
+        ? parseQuarterValue(value)
+        : parseYearValue(value);
+  if (modeValue) return { year: modeValue.year, month: 0 };
+  const parts = adapter.fromGregorian(new Date());
+  return { year: parts.year, month: parts.month };
 }
 
 function useSelectorGridKeyboard(
@@ -108,6 +159,7 @@ export default function Calendar({
   cellRender,
   classNames,
   className,
+  adapter: adapterProp,
   ref,
   ...rest
 }: CalendarProps) {
@@ -138,28 +190,32 @@ export default function Calendar({
   const [modeYearsAnchor, setModeYearsAnchor] = useState(0);
 
   const weekMode = picker === 'week';
+  const activeAdapter = weekMode
+    ? defaultCalendarAdapter
+    : (adapterProp ?? defaultCalendarAdapter);
   const weekValue = weekMode ? parseWeekValue(value) : null;
 
-  const modeValue =
-    picker === 'month'
-      ? parseMonthValue(value)
-      : picker === 'quarter'
-        ? parseQuarterValue(value)
-        : picker === 'year'
-          ? parseYearValue(value)
-          : null;
-  const initial =
-    picker === 'date'
-      ? (value && parseCivilDate(value)) ||
-        (rangeStart && parseCivilDate(rangeStart)) ||
-        new Date()
-      : weekMode
-        ? (weekStartDate(value) ?? new Date())
-        : modeValue
-          ? new Date(modeValue.year, 0, 1)
-          : new Date();
-  const [viewYear, setViewYear] = useState(initial.getFullYear());
-  const [viewMonth, setViewMonth] = useState(initial.getMonth());
+  const [viewYear, setViewYear] = useState(
+    () => computeInitialView(activeAdapter, picker, value, rangeStart, weekMode).year
+  );
+  const [viewMonth, setViewMonth] = useState(
+    () => computeInitialView(activeAdapter, picker, value, rangeStart, weekMode).month
+  );
+
+  const previousAdapterIdRef = useRef(activeAdapter.identifier);
+  useEffect(() => {
+    if (previousAdapterIdRef.current === activeAdapter.identifier) return;
+    previousAdapterIdRef.current = activeAdapter.identifier;
+    const next = computeInitialView(
+      activeAdapter,
+      picker,
+      value,
+      rangeStart,
+      weekMode
+    );
+    setViewYear(next.year);
+    setViewMonth(next.month);
+  }, [activeAdapter, picker, value, rangeStart, weekMode]);
 
   const weekStart = useMemo(
     () => (weekMode ? 1 : resolveWeekStart(locale, weekStartsOn)),
@@ -172,32 +228,62 @@ export default function Calendar({
   const showWeekColumn = showWeekNumbers || weekMode;
 
   const localeTag = locale ?? 'default';
-  const { titleFormatter, monthTitleFormatter, monthNames } = useMemo(() => {
-    const monthNameFormatter = new Intl.DateTimeFormat(localeTag, {
-      month: 'short',
-    });
-    return {
-      titleFormatter: new Intl.DateTimeFormat(localeTag, {
+  const periodLabelFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(localeTag, {
+        calendar: activeAdapter.identifier,
         month: 'long',
         year: 'numeric',
       }),
-      monthTitleFormatter: new Intl.DateTimeFormat(localeTag, {
+    [activeAdapter.identifier, localeTag]
+  );
+  const formatPeriodLabel = (year: number, month: number) =>
+    periodLabelFormatter.format(
+      activeAdapter.toGregorian({ year, month, day: 1 })
+    );
+  const monthFormatterLong = useMemo(
+    () =>
+      new Intl.DateTimeFormat(localeTag, {
+        calendar: activeAdapter.identifier,
         month: 'long',
       }),
-      monthNames: Array.from({ length: 12 }, (_, month) =>
-        monthNameFormatter.format(new Date(2026, month, 15))
-      ),
-    };
-  }, [localeTag]);
+    [activeAdapter.identifier, localeTag]
+  );
+  const monthFormatterShort = useMemo(
+    () =>
+      new Intl.DateTimeFormat(localeTag, {
+        calendar: activeAdapter.identifier,
+        month: 'short',
+      }),
+    [activeAdapter.identifier, localeTag]
+  );
+  const monthLabel = (year: number, month: number) =>
+    monthFormatterLong.format(
+      activeAdapter.toGregorian({ year, month, day: 1 })
+    );
+  const monthNamesForYear = (year: number) => {
+    const count = activeAdapter.monthsInYear?.(year) ?? 12;
+    return Array.from({ length: count }, (_, month) =>
+      monthFormatterShort.format(
+        activeAdapter.toGregorian({ year, month, day: 1 })
+      )
+    );
+  };
   const yearTitleFirst = useMemo(() => {
-    const titleParts = titleFormatter.formatToParts(
-      new Date(viewYear, viewMonth, 15)
+    const titleParts = periodLabelFormatter.formatToParts(
+      activeAdapter.toGregorian({ year: viewYear, month: viewMonth, day: 1 })
     );
     return (
       titleParts.findIndex((part) => part.type === 'year') <
       titleParts.findIndex((part) => part.type === 'month')
     );
-  }, [titleFormatter, viewYear, viewMonth]);
+  }, [periodLabelFormatter, activeAdapter, viewYear, viewMonth]);
+  const yearLabel = (year: number) => {
+    if (activeAdapter.identifier === 'gregory') return String(year);
+    const yearEra = activeAdapter.era?.(year, locale ?? 'en') ?? '';
+    return yearEra === '' ? String(year) : `${year} ${yearEra}`;
+  };
+  const yearTitleText = yearLabel(viewYear);
 
   const setView = (next: { year: number; month: number }) => {
     setViewYear(next.year);
@@ -247,7 +333,9 @@ export default function Calendar({
   const chooseMonth = (month: number) => {
     setPanelView('days');
     setView({ year: quickYear, month });
-    pendingFocusRef.current = formatDate(quickYear, month, 1);
+    pendingFocusRef.current = formatDateOf(
+      activeAdapter.toGregorian({ year: quickYear, month, day: 1 })
+    );
   };
 
   const yearsDecadeStart = decadeStart(yearsAnchor);
@@ -284,7 +372,9 @@ export default function Calendar({
     } else {
       setPanelView('days');
       setViewYear(year);
-      pendingFocusRef.current = formatDate(year, viewMonth, 1);
+      pendingFocusRef.current = formatDateOf(
+        activeAdapter.toGregorian({ year, month: viewMonth, day: 1 })
+      );
     }
   };
 
@@ -292,7 +382,7 @@ export default function Calendar({
 
   const modeValueCellIndex = () =>
     picker === 'month'
-      ? (parseMonthValue(value)?.month ?? 0)
+      ? (parseAdapterMonthValue(activeAdapter, value)?.month ?? 0)
       : (parseQuarterValue(value)?.quarter ?? 1) - 1;
 
   const openModeYears = () => {
@@ -312,15 +402,21 @@ export default function Calendar({
     setModeYearsOpen(false);
   };
 
-  const secondPane = addMonths(viewYear, viewMonth, months - 1);
+  const secondPaneParts = activeAdapter.addMonths(
+    { year: viewYear, month: viewMonth, day: 1 },
+    months - 1
+  );
+  const secondPane = { year: secondPaneParts.year, month: secondPaneParts.month };
   const handleGridKeyDown = useGridKeyboard(
     gridRef,
+    activeAdapter,
     { year: viewYear, month: viewMonth },
     setView,
     pendingFocusRef
   );
   const handleSecondGridKeyDown = useGridKeyboard(
     secondGridRef,
+    activeAdapter,
     secondPane,
     setView,
     pendingFocusRef
@@ -357,14 +453,20 @@ export default function Calendar({
     pendingModeCellRef
   );
 
-  const goPrevMonth = () => setView(addMonths(viewYear, viewMonth, -1));
+  const goPrevMonth = () =>
+    setView(
+      activeAdapter.addMonths({ year: viewYear, month: viewMonth, day: 1 }, -1)
+    );
 
-  const goNextMonth = () => setView(addMonths(viewYear, viewMonth, 1));
+  const goNextMonth = () =>
+    setView(
+      activeAdapter.addMonths({ year: viewYear, month: viewMonth, day: 1 }, 1)
+    );
 
   const goToday = () => {
-    const now = new Date();
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
+    const today = activeAdapter.fromGregorian(new Date());
+    setViewYear(today.year);
+    setViewMonth(today.month);
   };
 
   const periodDisabled = (
@@ -377,34 +479,44 @@ export default function Calendar({
     return disabledDate?.(representative) ?? false;
   };
 
-  const isCellDisabled = (year: number, month: number, day: number) => {
-    const dateStr = formatDate(year, month, day);
-    return periodDisabled(dateStr, dateStr, new Date(year, month, day));
-  };
+  const isCellDisabled = (cell: AdapterCalendarCell) =>
+    periodDisabled(cell.iso, cell.iso, cell.gregorian);
 
-  const isMonthCellDisabled = (year: number, month: number) =>
-    periodDisabled(
-      formatDate(year, month, 1),
-      formatDate(year, month, getDaysInMonth(year, month)),
-      new Date(year, month, 1)
-    );
+  const isMonthCellDisabled = (year: number, month: number) => {
+    const first = activeAdapter.toGregorian({ year, month, day: 1 });
+    const last = activeAdapter.toGregorian({
+      year,
+      month,
+      day: activeAdapter.getDaysInMonth(year, month),
+    });
+    return periodDisabled(formatDateOf(first), formatDateOf(last), first);
+  };
 
   const isQuarterCellDisabled = (year: number, quarter: number) => {
     const firstMonth = quarter * 3 - 3;
     const lastMonth = quarter * 3 - 1;
-    return periodDisabled(
-      formatDate(year, firstMonth, 1),
-      formatDate(year, lastMonth, getDaysInMonth(year, lastMonth)),
-      new Date(year, firstMonth, 1)
-    );
+    const first = activeAdapter.toGregorian({
+      year,
+      month: firstMonth,
+      day: 1,
+    });
+    const last = activeAdapter.toGregorian({
+      year,
+      month: lastMonth,
+      day: activeAdapter.getDaysInMonth(year, lastMonth),
+    });
+    return periodDisabled(formatDateOf(first), formatDateOf(last), first);
   };
 
-  const isYearCellDisabled = (year: number) =>
-    periodDisabled(
-      formatDate(year, 0, 1),
-      formatDate(year, 11, 31),
-      new Date(year, 0, 1)
-    );
+  const isYearCellDisabled = (year: number) => {
+    const first = activeAdapter.toGregorian({ year, month: 0, day: 1 });
+    const last = activeAdapter.toGregorian({
+      year,
+      month: 11,
+      day: activeAdapter.getDaysInMonth(year, 11),
+    });
+    return periodDisabled(formatDateOf(first), formatDateOf(last), first);
+  };
 
   const pickModeValue = (next: string) => {
     setValue(next);
@@ -432,7 +544,7 @@ export default function Calendar({
       aria-expanded={panelView === 'months'}
       onClick={panelView === 'months' ? closeMonthsView : openMonthsView}
     >
-      {monthTitleFormatter.format(new Date(viewYear, viewMonth))}
+      {monthLabel(viewYear, viewMonth)}
     </button>
   );
   const yearTitle = (
@@ -445,15 +557,16 @@ export default function Calendar({
       aria-expanded={panelView === 'years'}
       onClick={panelView === 'years' ? closeYearsView : openYearsFromHeader}
     >
-      {viewYear}
+      {yearTitleText}
     </button>
   );
 
   const paneView: MonthPaneView = {
+    adapter: activeAdapter,
     weekStart,
     showWeekColumn,
     weekdayLabels,
-    titleFormatter,
+    formatPeriodLabel,
     weekNumberLabel: strings.weekNumber,
     weekMode,
     weekValue,
@@ -473,7 +586,7 @@ export default function Calendar({
     selectMonthLabel: strings.selectMonth,
     selectYearLabel: strings.selectYear,
     selectQuarterLabel: strings.selectQuarter,
-    monthNames,
+    monthNames: monthNamesForYear,
     classNames,
     cellRender,
   };
@@ -556,7 +669,7 @@ export default function Calendar({
               aria-haspopup='grid'
               onClick={openYearsFromMonths}
             >
-              {quickYear}
+              {yearLabel(quickYear)}
             </button>
           ),
           nextLabel: strings.nextYear,
@@ -682,7 +795,7 @@ export default function Calendar({
               aria-expanded={modeYearsOpen}
               onClick={modeYearsOpen ? closeModeYears : openModeYears}
             >
-              {viewYear}
+              {yearTitleText}
             </button>
           )}
           <span data-slot='actions' x-class={[headerTrailing, classNames?.actions]}>
@@ -757,9 +870,7 @@ export default function Calendar({
                 <div data-slot='month-panel' x-class={[monthPanel, classNames?.monthPanel]}>
                   <div data-slot='header' x-class={[paneHeader, classNames?.header]}>
                     <span data-slot='title' x-class={[headerTitle, classNames?.title]}>
-                      {titleFormatter.format(
-                        new Date(secondPane.year, secondPane.month)
-                      )}
+                      {formatPeriodLabel(secondPane.year, secondPane.month)}
                     </span>
                   </div>
                   {renderMonthPane(

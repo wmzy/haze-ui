@@ -35,6 +35,9 @@ export type HazeDateAdapter = {
 
   addMonths(parts: CivilDateParts, delta: number): CivilDateParts;
 
+  /** Number of months in a calendar year (13 for Ethiopic and Hebrew leap years). */
+  monthsInYear?(year: number): number;
+
   monthNames(locale?: string, style?: MonthNameStyle): string[];
 
   era?(year: number, locale?: string): string;
@@ -181,6 +184,10 @@ export function makeGregorianLikeAdapter(
       );
     },
 
+    monthsInYear() {
+      return 12;
+    },
+
     monthNames(locale = 'en', style: MonthNameStyle = 'long') {
       return sampleMonthNames(
         calendar,
@@ -214,6 +221,7 @@ export type DayNumberAdapterSpec = {
   fromDayNumber: (dayNumber: number) => CivilDateParts;
   probeAnchors: readonly number[];
   monthsPerYear?: number;
+  monthsInYear?: (year: number) => number;
   addMonths?: (parts: CivilDateParts, delta: number) => CivilDateParts;
 };
 
@@ -255,6 +263,9 @@ export function defineDayNumberAdapter(
           spec.monthLength,
           spec.monthsPerYear
         )),
+
+    monthsInYear:
+      spec.monthsInYear ?? (() => spec.monthsPerYear ?? 12),
 
     monthNames(locale = 'en', style: MonthNameStyle = 'long') {
       return sampleMonthNames(

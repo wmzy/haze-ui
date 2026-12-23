@@ -1,6 +1,6 @@
 import { useControl } from 'react-use-control';
 
-import { Datepicker } from '@/lib';
+import { Datepicker, islamicUmalquraAdapter } from '@/lib';
 
 import { fieldRow } from '../styles';
 
@@ -26,6 +26,8 @@ export default function DatepickerDemo() {
   const [seconds] = useControl(secondsCtrl);
   const [, , customCtrl] = useControl(undefined, '2026/3/9');
   const [custom] = useControl(customCtrl);
+  const [, , hijriCtrl] = useControl(undefined, '2026-03-21');
+  const [hijri] = useControl(hijriCtrl);
 
   return (
     <DemoPage
@@ -126,6 +128,29 @@ export default function DatepickerDemo() {
         {seconds && (
           <p style={hintStyle}>
             Selected: {seconds}
+          </p>
+        )}
+      </DemoSection>
+
+      <DemoSection title='Calendar system'>
+        <p>
+          Pass an <code>adapter</code> to render the panel in another calendar
+          system (also configurable through{' '}
+          <code>ConfigProvider defaults.Datepicker.adapter</code>). The
+          selected value stays an ISO Gregorian string, so consumers keep
+          parsing it with <code>new Date(value)</code>.
+        </p>
+        <div className={fieldRow}>
+          <Datepicker
+            value={hijriCtrl}
+            adapter={islamicUmalquraAdapter}
+            locale='en-US'
+            placeholder='Pick a Hijri date'
+          />
+        </div>
+        {hijri && (
+          <p style={hintStyle}>
+            Selected (ISO Gregorian): {hijri}
           </p>
         )}
       </DemoSection>

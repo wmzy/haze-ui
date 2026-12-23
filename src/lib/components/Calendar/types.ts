@@ -5,6 +5,8 @@ import type {
 } from 'react';
 import type { ControlOrValue } from 'react-use-control';
 
+import type { HazeDateAdapter } from '../../dates/adapter';
+
 export type CalendarPickerMode = 'date' | 'week' | 'month' | 'quarter' | 'year';
 
 export type CalendarCellRender = (
@@ -53,5 +55,12 @@ export type CalendarProps = {
   onSelect?: (date: string) => void;
   cellRender?: CalendarCellRender;
   classNames?: CalendarClassNames;
+  /**
+   * Calendar system adapter (e.g. `islamicUmalquraAdapter`, `persianAdapter`).
+   * Adapters are tree-shakeable — import only the one you pass. Date values
+   * stay ISO Gregorian strings; month/quarter/year pickers serialize in the
+   * active calendar's numbering. Week mode is always ISO 8601.
+   */
+  adapter?: HazeDateAdapter;
   ref?: Ref<HTMLDivElement>;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onSelect'>;

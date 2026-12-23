@@ -286,7 +286,7 @@ export { PullToRefresh } from './components/PullToRefresh';
 export type { PullToRefreshProps, PullToRefreshPhase, PullToRefreshIndicatorInfo } from './components/PullToRefresh';
 
 export { default as LocaleProvider, useStrings } from './components/LocaleProvider';
-export { defaultStrings, enUS, zhCN, jaJP, deDE, frFR, esES, itIT, ptBR, ruRU, koKR, arSA, createStrings } from './components/LocaleProvider';
+export { defaultStrings, enUS, zhCN, jaJP, deDE, frFR, esES, itIT, ptBR, ruRU, koKR, arSA, nlNL, plPL, trTR, viVN, getLocalePack, createStrings } from './components/LocaleProvider';
 export type { LocaleProviderProps, HazeStrings } from './components/LocaleProvider';
 export type { DeepPartial } from './components/LocaleProvider';
 

@@ -12,6 +12,13 @@ import {
   getWeekdayHeaders,
 } from '../../utils/testing/date-test-helpers';
 
+import {
+  ethiopicAdapter,
+  hebrewAdapter,
+  islamicUmalquraAdapter,
+  persianAdapter,
+} from '../../dates';
+
 import Calendar from './Calendar';
 
 function ControlledCalendar({ initial = '2025-01-15' }: { initial?: string }) {
@@ -1419,5 +1426,216 @@ describe('Calendar ref forwarding', () => {
     const { container } = render(<Calendar picker='month' ref={ref} />);
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
     expect(ref.current).toBe(container.firstChild);
+  });
+});
+
+describe('Calendar adapter support', () => {
+  function isoDate(date: Date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function periodLabel(
+    adapter: typeof persianAdapter,
+    year: number,
+    month: number,
+    locale = 'en-US'
+  ) {
+    return new Intl.DateTimeFormat(locale, {
+      calendar: adapter.identifier,
+      month: 'long',
+      year: 'numeric',
+    }).format(adapter.toGregorian({ year, month, day: 15 }));
+  }
+
+  it('lays out, labels and selects dates in the passed calendar system', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const rendered: { year: number; month: number; day: number }[] = [];
+    const { container } = render(
+      <Calendar
+        value='2026-03-21'
+        adapter={islamicUmalquraAdapter}
+        locale='en-US'
+        onSelect={onSelect}
+        cellRender={(date) => {
+          rendered.push(date);
+          return undefined;
+        }}
+      />
+    );
+
+    expect(
+      screen.getByRole('grid', {
+        name: periodLabel(islamicUmalquraAdapter, 1447, 9),
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Shawwal' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '1447 AH' })
+    ).toBeInTheDocument();
+    const selectedCell = container
+      .querySelector('[data-haze-day="2026-03-21"]')!
+      .closest('[role="gridcell"]');
+    expect(selectedCell).toHaveAttribute('aria-selected', 'true');
+    expect(selectedCell?.querySelector('button')).toHaveTextContent(/^2$/);
+    expect(rendered).toContainEqual({ year: 1447, month: 9, day: 2 });
+
+    const target = container.querySelector<HTMLButtonElement>(
+      '[data-haze-day="2026-03-25"]'
+    )!;
+    expect(target).toBeInTheDocument();
+    await user.click(target);
+    expect(onSelect).toHaveBeenCalledWith('2026-03-25');
+    expect(
+      container
+        .querySelector('[data-haze-day="2026-03-25"]')!
+        .closest('[role="gridcell"]')
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps min/max and disabledDate anchored to Gregorian civil dates', () => {
+    const { container } = render(
+      <Calendar
+        value='2026-03-21'
+        adapter={islamicUmalquraAdapter}
+        min='2026-03-23'
+        max='2026-03-25'
+        locale='en-US'
+      />
+    );
+    const day = (iso: string) =>
+      container.querySelector<HTMLButtonElement>(`[data-haze-day="${iso}"]`)!;
+    expect(day('2026-03-22')).toBeDisabled();
+    expect(day('2026-03-23')).toBeEnabled();
+    expect(day('2026-03-25')).toBeEnabled();
+    expect(day('2026-03-26')).toBeDisabled();
+  });
+
+  it('navigates months in calendar space with the keyboard', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Calendar
+        value='2026-03-21'
+        adapter={islamicUmalquraAdapter}
+        locale='en-US'
+      />
+    );
+    container.querySelector<HTMLButtonElement>('[data-haze-day="2026-03-21"]')!.focus();
+    await user.keyboard('{PageDown}');
+    const expected = isoDate(
+      islamicUmalquraAdapter.toGregorian({ year: 1447, month: 10, day: 2 })
+    );
+    expect(
+      container.querySelector<HTMLButtonElement>(`[data-haze-day="${expected}"]`)
+    ).toHaveFocus();
+    expect(
+      screen.getByRole('grid', {
+        name: periodLabel(islamicUmalquraAdapter, 1447, 10),
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('serializes month picker values in the active calendar numbering', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        picker='month'
+        adapter={persianAdapter}
+        value='1405-01'
+        locale='en-US'
+        onSelect={onSelect}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: '1405 AP' })
+    ).toBeInTheDocument();
+    const monthNames = persianAdapter.monthNames('en-US', 'short');
+    await user.click(screen.getByRole('button', { name: monthNames[1]! }));
+    expect(onSelect).toHaveBeenCalledWith('1405-02');
+    expect(
+      screen.getByRole('grid', { name: 'Select month' }).querySelector(
+        '[data-haze-month="1"]'
+      )!.closest('[role="gridcell"]')
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('has no axe violations with a non-Gregorian calendar', async () => {
+    const { axe } = await import('jest-axe');
+    render(
+      <Calendar
+        value='2026-03-21'
+        adapter={persianAdapter}
+        locale='en-US'
+      />
+    );
+    const results = await axe(document.body, {
+      rules: { region: { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
+  });
+});
+
+describe('Calendar adapter — variable-month years', () => {
+  it('renders the Ethiopic 13th month (Pagume) day grid', () => {
+    const pagumeStart = ethiopicAdapter.toGregorian({
+      year: 2018,
+      month: 12,
+      day: 1,
+    });
+    const iso = `${pagumeStart.getFullYear()}-${String(pagumeStart.getMonth() + 1).padStart(2, '0')}-${String(pagumeStart.getDate()).padStart(2, '0')}`;
+    const label = new Intl.DateTimeFormat('en-US', {
+      calendar: 'ethiopic',
+      month: 'long',
+      year: 'numeric',
+    }).format(pagumeStart);
+    render(
+      <Calendar value={iso} adapter={ethiopicAdapter} locale='en-US' />
+    );
+    expect(screen.getByRole('grid', { name: label })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2018 AM' })).toBeInTheDocument();
+    expect(
+      document.querySelector(`[data-haze-day="${iso}"]`)
+    ).toBeInTheDocument();
+  });
+
+  it('renders and selects all 13 Ethiopic months in month mode', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        picker='month'
+        adapter={ethiopicAdapter}
+        value='2018-13'
+        locale='en-US'
+        onSelect={onSelect}
+      />
+    );
+    const grid = screen.getByRole('grid', { name: 'Select month' });
+    expect(grid.querySelectorAll('[role="gridcell"]')).toHaveLength(13);
+    expect(
+      grid.querySelector('[data-haze-month="12"]')!.closest('[role="gridcell"]')
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: '2018 AM' })).toBeInTheDocument();
+    await user.click(grid.querySelector('[data-haze-month="0"]')!);
+    expect(onSelect).toHaveBeenCalledWith('2018-01');
+  });
+
+  it('renders all 13 Hebrew leap-year months with Intl labels', () => {
+    render(
+      <Calendar
+        picker='month'
+        adapter={hebrewAdapter}
+        value='5784-13'
+        locale='en-US'
+      />
+    );
+    const grid = screen.getByRole('grid', { name: 'Select month' });
+    expect(grid.querySelectorAll('[role="gridcell"]')).toHaveLength(13);
+    expect(
+      grid.querySelector('[data-haze-month="12"]')!.closest('[role="gridcell"]')
+    ).toHaveAttribute('aria-selected', 'true');
   });
 });

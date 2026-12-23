@@ -1,7 +1,7 @@
 # Haze UI — Full API Reference
 
 > Complete props reference for all 162 Haze UI components in one
-> file (305 type tables), generated from the library source. Do not
+> file (306 type tables), generated from the library source. Do not
 > edit by hand — regenerate with `node scripts/generate-llms-full.mjs`. For the
 > curated index with overviews, design tokens and architecture notes, see
 > [llms.txt](llms.txt).
@@ -128,7 +128,7 @@ import { Alert, alertVariants } from 'haze-ui';
 | --- | --- | --- | --- |
 | `visible` | `ControlOrValue<boolean>` | `true` | Visibility state (controllable) |
 | `onClose` | `() => void` | — | Called when the close button is clicked |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'info'` | Semantic status color |
+| `color` | `StatusColor` | `'info'` | Semantic status color |
 | `closable` | `boolean` | `false` | Show a close button |
 | `className` | `string` | — | Additional CSS class |
 | `children` | `ReactNode` | — | Alert content |
@@ -288,7 +288,7 @@ import { Badge, badgeVariants, badgeSizes } from 'haze-ui';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'default'` | Semantic status color |
+| `color` | `StatusColor` | `'default'` | Semantic status color |
 | `size` | `'sm' \| 'md'` | `'md'` | Size of the badge |
 | `className` | `string` | — | Additional CSS class |
 | `style` | `CSSProperties` | — |  |
@@ -307,7 +307,7 @@ import { Banner, bannerVariants } from 'haze-ui';
 | --- | --- | --- | --- |
 | `visible` | `ControlOrValue<boolean>` | — | Controlled visibility |
 | `onClose` | `() => void` | — | Close handler; shows close button when provided |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'info'` | Semantic status color |
+| `color` | `StatusColor` | `'info'` | Semantic status color |
 | `children` | `ReactNode` | — | Banner content |
 | `className` | `string` | — | Additional CSS class |
 | `ref` | `Ref<HTMLDivElement>` | — | Forwarded to the root div (data-slot='banner') |
@@ -451,6 +451,7 @@ import { Calendar } from 'haze-ui';
 | `onSelect` | `(date: string) => void` | — |  |
 | `cellRender` | `CalendarCellRender` | — | Appends custom content inside every picker cell (day numbers, month/quarter/year labels, drill-down grids) — receives the cell's civil date and the mode it renders in |
 | `classNames` | `CalendarClassNames` | — |  |
+| `adapter` | `HazeDateAdapter` | — |  |
 | `ref` | `Ref<HTMLDivElement>` | — |  |
 
 ## Card
@@ -654,7 +655,7 @@ import { Chip, chipVariants } from 'haze-ui';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `variant` | `'solid' \| 'outline'` | `'solid'` | Visual variant |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'default'` | Semantic status color |
+| `color` | `StatusColor` | `'default'` | Semantic status color |
 | `icon` | `ReactNode` | — | Leading icon |
 | `onClose` | `() => void` | — | Called when remove button is clicked; providing it shows the button |
 | `removeLabel` | `string` | `'Remove'` | Accessible label for the remove button; inlined default keeps the component RSC-safe (hook-free), locale-aware callers pass their own string |
@@ -949,10 +950,13 @@ import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, C
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
+| `className` | `string` | — | Additional CSS class |
 | `children` | `ReactNode` | — | Item content |
 | `onClick` | `() => void` | — | Called when item is clicked |
 | `disabled` | `boolean` | `false` | Disable the item |
-| `className` | `string` | — | Additional CSS class |
+| `danger` | `boolean` | — |  |
+| `icon` | `ReactNode` | — |  |
+| `kbdLabel` | `ReactNode` | — |  |
 
 ### ContextMenuProps
 
@@ -1178,20 +1182,6 @@ import { DateField, DateFieldCore } from 'haze-ui';
 | `className` | `string` | — |  |
 | `ref` | `Ref<HTMLSpanElement>` | — |  |
 
-### SegmentedFieldProps
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `segments` | `SegmentSpec[]` | — |  |
-| `separators` | `string[]` | — |  |
-| `values` | `(number \| null)[]` | — |  |
-| `value` | `string` | — |  |
-| `serialize` | `(values: (number \| null)[]) => string \| null` | — |  |
-| `onChange` | `(value: string) => void` | — |  |
-| `disabled` | `boolean` | — |  |
-| `className` | `string` | — |  |
-| `ref` | `Ref<HTMLSpanElement>` | — |  |
-
 ## DateRangePicker
 
 ```jsx
@@ -1210,6 +1200,7 @@ import { DateRangePicker, DateRangePickerCore } from 'haze-ui';
 | `months` | `1 \| 2` | — |  |
 | `disabledDate` | `(date: Date) => boolean` | — |  |
 | `presets` | `DateRangePickerPreset[]` | — |  |
+| `adapter` | `HazeDateAdapter` | — |  |
 | `className` | `string` | — |  |
 
 ### DateRangePickerProps
@@ -1224,6 +1215,7 @@ import { DateRangePicker, DateRangePickerCore } from 'haze-ui';
 | `months` | `1 \| 2` | `1` | Show a two-month inline panel for range picking |
 | `disabledDate` | `(date: Date) => boolean` | — |  |
 | `presets` | `DateRangePickerPresets` | — |  |
+| `adapter` | `HazeDateAdapter` | — |  |
 | `className` | `string` | — | Additional CSS class |
 
 ## DateTimePicker
@@ -1246,6 +1238,7 @@ import { DateTimePicker } from 'haze-ui';
 | `locale` | `string` | — |  |
 | `weekStartsOn` | `0 \| 1` | — |  |
 | `cellRender` | `CalendarCellRender` | — |  |
+| `adapter` | `HazeDateAdapter` | — |  |
 | `placeholder` | `string` | — |  |
 | `className` | `string` | — |  |
 | `ref` | `Ref<HTMLInputElement>` | — |  |
@@ -1277,6 +1270,7 @@ import { Datepicker, DatepickerCore } from 'haze-ui';
 | `placeholder` | `string` | — |  |
 | `className` | `string` | — |  |
 | `cellRender` | `CalendarCellRender` | — |  |
+| `adapter` | `HazeDateAdapter` | — |  |
 | `ref` | `Ref<HTMLInputElement>` | — |  |
 
 ### DatepickerProps
@@ -1296,7 +1290,8 @@ import { Datepicker, DatepickerCore } from 'haze-ui';
 | `cellRender` | `CalendarCellRender` | — | Appends custom content inside the panel's picker cells (see Calendar's cellRender) |
 | `locale` | `string` | — | BCP 47 locale for month and weekday formatting (e.g. "zh-CN") |
 | `weekStartsOn` | `0 \| 1` | — | First day of the week (0 = Sunday, 1 = Monday); defaults to the locale week info |
-| `placeholder` | `string` | `'Select date'` | Input placeholder |
+| `adapter` | `HazeDateAdapter` | — |  |
+| `placeholder` | `string` | — | Input placeholder (default from the datepicker locale pack: Select date) |
 | `className` | `string` | — | Additional CSS class |
 | `ref` | `Ref<HTMLInputElement>` | — |  |
 
@@ -1334,7 +1329,7 @@ import { Dialog } from 'haze-ui';
 | `keepMounted` | `boolean` | `false` | Keep content mounted when closed: after the exit animation the panel carries hidden + inert (excluded from AT and tab order), so drafts and inner state survive reopen |
 | `className` | `string` | — | Additional CSS class |
 | `children` | `ReactNode` | — | Dialog content |
-| `ref` | `Ref<DialogHandle>` | — |  |
+| `ref` | `Ref<NativeDialogHandle>` | — |  |
 
 ## DiffViewer
 
@@ -1397,7 +1392,7 @@ import { Drawer } from 'haze-ui';
 | `classNames` | `DrawerClassNames` | — |  |
 | `keepMounted` | `boolean` | `false` | Keep content mounted when closed: after the exit animation the panel carries hidden + inert (excluded from AT and tab order), so drafts and inner state survive reopen |
 | `children` | `ReactNode` | — | Drawer content |
-| `ref` | `Ref<DrawerHandle>` | — |  |
+| `ref` | `Ref<NativeDialogHandle>` | — |  |
 
 ## DropdownMenu
 
@@ -1438,13 +1433,13 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
+| `className` | `string` | — | Additional CSS class |
 | `children` | `ReactNode` | — | Item content |
 | `onClick` | `() => void` | — | Called when item is clicked |
 | `disabled` | `boolean` | `false` | Disable the item |
 | `danger` | `boolean` | — |  |
 | `icon` | `ReactNode` | — |  |
 | `kbdLabel` | `ReactNode` | — |  |
-| `className` | `string` | — | Additional CSS class |
 
 ### DropdownMenuProps
 
@@ -1592,6 +1587,7 @@ import { FileInput } from 'haze-ui';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `children` | `ReactNode` | `'Choose file'` | Custom trigger text |
+| `ref` | `Ref<HTMLInputElement>` | — |  |
 | `accept` | `string` | — | Accepted file types |
 | `multiple` | `boolean` | `false` | Allow multiple files |
 | `className` | `string` | — | Additional CSS class |
@@ -2072,7 +2068,7 @@ import { LoadingOverlay } from 'haze-ui';
 ## LocaleProvider
 
 ```jsx
-import { default, useStrings, defaultStrings, enUS, zhCN, jaJP, deDE, frFR, esES, itIT, ptBR, ruRU, koKR, arSA, createStrings } from 'haze-ui';
+import { default, useStrings, defaultStrings, enUS, zhCN, jaJP, deDE, frFR, esES, itIT, ptBR, ruRU, koKR, arSA, nlNL, plPL, trTR, viVN, getLocalePack, createStrings } from 'haze-ui';
 ```
 
 ### LocaleProviderProps
@@ -2226,6 +2222,12 @@ import { Menu, MenuItem, MenuCheckboxItem, MenuRadioGroup, MenuRadioItem, MenuGr
 | `className` | `string` | — |  |
 | `children` | `ReactNode` | — |  |
 
+### MenuDividerProps
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+
 ### MenuGroupProps
 
 | Prop | Type | Default | Description |
@@ -2364,7 +2366,7 @@ import { ModelPicker } from 'haze-ui';
 | --- | --- | --- | --- |
 | `value` | `ControlOrValue<string>` | — | Selected model value |
 | `onChange` | `(value: string) => void` | — |  |
-| `options` | `ModelOption[]` | — | Array of { value, label, description?, contextLength? } |
+| `options` | `ModelOption[]` | — | Array of { value, label, contextLength? } |
 | `disabled` | `boolean` | `false` | Disable the picker |
 | `className` | `string` | — | Additional CSS class |
 
@@ -2581,6 +2583,7 @@ import { PasswordInput, PasswordInputCore } from 'haze-ui';
 | --- | --- | --- | --- |
 | `value` | `string` | — |  |
 | `onChange` | `(value: string) => void` | — |  |
+| `onNativeChange` | `ChangeEventHandler<HTMLInputElement, HTMLInputElement> \| undefined` | — |  |
 | `placeholder` | `string` | — |  |
 | `disabled` | `boolean` | — |  |
 | `className` | `string` | — |  |
@@ -2591,11 +2594,11 @@ import { PasswordInput, PasswordInputCore } from 'haze-ui';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `ControlOrValue<string>` | — | Controlled value |
-| `onChange` | `(value: string) => void` | — | Called when value changes |
 | `placeholder` | `string` | — | Input placeholder |
 | `disabled` | `boolean` | `false` | Disable the input |
 | `className` | `string` | — | Additional CSS class |
 | `ref` | `Ref<HTMLInputElement>` | — |  |
+| `onChange` | `ChangeEventHandler<HTMLInputElement>` | — | Native change event handler — fires with the DOM event, same contract as Input |
 
 ## PhoneInput
 
@@ -2696,7 +2699,7 @@ import { Progress, barSizes, circleSizes } from 'haze-ui';
 | `value` | `number` | `0` | Progress percentage (0-100) |
 | `variant` | `'circle' \| 'bar'` | `'bar'` | Visual style |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Size of the progress indicator |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'primary'` | Semantic status color |
+| `color` | `StatusColor` | `'primary'` | Semantic status color |
 | `className` | `string` | — | Additional CSS class |
 | `ref` | `Ref<HTMLDivElement>` | — | Forwarded to the root element (data-slot='progress') |
 | `aria-label` | `string` | `'Progress'` | Accessible name for the progressbar; inlined default keeps the component RSC-safe (hook-free), locale-aware callers pass their own label |
@@ -2946,6 +2949,7 @@ import { Schedule } from 'haze-ui';
 | `onEventClick` | `(event: ScheduleEvent) => void` | — |  |
 | `onEventChange` | `(change: ScheduleEventChange) => void` | — |  |
 | `onDayClick` | `(date: Date) => void` | — |  |
+| `hourHeight` | `number` | — |  |
 | `todayLabel` | `string` | — |  |
 | `prevLabel` | `string` | — |  |
 | `nextLabel` | `string` | — |  |
@@ -3146,6 +3150,7 @@ import { Sidebar, SidebarGroup, SidebarItem, SidebarFooter, SidebarToggle } from
 | `children` | `ReactNode` | — |  |
 | `onClick` | `(event: MouseEvent<HTMLAnchorElement, MouseEvent>) => void` | — |  |
 | `className` | `string` | — |  |
+| `ref` | `Ref<HTMLAnchorElement>` | — |  |
 
 ### SidebarProps
 
@@ -3660,7 +3665,7 @@ import { Tag, tagVariants, tagSizes } from 'haze-ui';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | — |  |
+| `color` | `StatusColor` | — |  |
 | `size` | `'sm' \| 'md'` | — |  |
 | `closable` | `boolean` | — |  |
 | `onClose` | `() => void` | — |  |
@@ -3671,7 +3676,7 @@ import { Tag, tagVariants, tagSizes } from 'haze-ui';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `color` | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger' \| 'info'` | `'default'` | Semantic status color |
+| `color` | `StatusColor` | `'default'` | Semantic status color |
 | `size` | `'sm' \| 'md'` | `'md'` | Tag size |
 | `closable` | `boolean` | `false` | Show close button |
 | `onClose` | `() => void` | — | Called when close button is clicked |
@@ -3718,6 +3723,15 @@ import { TagGroup, TagGroupItem, SortableTagGroup } from 'haze-ui';
 import { TagInput, TagInputCore, SortableTagInput, SortableTagInputCore } from 'haze-ui';
 ```
 
+### FieldBridgeProps
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | `string` | — |  |
+| `aria-invalid` | `boolean` | — |  |
+| `aria-describedby` | `string` | — |  |
+| `ref` | `Ref<HTMLInputElement>` | — |  |
+
 ### SortableTagInputCoreProps
 
 | Prop | Type | Default | Description |
@@ -3743,6 +3757,7 @@ import { TagInput, TagInputCore, SortableTagInput, SortableTagInputCore } from '
 | `maxTags` | `number` | — |  |
 | `disabled` | `boolean` | — |  |
 | `className` | `string` | — |  |
+| `name` | `string` | — |  |
 | `id` | `string` | — |  |
 | `aria-invalid` | `boolean` | — |  |
 | `aria-describedby` | `string` | — |  |
@@ -4065,7 +4080,7 @@ import { ToolCallCard } from 'haze-ui';
 | `name` | `string` | — | Tool or function name |
 | `input` | `ReactNode` | — | Input passed to the tool |
 | `output` | `ReactNode` | — | Output returned by the tool |
-| `status` | `ToolCallStatus` | `'pending'` | Execution status |
+| `status` | `AgenticStatus` | `'pending'` | Execution status |
 | `className` | `string` | — | Additional CSS class |
 
 ## Toolbar
@@ -4182,7 +4197,7 @@ import { Trace, TraceItem, TraceDetails } from 'haze-ui';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `ReactNode` | — | The step's headline — the line's visible text |
-| `status` | `TraceStatus` | `'pending'` | Step status driving the marker color and the live-region announcements |
+| `status` | `AgenticStatus` | `'pending'` | Step status driving the marker color and the live-region announcements |
 | `icon` | `ComponentType` | — | Replaces the status glyph inside the marker (the marker keeps its status ring) |
 | `details` | `ReactNode` | — | Payload revealed by the line's disclosure toggle; omit for a plain line |
 | `open` | `ControlOrValue<boolean>` | `false` | Controlled/uncontrolled expanded state of the details panel |
@@ -4440,32 +4455,32 @@ import { Upload, UploadCore } from 'haze-ui';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `ControlOrValue<UploadValueItem[]>` | — | Selected files — local File picks mixed freely with UploadFile echo entries (files already on the server); uncontrolled (accumulating internally) when omitted |
+| `onChange` | `(files: File[]) => void` | — | Fires with the freshly picked local Files only — the accumulated list (echo entries included) is the value channel |
+| `data` | `Record<string, string \| Blob>` | — |  |
+| `ref` | `Ref<UploadHandle>` | — |  |
+| `className` | `string` | — | Additional CSS class |
+| `children` | `ReactNode` | — | Custom dropzone content |
+| `name` | `string` | — |  |
+| `classNames` | `UploadClassNames` | — |  |
+| `method` | `string` | — |  |
 | `accept` | `string` | — | Accepted file types |
+| `multiple` | `boolean` | `false` | Allow multiple files |
+| `maxSize` | `number` | — | Per-file size cap in bytes, applied after beforeUpload and before maxCount. An over-limit file still enters the list — as an error row carrying its size message (e.g. '2.50 MB exceeds the 1.00 MB limit') — but never uploads: auto mode, retry and the UploadHandle all refuse it, leaving remove as its only action. Rejected rows occupy maxCount slots like any entry. The cap gates intake only; a File arriving through value uploads normally. A non-positive or non-finite value disables the cap. |
+| `headers` | `Record<string, string>` | — |  |
+| `removeLabel` | `string` | — |  |
 | `droppable` | `boolean` | — |  |
 | `paste` | `boolean` | `false` | Paste-to-upload: focus the zone (role=button, in the tab order) and press Ctrl/Cmd+V — clipboard files run through the exact drop pipeline (accept, beforeUpload, maxSize, maxCount) and report like any pick; clipboard content without files passes through untouched. Works in droppable and click-only modes alike. |
 | `beforeUpload` | `(file: File) => boolean \| Promise<boolean>` | — |  |
 | `maxCount` | `number` | — |  |
-| `maxSize` | `number` | — | Per-file size cap in bytes, applied after beforeUpload and before maxCount. An over-limit file still enters the list — as an error row carrying its size message (e.g. '2.50 MB exceeds the 1.00 MB limit') — but never uploads: auto mode, retry and the UploadHandle all refuse it, leaving remove as its only action. Rejected rows occupy maxCount slots like any entry. The cap gates intake only; a File arriving through value uploads normally. A non-positive or non-finite value disables the cap. |
-| `multiple` | `boolean` | `false` | Allow multiple files |
 | `request` | `UploadRequest` | — |  |
 | `action` | `string` | — |  |
-| `method` | `string` | — |  |
-| `headers` | `Record<string, string>` | — |  |
-| `name` | `string` | — |  |
-| `data` | `Record<string, string \| Blob>` | — |  |
 | `manual` | `boolean` | — |  |
 | `concurrency` | `number` | — |  |
 | `showUploadList` | `boolean \| { itemRender?: UploadListItemRender \| undefined; }` | `false` | Renders the built-in file list below the zone: live progress, cancel while uploading, retry + remove on error, per-state actions |
 | `listType` | `'picture' \| 'text' \| 'picture-card'` | `'text'` | Rendering style of the built-in list: text rows; picture — text rows with a 32px inline thumbnail; picture-card — a grid of square thumbnail cards |
 | `onPreview` | `(file: UploadValueItem) => void` | — | Click handler for picture / picture-card thumbnails — the natural spot to open a lightbox (wire it to Image/ImagePreview); remove/retry/cancel buttons stay independent |
-| `removeLabel` | `string` | — |  |
 | `directory` | `boolean` | — |  |
 | `onStatusChange` | `(files: UploadFileStatus[]) => void` | — |  |
-| `onChange` | `(files: File[]) => void` | — | Fires with the freshly picked local Files only — the accumulated list (echo entries included) is the value channel |
-| `classNames` | `UploadClassNames` | — |  |
-| `className` | `string` | — | Additional CSS class |
-| `children` | `ReactNode` | — | Custom dropzone content |
-| `ref` | `Ref<UploadHandle>` | — |  |
 
 ## VirtualList
 

@@ -8,6 +8,7 @@ import type {
 } from 'react';
 
 import type { ISOWeek } from '../../utils/date-math';
+import type { HazeDateAdapter } from '../../dates/adapter';
 
 import type {
   CalendarCellRender,
@@ -16,8 +17,7 @@ import type {
 } from './types';
 
 import {
-  buildMonthCells,
-  formatDate,
+  formatDateOf,
   formatWeekValue,
   getISOWeek,
 } from '../../utils/date-math';
@@ -39,11 +39,70 @@ import {
   weekNumberSelected,
 } from './styles';
 
+export type AdapterCalendarCell = {
+  year: number;
+  month: number;
+  day: number;
+  outside: boolean;
+  gregorian: Date;
+  iso: string;
+};
+
+function buildAdapterMonthCells(
+  adapter: HazeDateAdapter,
+  year: number,
+  month: number,
+  weekStart: number
+): AdapterCalendarCell[] {
+  const daysInMonth = adapter.getDaysInMonth(year, month);
+  const firstDayOfWeek = adapter.toGregorian({ year, month, day: 1 }).getDay();
+  const leadingDays = (firstDayOfWeek - weekStart + 7) % 7;
+  const prev = adapter.addMonths({ year, month, day: 1 }, -1);
+  const next = adapter.addMonths({ year, month, day: 1 }, 1);
+  const prevMonthDays = adapter.getDaysInMonth(prev.year, prev.month);
+  const cells: AdapterCalendarCell[] = [];
+  const cell = (
+    cellYear: number,
+    cellMonth: number,
+    day: number,
+    outside: boolean
+  ): AdapterCalendarCell => {
+    const gregorian = adapter.toGregorian({
+      year: cellYear,
+      month: cellMonth,
+      day,
+    });
+    return {
+      year: cellYear,
+      month: cellMonth,
+      day,
+      outside,
+      gregorian,
+      iso: formatDateOf(gregorian),
+    };
+  };
+
+  for (let i = leadingDays - 1; i >= 0; i--) {
+    cells.push(cell(prev.year, prev.month, prevMonthDays - i, true));
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(cell(year, month, day, false));
+  }
+  const remaining = 7 - (cells.length % 7);
+  if (remaining < 7) {
+    for (let day = 1; day <= remaining; day++) {
+      cells.push(cell(next.year, next.month, day, true));
+    }
+  }
+  return cells;
+}
+
 export type MonthPaneView = {
+  adapter: HazeDateAdapter;
   weekStart: number;
   showWeekColumn: boolean;
   weekdayLabels: string[];
-  titleFormatter: Intl.DateTimeFormat;
+  formatPeriodLabel: (year: number, month: number) => string;
   weekNumberLabel: string;
   weekMode: boolean;
   weekValue: ISOWeek | null;
@@ -53,7 +112,7 @@ export type MonthPaneView = {
   isInRange: (dateStr: string) => boolean;
   cellRender?: CalendarCellRender;
   picker: CalendarPickerMode;
-  isCellDisabled: (year: number, month: number, day: number) => boolean;
+  isCellDisabled: (cell: AdapterCalendarCell) => boolean;
   pickModeValue: (next: string) => void;
   setValue: Dispatch<SetStateAction<string>>;
   onSelect?: (date: string) => void;
@@ -66,10 +125,11 @@ export function renderMonthPane(
   view: MonthPaneView
 ) {
   const {
+    adapter,
     weekStart,
     showWeekColumn,
     weekdayLabels,
-    titleFormatter,
+    formatPeriodLabel,
     weekNumberLabel,
     weekMode,
     weekValue,
@@ -84,12 +144,12 @@ export function renderMonthPane(
     setValue,
     onSelect,
   } = view;
-  const cells = buildMonthCells(pane.year, pane.month, weekStart);
-  const weeks: typeof cells[] = [];
+  const cells = buildAdapterMonthCells(adapter, pane.year, pane.month, weekStart);
+  const weeks: AdapterCalendarCell[][] = [];
   for (let i = 0; i < cells.length; i += 7) {
     weeks.push(cells.slice(i, i + 7));
   }
-  const paneLabel = titleFormatter.format(new Date(pane.year, pane.month));
+  const paneLabel = formatPeriodLabel(pane.year, pane.month);
 
   return (
     <div
@@ -114,10 +174,11 @@ export function renderMonthPane(
         ))}
       </div>
       {weeks.map((week, weekIndex) => {
+        const first = week[0]!;
         const rowWeek = getISOWeek(
-          week[0]!.year,
-          week[0]!.month,
-          week[0]!.day
+          first.gregorian.getFullYear(),
+          first.gregorian.getMonth(),
+          first.gregorian.getDate()
         );
         const rowSelected =
           weekMode &&
@@ -135,7 +196,7 @@ export function renderMonthPane(
               </span>
             )}
             {week.map((c) => {
-              const dateStr = formatDate(c.year, c.month, c.day);
+              const dateStr = c.iso;
               const endpoint = isRangeEndpoint(dateStr);
               const selected = weekMode
                 ? rowSelected
@@ -163,7 +224,7 @@ export function renderMonthPane(
                       c.outside && dayOutside,
                       classNames?.day,
                     ]}
-                    disabled={isCellDisabled(c.year, c.month, c.day)}
+                    disabled={isCellDisabled(c)}
                     onClick={() => {
                       if (weekMode) {
                         pickModeValue(
@@ -198,7 +259,7 @@ export type PeriodGridView = {
   selectMonthLabel: string;
   selectYearLabel: string;
   selectQuarterLabel: string;
-  monthNames: string[];
+  monthNames: (year: number) => string[];
   classNames?: CalendarClassNames;
   cellRender?: CalendarCellRender;
 };
@@ -279,6 +340,8 @@ function renderPeriodGrid(
     selectYearLabel,
   } = view;
   const month = spec.kind === 'month';
+  const monthLabels = month ? monthNames(spec.anchor) : [];
+  const rowCount = month ? Math.ceil(monthLabels.length / 3) : 4;
   return (
     <div
       ref={spec.gridRef}
@@ -288,12 +351,12 @@ function renderPeriodGrid(
       aria-label={month ? selectMonthLabel : selectYearLabel}
       onKeyDown={spec.onKeyDown}
     >
-      {[0, 1, 2, 3].map((rowIndex) => (
+      {Array.from({ length: rowCount }, (_, rowIndex) => (
         <div role='row' key={rowIndex} x-class={[rowContents]}>
           {[0, 1, 2].map((column) => {
-            const value = month
-              ? rowIndex * 3 + column
-              : spec.anchor + rowIndex * 3 + column;
+            const index = rowIndex * 3 + column;
+            if (month && index >= monthLabels.length) return null;
+            const value = month ? index : spec.anchor + index;
             const active = spec.isActive(value);
             const extra = cellRender?.(
               month
@@ -301,7 +364,7 @@ function renderPeriodGrid(
                 : { year: value, month: 0, day: 1 },
               spec.kind
             );
-            const label = month ? monthNames[value] : value;
+            const label = month ? monthLabels[value] : value;
             return renderPeriodCell({
               cellKey: value,
               label,

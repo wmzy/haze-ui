@@ -149,5 +149,6 @@ export const hebrewAdapter: HazeDateAdapter = defineDayNumberAdapter({
   toDayNumber,
   fromDayNumber,
   probeAnchors: MONTH_ANCHORS,
+  monthsInYear,
   addMonths: shiftMonths,
 });
