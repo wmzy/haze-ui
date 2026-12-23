@@ -28,6 +28,20 @@ updates:
       - dependency-name: "typescript"
         update-types:
           - "version-update:semver-major"
+      # semantic-release 26 requires Node >= 26.13 (the matching
+      # @semantic-release/changelog 8 / @semantic-release/git 12 peer on its
+      # extracted @semantic-release/core). Every workflow pins Node 24, so the
+      # Release job dies on "node version >=26.13 is required" after a merge.
+      # Keep the majors pinned until CI moves to Node 26.
+      - dependency-name: "semantic-release"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@semantic-release/changelog"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "@semantic-release/git"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: github-actions
     directory: "/"
