@@ -283,9 +283,22 @@ accept them, tier 2 mirrors in JS).
 
 Dialog, Drawer, BottomSheet, Popover and DropdownMenu accept a \`ref\` exposing
 \`{ open(), close(), focusTrigger() }\` — the same state outlet as user interaction,
-controlled-mode aware. Dialog, Drawer and BottomSheet also take a \`viewTransition?: boolean\`:
-open/close flips wrapped in the View Transitions API (\`startViewTransition\` + \`flushSync\`),
-auto-degrading without engine support or under reduced motion.
+controlled-mode aware. Dialog, Drawer, BottomSheet, Tabs, ImagePreview, DataTable and
+ToastContainer take \`viewTransition?: boolean\`: state flips/reflows wrapped in the View
+Transitions API (\`startViewTransition\` + \`flushSync\`), auto-degrading without engine
+support or under reduced motion. Overlay panels use \`@starting-style\` +
+\`transition-behavior: allow-discrete\`; \`BackToTop\` uses CSS \`animation-timeline: scroll()\`
+where supported and keeps a JS listener fallback; \`spring.ts\` provides the shared
+interruptible velocity/spring primitive used by drag-to-dismiss gestures.
+
+## Modern CSS platform
+
+Theme classes declare \`color-scheme: light\`/\`dark\` so native scrollbars and controls follow
+the theme; typed duration/radius tokens use \`@property\`; Textarea uses \`field-sizing: content\`
+unless \`rows\` is pinned; field/panel skins react to \`:user-invalid\`, \`prefers-contrast: more\`
+and \`prefers-reduced-transparency: reduce\`, and coarse pointers get larger targets.
+Container queries adapt DataTable, Tabs, FormItem, Empty, Dialog and the opt-in
+\`Toolbar responsive\` mode; Descriptions uses \`subgrid\` to keep label/value pairs aligned.
 
 ${headless}
 ${hooks}
@@ -324,11 +337,13 @@ underneath.
 \`haze-ui/ai\` is a dependency-free, transport-agnostic layer for the AI surfaces:
 structural message/part types (text, reasoning, tool calls, citations, approvals,
 files, errors), \`fromAiSdkMessage\`/\`fromAiSdkMessages\` (accepts AI SDK v5-like
-\`UIMessage\` parts structurally, no \`ai\` import), pure
-\`applyAgUiEvent\`/\`fromAgUiEvent\` reducers for AG-UI text/reasoning/tool/run
-events, and \`toMessageView\` for collapsing a contract into the props
-\`ChatMessage\`/\`ToolCallCard\`/\`ApprovalCard\` need. Network, thread state and
-transport stay in the app.
+\`UIMessage\` parts structurally, no \`ai\` import), \`fromCopilotKitMessage\`/
+\`fromCopilotKitMessages\` (CopilotKit v1/v2 runtime message shapes, including
+\`toolCalls\` and tool results), pure \`applyAgUiEvent\`/\`fromAgUiEvent\` reducers for
+AG-UI events (also exported as \`applyCopilotKitEvent\`/\`fromCopilotKitEvent\` because
+CopilotKit v2 streams AG-UI events), and \`toMessageView\` for collapsing a contract
+into the props \`ChatMessage\`/\`ToolCallCard\`/\`ApprovalCard\` need. Network, thread
+state and transport stay in the app.
 
 \`StreamingText\` supports two modes: \`replay\` (default; animates a fixed string and
 restarts on change) and \`live\` (incremental model streams: extends the visible

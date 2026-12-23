@@ -37,6 +37,7 @@ function Harness({
   virtualized?: boolean;
 }) {
   const tree = useTree({ treeData: data });
+  // eslint-disable-next-line react-hooks/immutability -- test harness captures the latest hook result for imperative assertions; the prop object is not mutated.
   api.current = tree;
   return <Tree {...tree.treeProps} virtualized={virtualized} />;
 }

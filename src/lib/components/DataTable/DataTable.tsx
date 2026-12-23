@@ -1,8 +1,10 @@
 import type {
   ComponentPropsWithoutRef,
+  Dispatch,
   MouseEvent,
   ReactNode,
   Ref,
+  SetStateAction,
 } from 'react';
 import type { ControlOrValue } from 'react-use-control';
 import type {
@@ -24,10 +26,11 @@ import type { VirtualListHandle } from '../VirtualList';
 
 import type { DataTableFiltersState } from './filters';
 
-import { useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 
 import { useDirection } from '../../utils/direction';
 import { useMergedRefs } from '../../utils/refs';
+import { useViewTransitionUpdate } from '../../utils/view-transition';
 
 import { useStrings } from '../LocaleProvider';
 
@@ -101,6 +104,8 @@ type DataTableProps<TData extends RowData> = {
   sorting?: ControlOrValue<SortingState>;
   pageSize?: number;
   page?: ControlOrValue<number>;
+  /** Animate sort/filter/expand row reflows through the View Transitions API. */
+  viewTransition?: boolean;
   manual?: boolean;
   pageCount?: number;
   onPageChange?: (page: number) => void;
@@ -152,6 +157,7 @@ export default function DataTable<TData extends RowData>({
   sorting: sortingControl,
   pageSize,
   page: pageControl,
+  viewTransition = false,
   manual = false,
   pageCount,
   onPageChange,
@@ -200,6 +206,25 @@ export default function DataTable<TData extends RowData>({
     onFiltersChange,
   });
   const { pageCtrl, filters, setColumnOrder } = state;
+  const runViewTransition = useViewTransitionUpdate(viewTransition);
+  const withViewTransition = useCallback(
+    <T,>(setter: Dispatch<SetStateAction<T>>): Dispatch<SetStateAction<T>> => {
+      if (!viewTransition) return setter;
+      return (action) => {
+        runViewTransition(() => {
+          setter(action);
+        });
+      };
+    },
+    [runViewTransition, viewTransition]
+  );
+  const engineState = {
+    ...state,
+    setSorting: withViewTransition(state.setSorting),
+    setFilters: withViewTransition(state.setFilters),
+    setExpanded: withViewTransition(state.setExpanded),
+    setPage: withViewTransition(state.setPage),
+  };
   const [editingCell, setEditingCell] = useState<NavCell | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const setRootRef = useMergedRefs(rootRef, ref);
@@ -226,7 +251,7 @@ export default function DataTable<TData extends RowData>({
       renderExpandedRow,
       subRowsKey,
       dir,
-      state,
+      state: engineState,
     });
 
   const selectAllRef = useSelectAll(table);
@@ -338,6 +363,7 @@ export default function DataTable<TData extends RowData>({
     renderExpandedRow,
     instanceId,
     columnCount,
+    viewTransition,
     empty,
     filterPlaceholder: strings.filterPlaceholder,
   };

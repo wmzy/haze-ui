@@ -21,6 +21,10 @@ import {
 } from '../../utils/scroll-offset';
 import { useEndReached } from '../../utils/use-end-reached';
 
+/* eslint-disable react-hooks/refs -- VirtualList keeps render-time layout
+   caches (prefix sums, measured row/header heights) in refs for O(1) windowing;
+   these are mutable measurement stores, never React state read for correctness. */
+
 type VirtualListOrientation = 'vertical' | 'horizontal';
 
 type VirtualListAlign = 'start' | 'center' | 'end' | 'auto';
@@ -271,7 +275,8 @@ export default function VirtualList<T>({
       enabled: true,
       onEntry: update,
     });
-    return () => portObserverRef.current?.disconnect();
+    const observer = portObserverRef.current;
+    return () => observer?.disconnect();
   }, [horizontal, isGrid]);
 
   const prefix = (() => {

@@ -235,7 +235,13 @@ describe('SSR hydration (jsdom)', () => {
       }
     }
 
-    expect(container.childNodes).toHaveLength(0);
+    // React 19 keeps Activity boundary comment anchors after unmount; only
+    // real host nodes must be gone.
+    expect(
+      Array.from(container.childNodes).filter(
+        (node) => node.nodeType !== Node.COMMENT_NODE
+      )
+    ).toHaveLength(0);
     container.remove();
   });
 });

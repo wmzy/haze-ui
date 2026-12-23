@@ -3,7 +3,7 @@ import type { ControlOrValue } from 'react-use-control';
 import type { NativeDialogHandle } from '../../utils/native-dialog';
 
 import { css } from '@linaria/core';
-import { useId } from 'react';
+import { Activity, useId } from 'react';
 import { useControl } from 'react-use-control';
 
 import { useNativeDialogShell } from '../../utils/native-dialog';
@@ -50,7 +50,7 @@ export default function Dialog({
   const [open, setOpen] = useControl(openControl, false);
   const config = useConfigDefaults('Dialog');
   const resolvedClassNames = mergeClassNames(config, classNames);
-  const {setDialogRef, dialogProps} = useNativeDialogShell({
+  const {setDialogRef, dialogProps, dormant} = useNativeDialogShell({
     open,
     setOpen,
     viewTransition,
@@ -61,20 +61,22 @@ export default function Dialog({
   const titleId = `haze-dialog-title-${useId()}`;
 
   return (
-    <dialog
-      ref={setDialogRef}
-      data-slot='content'
-      {...dialogProps}
-      aria-labelledby={title !== undefined ? titleId : undefined}
-      x-class={[panelSurfaceLifted, dialogPanelDeltas, dialogPanelMotion, dialogBackdrop, className, resolvedClassNames?.root]}
-    >
-      {title !== undefined && (
-        <h2 id={titleId} data-slot='title' x-class={[titleText, resolvedClassNames?.header]}>
-          {title}
-        </h2>
-      )}
-      {children}
-    </dialog>
+    <Activity mode={dormant ? 'hidden' : 'visible'} name='dialog'>
+      <dialog
+        ref={setDialogRef}
+        data-slot='content'
+        {...dialogProps}
+        aria-labelledby={title !== undefined ? titleId : undefined}
+        x-class={[panelSurfaceLifted, dialogPanelDeltas, dialogPanelMotion, dialogBackdrop, className, resolvedClassNames?.root]}
+      >
+        {title !== undefined && (
+          <h2 id={titleId} data-slot='title' x-class={[titleText, resolvedClassNames?.header]}>
+            {title}
+          </h2>
+        )}
+        {children}
+      </dialog>
+    </Activity>
   );
 }
 

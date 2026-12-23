@@ -211,11 +211,12 @@ export default function ImageCrop({
   const dragRef = useRef<DragState | null>(null);
 
   const descriptionId = useId();
-
-  useEffect(() => {
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (src !== prevSrc) {
+    setPrevSrc(src);
     setNatural(null);
     setFailed(false);
-  }, [src]);
+  }
 
   const rect: CropRect | undefined =
     natural === null

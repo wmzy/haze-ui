@@ -110,6 +110,7 @@ export default function PhoneInput({
     if (parsed?.country && parsed.country !== country) {
       setCountry(parsed.country);
       onCountryChange?.(parsed.country);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- controlled value -> local typing buffer sync; layout effect prevents a visible flicker before paint.
       setDisplay(parsed.nationalNumber);
       return;
     }

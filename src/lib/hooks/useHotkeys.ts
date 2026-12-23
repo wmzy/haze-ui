@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 
 export type HotkeyHandler = (event: KeyboardEvent) => void;
 
@@ -111,12 +111,75 @@ export function useHotkeys(
     sequenceTimeout = 1000,
   } = options;
 
-  const hotkeysRef = useRef(hotkeys);
-  useEffect(() => {
-    hotkeysRef.current = hotkeys;
-  });
-
   const sequenceRef = useRef<SequenceState>({ progress: new Map(), timer: null });
+
+  const clearSequenceTimer = useCallback((): void => {
+    const state = sequenceRef.current;
+    if (state.timer !== null) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+  }, []);
+
+  const resetSequence = useCallback((): void => {
+    clearSequenceTimer();
+    sequenceRef.current.progress.clear();
+  }, [clearSequenceTimer]);
+
+  const handleKeydown = useEffectEvent((keyboardEvent: KeyboardEvent): void => {
+    if (!allowInInput && isTargetEditable(keyboardEvent.target)) return;
+    const next = new Map<string, number>();
+
+    for (const recordKey of Object.keys(hotkeys)) {
+      let fired = false;
+      for (const rawSpec of recordKey.split(',')) {
+        const spec = rawSpec.trim();
+        if (!/\s/.test(spec)) {
+          if (matchesSpec(spec, keyboardEvent)) {
+            fired = true;
+            break;
+          }
+          continue;
+        }
+        const steps = parseSequenceSpec(spec);
+        if (steps === null) continue;
+        const prev = sequenceRef.current.progress.get(spec) ?? 0;
+        const expected = steps[prev];
+        if (expected !== undefined && matchesParsedHotkey(expected, keyboardEvent)) {
+          if (prev + 1 === steps.length) {
+            fired = true;
+            break;
+          }
+          next.set(spec, prev + 1);
+        } else {
+          const first = steps[0];
+          if (first !== undefined && matchesParsedHotkey(first, keyboardEvent)) {
+            next.set(spec, 1);
+          }
+        }
+      }
+      if (fired) {
+        const handler = hotkeys[recordKey];
+        if (!handler) continue;
+        resetSequence();
+        keyboardEvent.preventDefault();
+        keyboardEvent.stopPropagation();
+        handler(keyboardEvent);
+        return;
+      }
+    }
+
+    if (next.size > 0) {
+      clearSequenceTimer();
+      sequenceRef.current.progress = next;
+      sequenceRef.current.timer = setTimeout(() => {
+        sequenceRef.current.progress.clear();
+        sequenceRef.current.timer = null;
+      }, sequenceTimeout);
+    } else {
+      resetSequence();
+    }
+  });
 
   useEffect(() => {
     if (!enabled) return;
@@ -124,80 +187,15 @@ export function useHotkeys(
       target === undefined ? window : 'current' in target ? target.current : target;
     if (node === null) return;
 
-    const clearSequenceTimer = (): void => {
-      const state = sequenceRef.current;
-      if (state.timer !== null) {
-        clearTimeout(state.timer);
-        state.timer = null;
-      }
-    };
-    const resetSequence = (): void => {
-      clearSequenceTimer();
-      sequenceRef.current.progress.clear();
-    };
-
     const listener = (event: Event): void => {
-      const keyboardEvent = event as KeyboardEvent;
-      if (!allowInInput && isTargetEditable(keyboardEvent.target)) return;
-      const map = hotkeysRef.current;
-      const next = new Map<string, number>();
-
-      for (const recordKey of Object.keys(map)) {
-        let fired = false;
-        for (const rawSpec of recordKey.split(',')) {
-          const spec = rawSpec.trim();
-          if (!/\s/.test(spec)) {
-            if (matchesSpec(spec, keyboardEvent)) {
-              fired = true;
-              break;
-            }
-            continue;
-          }
-          const steps = parseSequenceSpec(spec);
-          if (steps === null) continue;
-          const prev = sequenceRef.current.progress.get(spec) ?? 0;
-          const expected = steps[prev];
-          if (expected !== undefined && matchesParsedHotkey(expected, keyboardEvent)) {
-            if (prev + 1 === steps.length) {
-              fired = true;
-              break;
-            }
-            next.set(spec, prev + 1);
-          } else {
-            const first = steps[0];
-            if (first !== undefined && matchesParsedHotkey(first, keyboardEvent)) {
-              next.set(spec, 1);
-            }
-          }
-        }
-        if (fired) {
-          const handler = map[recordKey];
-          if (!handler) continue;
-          resetSequence();
-          keyboardEvent.preventDefault();
-          keyboardEvent.stopPropagation();
-          handler(keyboardEvent);
-          return;
-        }
-      }
-
-      if (next.size > 0) {
-        clearSequenceTimer();
-        sequenceRef.current.progress = next;
-        sequenceRef.current.timer = setTimeout(() => {
-          sequenceRef.current.progress.clear();
-          sequenceRef.current.timer = null;
-        }, sequenceTimeout);
-      } else {
-        resetSequence();
-      }
+      handleKeydown(event as KeyboardEvent);
     };
     node.addEventListener(eventName, listener);
     return () => {
       node.removeEventListener(eventName, listener);
       resetSequence();
     };
-  }, [enabled, target, eventName, allowInInput, sequenceTimeout]);
+  }, [enabled, target, eventName, resetSequence]);
 }
 
 export type { UseHotkeysOptions };

@@ -54,6 +54,40 @@ export type AiSdkLikeMessage = {
   parts: readonly AiSdkLikePart[];
 };
 
+/** Structural subset of CopilotKit v1/v2 runtime message shapes. */
+export type CopilotKitLikeToolCall = {
+  id?: string;
+  type?: string;
+  name?: string;
+  arguments?: string | Record<string, unknown>;
+  function?: {
+    name?: string;
+    arguments?: string | Record<string, unknown>;
+  };
+  output?: unknown;
+  status?: string;
+};
+
+export type CopilotKitLikeContentPart =
+  | string
+  | {
+      type?: string;
+      text?: string;
+      url?: string;
+      mediaType?: string;
+      filename?: string;
+    };
+
+export type CopilotKitLikeMessage = {
+  id: string;
+  role: string;
+  content?: string | null | readonly CopilotKitLikeContentPart[];
+  name?: string;
+  toolCalls?: readonly CopilotKitLikeToolCall[];
+  toolCallId?: string;
+  metadata?: Record<string, unknown>;
+};
+
 function mapAiSdkRole(role: string): HazeAiRole {
   if (role === 'system' || role === 'user' || role === 'tool') return role;
   return 'assistant';
@@ -183,6 +217,121 @@ export function fromAiSdkMessages(
 ): HazeAiMessage[] {
   return messages.map(fromAiSdkMessage);
 }
+
+function mapCopilotKitRole(role: string): HazeAiRole {
+  if (role === 'developer') return 'system';
+  if (role === 'system' || role === 'user' || role === 'tool') return role;
+  return 'assistant';
+}
+
+function parseToolInput(value: unknown): unknown {
+  return typeof value === 'string' ? (safeJson(value) ?? value) : value;
+}
+
+function mapCopilotKitToolCall(
+  call: CopilotKitLikeToolCall,
+  messageId: string,
+  index: number
+): HazeAiPart {
+  const id = call.id ?? `${messageId}:tool-${index}`;
+  const name = call.function?.name ?? call.name ?? 'tool';
+  const args = call.function?.arguments ?? call.arguments;
+  const status: HazeAiToolStatus =
+    call.status === 'complete' || call.output !== undefined
+      ? 'complete'
+      : call.status === 'error'
+        ? 'error'
+        : call.status === 'denied'
+          ? 'denied'
+          : 'pending';
+  return {
+    type: 'tool',
+    id,
+    name,
+    status,
+    input: parseToolInput(args),
+    output: call.output,
+  };
+}
+
+function mapCopilotKitContent(
+  content: CopilotKitLikeMessage['content']
+): HazeAiPart[] {
+  if (content === null || content === undefined) return [];
+  if (typeof content === 'string') {
+    return content === '' ? [] : [{ type: 'text', text: content }];
+  }
+  const parts: HazeAiPart[] = [];
+  for (const item of content) {
+    if (typeof item === 'string') {
+      if (item !== '') parts.push({ type: 'text', text: item });
+      continue;
+    }
+    const type = item.type ?? 'text';
+    if (type === 'text' && typeof item.text === 'string') {
+      parts.push({ type: 'text', text: item.text });
+    } else if (type === 'reasoning' && typeof item.text === 'string') {
+      parts.push({ type: 'reasoning', text: item.text });
+    } else if (type === 'image' || type === 'file') {
+      parts.push({
+        type: 'file',
+        mediaType: item.mediaType,
+        filename: item.filename,
+        url: item.url,
+      });
+    } else {
+      parts.push({ type: 'data', name: type, data: item });
+    }
+  }
+  return parts;
+}
+
+/**
+ * Map a CopilotKit runtime message (v1 `Message` or v2 AG-UI message shape)
+ * onto the transport-agnostic haze-ui contract without importing CopilotKit.
+ */
+export function fromCopilotKitMessage(
+  message: CopilotKitLikeMessage
+): HazeAiMessage {
+  const role = mapCopilotKitRole(message.role);
+  const parts = mapCopilotKitContent(message.content);
+  if (message.toolCalls !== undefined) {
+    for (const [index, call] of message.toolCalls.entries()) {
+      parts.push(mapCopilotKitToolCall(call, message.id, index));
+    }
+  }
+  if (role === 'tool' && message.toolCallId !== undefined) {
+    const output = parts.find((part) => part.type === 'text');
+    parts.unshift({
+      type: 'tool',
+      id: message.toolCallId,
+      name: message.name ?? 'tool',
+      status: 'complete',
+      output: output?.type === 'text' ? output.text : message.content,
+    });
+  }
+  return {
+    id: message.id,
+    role,
+    name: message.name,
+    parts,
+    metadata: message.metadata,
+  };
+}
+
+export function fromCopilotKitMessages(
+  messages: readonly CopilotKitLikeMessage[]
+): HazeAiMessage[] {
+  return messages.map(fromCopilotKitMessage);
+}
+
+/**
+ * CopilotKit's runtime event stream is AG-UI compatible, so the AG-UI
+ * reducer is the CopilotKit event adapter too.
+ */
+export type CopilotKitEvent = AgUiEvent;
+export const applyCopilotKitEvent = applyAgUiEvent;
+export const fromCopilotKitEvent = applyAgUiEvent;
 
 /** Structural subset of AG-UI event fields used by the reducer. */
 export type AgUiEvent = {

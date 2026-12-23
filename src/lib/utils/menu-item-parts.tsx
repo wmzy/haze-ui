@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs -- submenu trigger forwards the context's trigger ref and floating handlers to the rendered button; .current is never read during render. */
 import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';
 import type { ControlOrValue } from 'react-use-control';
 

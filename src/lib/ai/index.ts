@@ -1,11 +1,22 @@
 export {
   applyAgUiEvent,
+  applyCopilotKitEvent,
   fromAgUiEvent,
   fromAiSdkMessage,
   fromAiSdkMessages,
+  fromCopilotKitEvent,
+  fromCopilotKitMessage,
+  fromCopilotKitMessages,
   toMessageView,
 } from './adapters';
-export type { AgUiEvent, AiSdkLikeMessage } from './adapters';
+export type {
+  AgUiEvent,
+  AiSdkLikeMessage,
+  CopilotKitEvent,
+  CopilotKitLikeContentPart,
+  CopilotKitLikeMessage,
+  CopilotKitLikeToolCall,
+} from './adapters';
 export type {
   HazeAiApprovalPart,
   HazeAiApprovalStatus,

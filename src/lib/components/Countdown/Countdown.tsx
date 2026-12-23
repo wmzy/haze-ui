@@ -65,7 +65,7 @@ export default function Countdown({
     const ms = remaining % 1000;
     const timer = setTimeout(() => setNow(Date.now()), ms === 0 ? 1000 : ms);
     return () => clearTimeout(timer);
-  }, [deadline, now]);
+  }, [deadline, now, onFinishRef]);
 
   const remaining = Math.max(0, deadline - now);
   const totalSeconds = Math.ceil(remaining / 1000);

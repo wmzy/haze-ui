@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs -- drag clamping measures the live strip and node refs only while a dnd-kit transform is active; these refs are DOM measurements, not render state. */
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEventHandler,

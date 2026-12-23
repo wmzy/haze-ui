@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs -- Calendar passes grid refs into renderMonthGrid/renderQuarterGrid/renderYearGrid/renderMonthPane; those helpers only attach them to JSX ref props and never read .current during render. */
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,

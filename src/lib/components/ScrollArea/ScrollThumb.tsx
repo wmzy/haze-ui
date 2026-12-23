@@ -180,11 +180,12 @@ export default function ScrollThumb({
       enabled: true,
       onEntry: schedule,
     });
+    const observer = observerRef.current;
     return () => {
       viewport.removeEventListener('scroll', onScroll);
       root?.removeEventListener('pointerenter', onHoverShow);
       root?.removeEventListener('pointerleave', onHoverHide);
-      observerRef.current?.disconnect();
+      observer?.disconnect();
       cancelAnimationFrame(rafRef.current);
       window.clearTimeout(hideTimerRef.current);
     };

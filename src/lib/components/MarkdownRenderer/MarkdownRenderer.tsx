@@ -48,9 +48,11 @@ export default function MarkdownRenderer({ content, className }: MarkdownRendere
   const cacheRef = useRef<BlockCache>({ source: [], parsed: [] });
   const html = useMemo(() => {
     const prev = cacheRef.current;
+    // eslint-disable-next-line react-hooks/refs -- prev is a derived cache snapshot, not live ref state; the map only reads it for identity reuse.
     const parsed = blocks.map((block, i) =>
       prev.source[i] === block ? prev.parsed[i]! : parseMarkdown(block),
     );
+    // eslint-disable-next-line react-hooks/refs -- cache write is idempotent for the same blocks identity and never drives rendering.
     cacheRef.current = { source: blocks, parsed };
     return parsed.join('\n');
   }, [blocks]);

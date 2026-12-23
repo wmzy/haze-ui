@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { TabProps, TabStatus } from './Tab';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { walkChildren } from '../../utils/walk-children';
 
@@ -23,12 +23,9 @@ export function useActivatedTabs(
   const [activated, setActivated] = useState<ReadonlySet<string>>(
     () => new Set([activeValue])
   );
-  useEffect(() => {
-    if (!enabled) return;
-    setActivated((prev) =>
-      prev.has(activeValue) ? prev : new Set(prev).add(activeValue)
-    );
-  }, [activeValue, enabled]);
+  if (enabled && !activated.has(activeValue)) {
+    setActivated(new Set(activated).add(activeValue));
+  }
   return activated;
 }
 

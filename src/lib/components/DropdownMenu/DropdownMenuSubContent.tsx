@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs -- submenu context exposes the panel ref and floating behavior; this component only forwards them to FloatingPanel ref/handlers. */
 import type { ReactNode } from 'react';
 
 import { classnames } from '../../utils/classnames';

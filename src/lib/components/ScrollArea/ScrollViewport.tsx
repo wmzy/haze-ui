@@ -59,9 +59,10 @@ export default function ScrollViewport({
       enabled: true,
       onEntry: measure,
     });
+    const observer = observerRef.current;
     return () => {
       el.removeEventListener('scroll', measure);
-      observerRef.current?.disconnect();
+      observer?.disconnect();
     };
   }, []);
 

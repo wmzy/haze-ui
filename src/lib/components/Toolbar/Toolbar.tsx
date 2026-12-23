@@ -11,6 +11,8 @@ const TOOLBAR_ITEM_SELECTOR = '[data-haze-toolbar-item]:not([disabled])';
 
 type ToolbarProps = {
   orientation?: 'horizontal' | 'vertical';
+  /** Stretch to the parent and truncate overflowing items via container queries. */
+  responsive?: boolean;
   className?: string;
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'children'>;
@@ -25,6 +27,27 @@ const toolbar = css`
 const vertical = css`
   flex-direction: column;
   align-items: stretch;
+`;
+
+const responsiveToolbar = css`
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: toolbar;
+
+  & > * {
+    min-width: 0;
+  }
+
+  @container toolbar (max-width: 24rem) {
+    & [data-haze-toolbar-item] {
+      flex-shrink: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 `;
 
 function useToolbarKeyboard(
@@ -44,6 +67,7 @@ function useToolbarKeyboard(
 
 export default function Toolbar({
   orientation = 'horizontal',
+  responsive = false,
   className,
   children,
   ...rest
@@ -57,9 +81,15 @@ export default function Toolbar({
       <div
         ref={toolbarRef}
         data-slot="toolbar"
+        data-responsive={responsive || undefined}
         role="toolbar"
         aria-orientation={orientation}
-        x-class={[toolbar, orientation === 'vertical' && vertical, className]}
+        x-class={[
+          toolbar,
+          orientation === 'vertical' && vertical,
+          responsive && responsiveToolbar,
+          className,
+        ]}
         onKeyDown={handleKeyDown}
         {...rest}
       >

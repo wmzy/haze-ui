@@ -1,6 +1,6 @@
 import type {DialogHTMLAttributes, Dispatch, Ref, SetStateAction} from 'react';
 
-import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useEffectEvent, useImperativeHandle, useRef, useState} from 'react';
 
 import {useFocusScope} from './focus-scope';
 import {whenExitSettles} from './presence';
@@ -79,6 +79,7 @@ export function useNativeDialogShell({
 }): {
   setDialogRef: (node: HTMLDialogElement | null) => void;
   dialogProps: NativeDialogShellProps;
+  dormant: boolean;
 } {
   const [panelDormant, setPanelDormant] = useState(!open);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -94,9 +95,8 @@ export function useNativeDialogShell({
 
   const setDialogRef = useMergedRefs(internalRef, setScope);
 
-  const onShownRef = useRef(onShown);
-  useLayoutEffect(() => {
-    onShownRef.current = onShown;
+  const notifyShown = useEffectEvent(() => {
+    onShown?.();
   });
 
   useEffect(() => {
@@ -104,7 +104,7 @@ export function useNativeDialogShell({
     if (!el) return;
     if (open && !el.open) {
       el.showModal();
-      onShownRef.current?.();
+      notifyShown();
     } else if (!open && el.open) {
       const settle = whenExitSettles(el);
       const finish = () => {
@@ -122,6 +122,7 @@ export function useNativeDialogShell({
 
   return {
     setDialogRef,
+    dormant,
     dialogProps: {
       'data-state': open ? 'open' : 'closed',
       hidden: dormant || undefined,

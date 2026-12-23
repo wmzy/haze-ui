@@ -231,6 +231,7 @@ export function ResizableGroup({
       endGesture,
       isGesturePanel,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gestureVersion invalidates the context so consumers re-read the gesture ref; it is deliberately not part of the value.
     [
       direction,
       sizes,
@@ -459,6 +460,7 @@ export function ResizableHandle({
   const [aria, setAria] = useState<
     { now: number; min?: number; max?: number } | undefined
   >(undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs after every commit to re-measure the neighboring fixed panel; deps would stop it from updating on resize-driven layout changes.
   useEffect(() => {
     const el = handleRef.current;
     if (el === null) return;

@@ -168,6 +168,7 @@ export default function TabList({
     const el = listRef.current;
     if (!el) return;
     setOverflowing(el.scrollWidth > el.clientWidth + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listRef is a stable ref container; reading .current at effect/event time needs no dependency.
   }, []);
 
   useEffect(() => {

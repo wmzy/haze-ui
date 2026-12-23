@@ -2807,6 +2807,11 @@
             "required": false
           },
           {
+            "name": "viewTransition",
+            "type": "boolean",
+            "required": false
+          },
+          {
             "name": "manual",
             "type": "boolean",
             "required": false
@@ -10521,6 +10526,11 @@
             "required": false
           },
           {
+            "name": "viewTransition",
+            "type": "boolean",
+            "required": false
+          },
+          {
             "name": "classNames",
             "type": "ToastClassNames",
             "required": false
@@ -10807,6 +10817,11 @@
           {
             "name": "orientation",
             "type": "'vertical' | 'horizontal'",
+            "required": false
+          },
+          {
+            "name": "responsive",
+            "type": "boolean",
             "required": false
           },
           {

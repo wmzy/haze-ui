@@ -107,6 +107,7 @@ describe('useResizeObserver', () => {
     const captured: unknown[] = [];
     function Probe({ tick }: { tick: number }) {
       const [ref] = useResizeObserver<HTMLDivElement>();
+      // eslint-disable-next-line react-hooks/refs -- callback ref identity is the value under test; it is not read as a React ref object.
       captured.push(ref);
       return <div ref={ref}>{tick}</div>;
     }

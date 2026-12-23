@@ -113,6 +113,16 @@ describe('Toolbar', () => {
     expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
   });
 
+  it('opts into container-query responsiveness through the responsive prop', () => {
+    render(
+      <Toolbar responsive aria-label="Responsive toolbar">
+        <ToolbarButton>Bold</ToolbarButton>
+      </Toolbar>
+    );
+    const toolbar = screen.getByRole('toolbar', { name: 'Responsive toolbar' });
+    expect(toolbar).toHaveAttribute('data-responsive', 'true');
+  });
+
   it('has no axe violations', async () => {
     const { axe } = await import('jest-axe');
     renderToolbar();

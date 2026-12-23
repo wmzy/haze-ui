@@ -125,7 +125,7 @@ test.describe('visual baselines — wave5 components', () => {
   });
 });
 
-const WAVE6_SECTIONS = ['workbench'] as const;
+const WAVE6_SECTIONS = ['datatableinteractive', 'chatlong', 'workbench'] as const;
 
 test.describe('visual baselines — wave6 components', () => {
   test.beforeEach(async ({ page }) => {
@@ -139,6 +139,17 @@ test.describe('visual baselines — wave6 components', () => {
       await expect(section).toHaveScreenshot(`${name}.png`);
     });
   }
+
+  test('datatable interactive state after sorting and density mode', async ({
+    page,
+  }) => {
+    const section = page.locator('[data-snap="datatableinteractive"]');
+    await section.getByRole('button', { name: 'Score' }).click();
+    await expect(
+      section.getByRole('columnheader', { name: 'Score' })
+    ).toHaveAttribute('aria-sort', 'descending');
+    await expect(section).toHaveScreenshot('datatable-interactive-sorted.png');
+  });
 
   test('datatable selection frame (sticky header, fixed columns, scrolled)', async ({
     page,

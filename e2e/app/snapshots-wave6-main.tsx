@@ -15,9 +15,12 @@ import {
 } from 'lucide-react';
 
 import { ActivityRail, ActivityRailItem } from '../../src/lib/components/ActivityRail';
+import { ChatContainer } from '../../src/lib/components/ChatContainer';
+import { ChatMessage } from '../../src/lib/components/ChatMessage';
 import { DataTable } from '../../src/lib/components/DataTable';
 import type { DataTableColumnDef } from '../../src/lib/components/DataTable';
 import { Datepicker } from '../../src/lib/components/Datepicker';
+import { StreamingText } from '../../src/lib/components/StreamingText';
 import { StatusBar, StatusItem } from '../../src/lib/components/StatusBar';
 import { TabBar, TabBarItem } from '../../src/lib/components/TabBar';
 import { Workbench } from '../../src/lib/components/Workbench';
@@ -157,6 +160,19 @@ const PANEL_LINES = [
   '✓ built in 4.20s',
 ];
 
+const chatWidth = css`
+  width: 420px;
+`;
+
+const CHAT_ITEMS = Array.from({ length: 40 }, (_, index) => ({
+  id: `m-${index}`,
+  role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
+  text:
+    index === 39
+      ? 'Latest assistant response after streaming completes.'
+      : `Conversation message ${index + 1}`,
+}));
+
 function FileRow({
   icon,
   label,
@@ -180,6 +196,45 @@ function FileRow({
 
 mountPage(
   <>
+    <section data-snap='datatableinteractive' className={section}>
+      <div className={dataTableWidth}>
+        <DataTable
+          columns={MEMBER_COLUMNS}
+          data={MEMBERS}
+          getRowId={(row) => String(row.id)}
+          sortable
+          selectable
+          rowSelection={{ '2': true }}
+          size='sm'
+        />
+      </div>
+    </section>
+
+    <section data-snap='chatlong' className={section}>
+      <div className={chatWidth}>
+        <ChatContainer
+          virtualized={{
+            items: CHAT_ITEMS,
+            height: 240,
+            itemHeight: 64,
+            renderItem: (item) =>
+              item.id === 'm-39' ? (
+                <ChatMessage role={item.role} streaming={false}>
+                  <StreamingText
+                    mode='live'
+                    speed={0}
+                    text={item.text}
+                    showCursor={false}
+                  />
+                </ChatMessage>
+              ) : (
+                <ChatMessage role={item.role}>{item.text}</ChatMessage>
+              ),
+          }}
+        />
+      </div>
+    </section>
+
     <section data-snap='datatablesel' className={section}>
       <div className={dataTableWidth}>
         <DataTable

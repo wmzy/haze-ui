@@ -313,10 +313,11 @@ export default function UploadCore({
     pendingUids.current.add(entry.uid);
     pendingFiles.current.push(file);
     drain();
-  }, []);
+  }, [entriesRef, latestConcurrency, latestExecutor]);
 
   useEffect(() => {
     if (!tracking) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- controlled value/tracking sync; entries mirror the external value and must reset when tracking turns off.
       setEntries((prev) => (prev.length > 0 ? [] : prev));
       return;
     }
@@ -381,7 +382,7 @@ export default function UploadCore({
     const emit = latestOnStatusChange.current;
     if (!emit || !tracking) return;
     emit(entries.map(({ file, status, percent, error }) => ({ file, status, percent, error })));
-  }, [entries, tracking]);
+  }, [entries, tracking, latestOnStatusChange]);
 
   useImperativeHandle(
     ref,
@@ -420,7 +421,7 @@ export default function UploadCore({
         if (mountedRef.current) latestOnChange.current([]);
       },
     }),
-    [runUpload]
+    [runUpload, entriesRef, latestOnChange]
   );
 
   const abortEntry = useCallback((file: UploadValueItem) => {
@@ -433,7 +434,7 @@ export default function UploadCore({
       return;
     }
     controllers.current.get(entry.uid)?.abort();
-  }, []);
+  }, [entriesRef]);
 
   const removeFile = useCallback(
     (file: UploadValueItem) => {
@@ -441,7 +442,7 @@ export default function UploadCore({
       if (!mountedRef.current) return;
       onChange(latestValue.current.filter((f) => f !== file));
     },
-    [abortEntry, onChange]
+    [abortEntry, latestValue, onChange]
   );
 
   const retryFile = useCallback(
@@ -450,7 +451,7 @@ export default function UploadCore({
       if (entriesRef.current.find((e) => e.file === file)?.status !== 'error') return;
       runUpload(file);
     },
-    [runUpload]
+    [runUpload, entriesRef]
   );
 
   const commit = useCallback(
@@ -485,7 +486,7 @@ export default function UploadCore({
         })
         .catch(() => undefined);
     },
-    [multiple, maxCount, maxSize, beforeUpload, onChange]
+    [multiple, maxCount, maxSize, beforeUpload, onChange, latestValue]
   );
 
   const handleClick = useCallback(() => {

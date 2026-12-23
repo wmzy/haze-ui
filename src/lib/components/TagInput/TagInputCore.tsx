@@ -134,6 +134,7 @@ export default function TagInputCore({
 
   const tagList = (
     <ul data-slot="list" x-class={[listWrap]}>
+      {/* eslint-disable-next-line react-hooks/refs -- removeTag closes over latest refs and is only invoked from event handlers. */}
       {tags.map((t, i) => {
         const removeLabel = formatString(strings.removeTag, { tag: t });
         return renderTag ? (

@@ -52,6 +52,32 @@ test.describe('future platform capabilities', () => {
     await expect.poll(tabPadding).toBe('8px');
   });
 
+  test('Toolbar truncates items through its container query when narrow', async ({
+    page,
+  }) => {
+    const first = page.locator('#toolbar-host [role="toolbar"] button').first();
+    const overflow = () =>
+      first.evaluate((el) => getComputedStyle(el).textOverflow);
+    await expect.poll(overflow).not.toBe('ellipsis');
+    await page.locator('#toolbar-host').evaluate((el) => {
+      (el as HTMLElement).style.width = '240px';
+    });
+    await expect.poll(overflow).toBe('ellipsis');
+  });
+
+  test('Descriptions aligns label and value in subgrid rows', async ({ page }) => {
+    const group = page.locator('#cq-host [data-slot="group"]').last();
+    await expect.poll(() =>
+      group.evaluate((el) => getComputedStyle(el).display)
+    ).toBe('grid');
+    const boxes = await group.evaluate((el) => {
+      const label = el.querySelector('[data-slot="label"]')!.getBoundingClientRect();
+      const value = el.querySelector('[data-slot="content"]')!.getBoundingClientRect();
+      return { labelY: label.top, valueY: value.top };
+    });
+    expect(Math.abs(boxes.labelY - boxes.valueY)).toBeLessThan(2);
+  });
+
   test('Textarea uses native field-sizing unless rows are pinned', async ({ page }) => {
     const supports = await page.evaluate(() => CSS.supports('field-sizing: content'));
     test.skip(!supports, 'engine lacks field-sizing');
@@ -87,6 +113,22 @@ test.describe('future platform capabilities', () => {
 
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
+  });
+
+  test('BackToTop reveals through CSS scroll-driven animation', async ({ page }) => {
+    const supports = await page.evaluate(() =>
+      CSS.supports('animation-timeline: scroll()')
+    );
+    test.skip(!supports, 'engine lacks scroll-driven animations');
+    const button = page.locator('[data-slot="back-to-top"]');
+    await expect(button).toHaveAttribute('data-scroll-driven', 'true');
+    await expect
+      .poll(() => button.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe('0');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect
+      .poll(() => button.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe('1');
   });
 
   test('Tabs marks the active panel for View Transitions', async ({ page }) => {

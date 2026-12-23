@@ -61,12 +61,16 @@ describe('Descriptions', () => {
     ).toBe('4');
   });
 
-  it('stretches a value across its span', () => {
+  it('stretches a value across its span inside a subgrid group', () => {
     const { container } = render(
       <Descriptions
         items={[{ key: 'full', label: 'Full row', children: 'spans two columns', span: 2 }]}
       />
     );
+    const group = container.querySelector<HTMLElement>('[data-slot="group"]')!;
+    expect(
+      group.style.getPropertyValue('--haze-descriptions-group-span')
+    ).toBe('4');
     expect(container.querySelector('dd')!.style.gridColumn).toBe('span 3');
   });
 

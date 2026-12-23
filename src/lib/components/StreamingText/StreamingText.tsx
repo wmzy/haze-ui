@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useEffectEvent, useRef } from 'react';
+import { memo, useState, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import { css } from '@linaria/core';
 
 import { useStreamingAnnouncements } from '../../hooks/useStreamingAnnouncements';
@@ -93,16 +93,10 @@ export default function StreamingText({
   const [prevText, setPrevText] = useState(text);
   const [restartKey, setRestartKey] = useState(0);
   const doneRef = useRef(false);
-
-  const chunksRef = useRef<StreamChunks>({ finalized: [], tail: '' });
-  const covered =
-    chunksRef.current.tail.length +
-    chunksRef.current.finalized.reduce((sum, chunk) => sum + chunk.length, 0);
-  if (covered !== displayed.length) {
-    chunksRef.current = rebuildChunks(displayed);
-  }
-  const { finalized, tail } = chunksRef.current;
-  const chunks = tail ? [...finalized, tail] : finalized;
+  const chunks = useMemo(() => {
+    const { finalized, tail } = rebuildChunks(displayed);
+    return tail ? [...finalized, tail] : finalized;
+  }, [displayed]);
 
   if (text !== prevText) {
     setPrevText(text);
@@ -135,7 +129,6 @@ export default function StreamingText({
 
   const advance = useEffectEvent(() => {
     if (displayed.length >= text.length) return;
-    appendStreamChar(chunksRef.current, text.charAt(displayed.length));
     setDisplayed(text.slice(0, displayed.length + 1));
   });
 

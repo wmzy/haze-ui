@@ -2,7 +2,7 @@ import type { ComponentPropsWithoutRef, KeyboardEvent, Ref, RefObject } from 're
 
 import type { TimeParts, TimePickerFormat } from '../../utils/time-math';
 
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 
 import { FloatingPanel, useFloating, useOpenAdaptor } from '../../utils/floating';
 import { PickerInputTrigger } from '../../utils/picker-trigger';
@@ -105,8 +105,12 @@ export default function TimePickerPanel({
   });
 
   const withSeconds = format === 'HH:mm:ss';
-  const parsed = parseTimeValue(value);
-  const parts: TimeParts = parsed ?? { hour: 0, minute: 0, second: 0 };
+  const parsed = useMemo(() => parseTimeValue(value), [value]);
+  const parts = useMemo<TimeParts>(
+    () => parsed ?? { hour: 0, minute: 0, second: 0 },
+    [parsed]
+  );
+  const triggerClick = floating.onTriggerClick;
   const hasValue = parsed !== null;
   const isPM = parts.hour >= 12;
 
@@ -181,12 +185,12 @@ export default function TimePickerPanel({
           commitHourStep(e.key === 'ArrowDown');
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          floating.onTriggerClick();
+          triggerClick();
         }
       }
       consumerKeyDown?.(e);
     },
-    [commitHourStep, floating.onTriggerClick, consumerKeyDown]
+    [commitHourStep, triggerClick, consumerKeyDown]
   );
 
   const handleColumnKeyDown = useCallback(
@@ -357,10 +361,14 @@ export default function TimePickerPanel({
         <div data-slot='columns' x-class={[columns]}>
           {renderColumn('hour', strings.hour, hourColumnRef, hourItems)}
           {renderColumn('minute', strings.minute, minuteColumnRef, minuteItems)}
-          {withSeconds &&
-            renderColumn('second', strings.second, secondColumnRef, secondItems)}
-          {use12Hours &&
-            renderColumn('period', strings.period, periodColumnRef, periodItems)}
+          {withSeconds && (
+            // eslint-disable-next-line react-hooks/refs -- grid refs are only attached to rendered column buttons; renderColumn never reads .current during render.
+            renderColumn('second', strings.second, secondColumnRef, secondItems)
+          )}
+          {use12Hours && (
+            // eslint-disable-next-line react-hooks/refs -- grid refs are only attached to rendered column buttons; renderColumn never reads .current during render.
+            renderColumn('period', strings.period, periodColumnRef, periodItems)
+          )}
         </div>
         <div data-slot='footer' x-class={[footer]}>
           <button data-slot='now-button' type="button" x-class={[nowButton]} onClick={chooseNow}>

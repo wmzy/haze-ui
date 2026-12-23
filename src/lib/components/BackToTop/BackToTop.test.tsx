@@ -74,4 +74,20 @@ describe('BackToTop as polymorphism', () => {
     expect(button.tagName).toBe('BUTTON');
     expect(button).toHaveAttribute('type', 'button');
   });
+
+  it('uses CSS scroll-driven visibility when the engine supports it', () => {
+    vi.stubGlobal('CSS', {
+      supports: (property: string) => property === 'animation-timeline: scroll()',
+    });
+    try {
+      render(<BackToTop threshold={240} />);
+      const button = screen.getByRole('button', { name: 'Back to top' });
+      expect(button).toHaveAttribute('data-scroll-driven', 'true');
+      expect(
+        button.style.getPropertyValue('--haze-back-to-top-threshold')
+      ).toBe('240px');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

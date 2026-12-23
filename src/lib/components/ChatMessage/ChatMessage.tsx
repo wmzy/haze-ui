@@ -46,6 +46,20 @@ const wrapper = css`
   gap: var(--haze-space-3);
   font-family: var(--haze-font-sans);
   padding: var(--haze-space-3) 0;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--haze-duration-fast) var(--haze-ease),
+    transform var(--haze-duration-fast) var(--haze-ease);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const wrapperUser = css`

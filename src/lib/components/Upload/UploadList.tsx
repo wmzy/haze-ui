@@ -332,6 +332,7 @@ function useThumbSource(file: UploadValueItem): string | null {
   useEffect(() => {
     if (!isLocalImage) return;
     const url = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URL is created and revoked as an external resource lifecycle; the state write publishes it after cleanup setup.
     setObjectUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [file, isLocalImage]);

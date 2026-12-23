@@ -3,7 +3,7 @@
    not a fast-refresh boundary; consumers re-render through their own files. */
 import type { ReactElement, Ref } from 'react';
 
-import { cloneElement, useEffect, useRef, useState } from 'react';
+import { cloneElement, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 
 
@@ -109,6 +109,9 @@ export function Presence({
   const [prevPresent, setPrevPresent] = useState(present);
   const [prevKeepMounted, setPrevKeepMounted] = useState(keepMounted);
   const nodeRef = useRef<HTMLElement | null>(null);
+  const notifyExited = useEffectEvent(() => {
+    onExited?.();
+  });
 
   if (present !== prevPresent) {
     setPrevPresent(present);
@@ -140,14 +143,14 @@ export function Presence({
       active = false;
       if (keepMounted) setDormant(true);
       else setMounted(false);
-      onExited?.();
+      notifyExited();
     };
     if (settle) void settle.then(finish);
     else finish();
     return () => {
       active = false;
     };
-  }, [mounted, dataState, dormant, keepMounted, onExited]);
+  }, [mounted, dataState, dormant, keepMounted]);
 
   if (!mounted) return null;
 

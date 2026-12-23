@@ -56,7 +56,9 @@ const listBordered = css`
 `;
 
 const group = css`
-  display: contents;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: span var(--haze-descriptions-group-span, 2);
 `;
 
 const labelCell = css`
@@ -110,7 +112,16 @@ export default function Descriptions({
         {items.map(({ key, label, children, span = 1 }) => {
           const spanned = Math.min(Math.max(span, 1), columnCount);
           return (
-            <div data-slot="group" x-class={[group]} key={key}>
+            <div
+              data-slot="group"
+              x-class={[group]}
+              key={key}
+              style={
+                {
+                  '--haze-descriptions-group-span': spanned * 2,
+                } as CSSProperties
+              }
+            >
               <dt data-slot="label" x-class={[labelCell, sizeClass, bordered && labelCellBordered]}>
                 {label}
               </dt>

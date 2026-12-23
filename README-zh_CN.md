@@ -101,9 +101,15 @@ polyfill/回退——同一四引擎即硬性 CSS 底线。
   `Plan`、`Queue`、`InlineCitation` 与可折叠的 `StepTimeline` trace 行
   覆盖 agentic 交互模式。`StreamingText mode="live"` 直接消费增量 token 流而不重置，
   `ChatContainer` 提供可选动态高度 `VirtualList` 路径，`haze-ui/ai` 提供零依赖的
-  message-part 契约与 AI SDK / AG-UI 映射器。
+  message-part 契约与 AI SDK / AG-UI / CopilotKit 映射器。
   → [AI 展示](https://wmzy.github.io/haze-ui/ai-showcase) ·
   [Recipes](https://wmzy.github.io/haze-ui/recipes)
+- **现代平台原语**——View Transitions（Tabs、ImagePreview、DataTable、Toast 与浮层壳
+  的 `viewTransition`）、`@starting-style` + `allow-discrete` 浮层过渡、
+  CSS scroll-driven `BackToTop`、容器查询布局（`Toolbar responsive`、DataTable、Tabs、
+  Form、Empty、Dialog）、`subgrid` Descriptions、`color-scheme`、`@property` 类型化令牌、
+  `field-sizing`、`:user-invalid` 与高对比度/降低透明度策略。React 19 `<Activity>`
+  让 Dialog/Drawer/Tab 休眠内容保持挂载并暂停 effect。
 - **React Compiler 已验证**——开启 babel-plugin-react-compiler 跑全量测试
   （`pnpm test:compiler`），自动记忆化是发布门禁的一部分，而非祈愿。
 - **原生表单就绪**——持有值的组件（Select、Switch、Rating、Slider、

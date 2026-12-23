@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import userEvent from '@testing-library/user-event';
 import { useControl } from 'react-use-control';
@@ -69,6 +69,44 @@ describe('Combobox', () => {
     await user.type(screen.getByRole('combobox'), 'ban');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByText('Banana')).toBeInTheDocument();
+  });
+
+  it('filters large option sets in a deferred render after the input commits', () => {
+    let observe = false;
+    const readsByInputValue = new Map<string, number>();
+    const options = Array.from({ length: 2000 }, (_, index) => {
+      const option = { value: `v${index}` };
+      Object.defineProperty(option, 'label', {
+        enumerable: true,
+        get() {
+          const value = `Item ${index}`;
+          if (!observe) return value;
+          const input = document.querySelector<HTMLInputElement>('input');
+          const key = input?.value ?? '<none>';
+          readsByInputValue.set(key, (readsByInputValue.get(key) ?? 0) + 1);
+          return value;
+        },
+      });
+      return option as { value: string; label: string };
+    });
+
+    render(<Combobox options={options} />);
+    const input = screen.getByRole('combobox');
+    const beforeChange = (input as HTMLInputElement).value;
+    act(() => {
+      fireEvent.click(input);
+      observe = true;
+      fireEvent.change(input, { target: { value: '1999' } });
+    });
+
+    // The urgent input commit lands before useDeferredValue runs the
+    // 2,000-item filter: label reads during filtering only happen once the
+    // controlled input already holds the new query.
+    expect(readsByInputValue.has(beforeChange)).toBe(false);
+    expect(readsByInputValue.get('1999') ?? 0).toBeGreaterThanOrEqual(2000);
+    expect(input).toHaveValue('1999');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option')).toHaveTextContent('Item 1999');
   });
 
   it('selects an option on click', async () => {

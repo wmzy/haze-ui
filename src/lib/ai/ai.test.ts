@@ -1,8 +1,11 @@
 import {
   applyAgUiEvent,
+  applyCopilotKitEvent,
   fromAgUiEvent,
   fromAiSdkMessage,
   fromAiSdkMessages,
+  fromCopilotKitMessage,
+  fromCopilotKitMessages,
   toMessageView,
 } from './adapters';
 
@@ -165,6 +168,68 @@ describe('AG-UI event reducer', () => {
       status: 'complete',
       output: ['one'],
     });
+  });
+
+  it('maps CopilotKit assistant tool calls, tool results and content arrays', () => {
+    const assistant = fromCopilotKitMessage({
+      id: 'cop-1',
+      role: 'assistant',
+      content: [
+        { type: 'text', text: 'Checking weather' },
+        { type: 'reasoning', text: 'need city' },
+      ],
+      toolCalls: [
+        {
+          id: 'call-1',
+          type: 'function',
+          function: { name: 'weather', arguments: '{"city":"Paris"}' },
+        },
+      ],
+    });
+    expect(assistant.role).toBe('assistant');
+    expect(assistant.parts).toEqual([
+      { type: 'text', text: 'Checking weather' },
+      { type: 'reasoning', text: 'need city' },
+      {
+        type: 'tool',
+        id: 'call-1',
+        name: 'weather',
+        status: 'pending',
+        input: { city: 'Paris' },
+        output: undefined,
+      },
+    ]);
+
+    const result = fromCopilotKitMessage({
+      id: 'cop-2',
+      role: 'tool',
+      toolCallId: 'call-1',
+      name: 'weather',
+      content: '{"temp":21}',
+    });
+    expect(toMessageView(result).tools[0]).toMatchObject({
+      toolCallId: 'call-1',
+      name: 'weather',
+      status: 'complete',
+      output: '{"temp":21}',
+    });
+
+    expect(
+      fromCopilotKitMessages([{ id: 'dev', role: 'developer', content: 'be terse' }])[0]
+        ?.role
+    ).toBe('system');
+  });
+
+  it('exposes the AG-UI reducer as the CopilotKit event adapter', () => {
+    const messages = applyCopilotKitEvent([], {
+      type: 'TEXT_MESSAGE_START',
+      messageId: 'm1',
+    });
+    expect(applyCopilotKitEvent(messages, {
+      type: 'TEXT_MESSAGE_CONTENT',
+      messageId: 'm1',
+      delta: 'hi',
+    })[0]?.parts).toEqual([{ type: 'text', text: 'hi' }]);
   });
 
   it('handles reasoning deltas, run errors and snapshots', () => {

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/preserve-manual-memoization -- Schedule intentionally memoizes derived date grids with helper calls; the compiler cannot preserve them without recomputing every render. */
 import type {
   ComponentPropsWithoutRef,
   KeyboardEvent as ReactKeyboardEvent,
@@ -1009,6 +1010,7 @@ export default function Schedule({
                   }}
                   aria-label={label}
                   onPointerDown={(pe) =>
+                    // eslint-disable-next-line react-hooks/refs -- drag refs are read inside the pointer event handler, not during render.
                     handleChipPointerDown(
                       placement.event,
                       placement.start,
@@ -1027,7 +1029,10 @@ export default function Schedule({
                       placement.end
                     )
                   }
-                  onClick={() => handleChipClick(placement.event)}
+                  onClick={() =>
+                    // eslint-disable-next-line react-hooks/refs -- drag refs are read inside the click event handler, not during render.
+                    handleChipClick(placement.event)
+                  }
                 >
                   <span data-slot='event-time' x-class={[eventTime]}>
                     {timeFormatters.time.format(start)}

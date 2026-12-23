@@ -1,6 +1,6 @@
-import type { ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
+import type { CSSProperties, ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { css } from '@linaria/core';
 
 import { focusRingVisible } from '../../utils/focus-ring';
@@ -41,15 +41,80 @@ const hidden = css`
   transform: translateY(1rem);
 `;
 
+const scrollDriven = css`
+  &[data-slot='back-to-top'] {
+    animation: haze-back-to-top-reveal linear both;
+    animation-timeline: scroll();
+    animation-range: 0 var(--haze-back-to-top-threshold, 300px);
+  }
+
+  @keyframes haze-back-to-top-reveal {
+    from {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(1rem);
+    }
+
+    to {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-slot='back-to-top'] {
+      animation-name: haze-back-to-top-reveal-reduced;
+    }
+
+    @keyframes haze-back-to-top-reveal-reduced {
+      from {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      to {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+  }
+`;
+
+const subscribeNever = () => () => undefined;
+const snapshotMounted = () => true;
+const snapshotUnmounted = () => false;
+
+function supportsScrollTimeline(): boolean {
+  return (
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline: scroll()')
+  );
+}
+
 export default function BackToTop<T extends ElementType = 'button'>({
   threshold = 300,
   as,
   className,
   children = '↑',
   onClick,
+  style,
   ...rest
 }: BackToTopProps<T>) {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() =>
+    typeof window === 'undefined' ? false : window.scrollY > threshold
+  );
+  const engineKnown = useSyncExternalStore(
+    subscribeNever,
+    snapshotMounted,
+    snapshotUnmounted
+  );
+  const nativeScrollDriven = engineKnown && supportsScrollTimeline();
   const strings = useStrings('backToTop');
 
   const handleScroll = useCallback(() => {
@@ -57,9 +122,11 @@ export default function BackToTop<T extends ElementType = 'button'>({
   }, [threshold]);
 
   useEffect(() => {
+    if (nativeScrollDriven) return;
+    // Engines without CSS scroll-driven animations keep the JS listener.
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
+  }, [handleScroll, nativeScrollDriven]);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -72,7 +139,23 @@ export default function BackToTop<T extends ElementType = 'button'>({
     <Tag
       {...(isNativeButton ? { type: 'button' as const } : {})}
       data-slot='back-to-top'
-      x-class={[fab, focusRingVisible, shapes.circle, variants.solid, anchored, iconOnly, !visible && hidden, className]}
+      data-scroll-driven={nativeScrollDriven || undefined}
+      x-class={[
+        fab,
+        focusRingVisible,
+        shapes.circle,
+        variants.solid,
+        anchored,
+        iconOnly,
+        nativeScrollDriven ? scrollDriven : !visible && hidden,
+        className,
+      ]}
+      style={
+        {
+          '--haze-back-to-top-threshold': `${threshold}px`,
+          ...style,
+        } as CSSProperties
+      }
       aria-label={strings.label}
       {...rest}
       onClick={(event: MouseEvent<HTMLElement>) => {

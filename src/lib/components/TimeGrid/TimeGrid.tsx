@@ -136,6 +136,7 @@ export default function TimeGrid({
         }}
         {...rest}
       >
+        {/* eslint-disable-next-line react-hooks/refs -- mergeRefs composes slot refs for JSX attachment only; no .current is read during render. */}
         {slots.map((slot, index) => (
           <button
             key={slot}

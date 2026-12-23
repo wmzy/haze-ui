@@ -3,6 +3,7 @@ import type { ControlOrValue } from 'react-use-control';
 import type { NativeDialogHandle } from '../../utils/native-dialog';
 
 import { css } from '@linaria/core';
+import { Activity } from 'react';
 import { useControl } from 'react-use-control';
 
 import { useNativeDialogShell } from '../../utils/native-dialog';
@@ -167,7 +168,7 @@ export default function Drawer({
   const [open, setOpen] = useControl(openControl, false);
   const config = useConfigDefaults('Drawer');
   const resolvedClassNames = mergeClassNames(config, classNames);
-  const {setDialogRef, dialogProps} = useNativeDialogShell({
+  const {setDialogRef, dialogProps, dormant} = useNativeDialogShell({
     open,
     setOpen,
     viewTransition,
@@ -177,14 +178,16 @@ export default function Drawer({
   });
 
   return (
-    <dialog
-      ref={setDialogRef}
-      data-slot='content'
-      {...dialogProps}
-      x-class={[overlay, focusRingVisible, dialogBackdrop, placements[placement], size !== undefined && sizes[size], className, resolvedClassNames?.content]}
-    >
-      {children}
-    </dialog>
+    <Activity mode={dormant ? 'hidden' : 'visible'} name='drawer'>
+      <dialog
+        ref={setDialogRef}
+        data-slot='content'
+        {...dialogProps}
+        x-class={[overlay, focusRingVisible, dialogBackdrop, placements[placement], size !== undefined && sizes[size], className, resolvedClassNames?.content]}
+      >
+        {children}
+      </dialog>
+    </Activity>
   );
 }
 

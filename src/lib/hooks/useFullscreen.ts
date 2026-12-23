@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 export type FullscreenTarget = HTMLElement | RefObject<HTMLElement | null>;
 
@@ -19,18 +19,20 @@ function resolveElement(target?: FullscreenTarget): HTMLElement | null {
 export function useFullscreen(
   target?: FullscreenTarget
 ): [boolean, () => void, UseFullscreenHandle] {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const subscribe = useCallback((onChange: () => void) => {
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
 
-  const sync = useCallback(() => {
-    const el = resolveElement(target);
-    setIsFullscreen(document.fullscreenElement === el);
-  }, [target]);
-
-  useEffect(() => {
-    sync();
-    document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
-  }, [sync]);
+  const getSnapshot = useCallback(
+    () => document.fullscreenElement === resolveElement(target),
+    [target]
+  );
+  const isFullscreen = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => false
+  );
 
   const enter = useCallback(() => {
     const el = resolveElement(target);

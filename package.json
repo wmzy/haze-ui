@@ -450,7 +450,7 @@
     {
       "name": "CSS family ratchet: chat-message",
       "path": "dist/css/chat-message.css",
-      "limit": "1.15 KB",
+      "limit": "1.25 KB",
       "gzip": true
     },
     {

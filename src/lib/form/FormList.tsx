@@ -103,18 +103,7 @@ export default function FormList<
       move: wrapped(raw.move),
       update: wrapped(raw.update)
     };
-  }, [
-    materialize,
-    raw.fields,
-    raw.replace,
-    raw.append,
-    raw.prepend,
-    raw.insert,
-    raw.remove,
-    raw.swap,
-    raw.move,
-    raw.update
-  ]);
+  }, [materialize, raw]);
 
   return <div x-class={className}>{children(binding)}</div>;
 }

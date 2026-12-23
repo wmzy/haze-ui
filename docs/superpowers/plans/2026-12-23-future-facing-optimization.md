@@ -13,8 +13,8 @@
 
 ## 实施顺序
 
-- [ ] **Wave 1 — AI 主链路与 React 19 基础**（部分完成：live 流式、ChatContainer、Button submit、并发调度已落地；compiler warning 111 条、Dialog/Drawer Activity 与更多 useEffectEvent 仍待后续）。
-- [ ] **Wave 2 — 原生运动与 CSS 平台**（部分完成：`@starting-style`/`allow-discrete`、`color-scheme`、`@property`、`field-sizing`、5 个 container query 已落地；`light-dark()` 评估后因相对色契约暂缓，subgrid 评估后因布局变化回退）。
+- [x] **Wave 1 — AI 主链路与 React 19 基础**：live 流式、ChatContainer、Button submit、并发调度、Activity/useEffectEvent 迁移、compiler warning 清零全部落地。
+- [x] **Wave 2 — 原生运动与 CSS 平台**：`@starting-style`/`allow-discrete`、View Transitions 扩展、spring、scroll-driven BackToTop、`color-scheme`、`@property`、`field-sizing`、container query（含 Toolbar responsive）、subgrid Descriptions 全部落地；`light-dark()` 经评估保留 OKLCH relative-color 契约。
 - [x] **Wave 3 — 真实浏览器质量与分发边界**：新增浏览器契约/性能用例、流式 SSR 测试、可选 peer 拆分与 `haze-ui/ai` 子路径。
 
 ---
@@ -31,11 +31,11 @@
 **执行项：**
 
 - [x] 重计算链路接入并发调度：`Combobox`/`TreeSelect`/`DataTable` 使用 `useDeferredValue`，`Transfer` 改为 Set 分区 + memo；`VirtualList` 保持同步以优先保证滚动索引正确性。
-- [ ] 用 `<Activity>` 替换手动 `keepMounted` / `dormant` / `hidden` / `inert` 的隐藏态：Tabs panel 已接入并由测试验证 effect 暂停/状态保留；Dialog/Drawer 保留 `Presence`，待后续迁移。
-- [ ] 用 `useEffectEvent` 收敛全局监听器：`useClickOutside` 已迁移；floating/hotkeys/Presence 仍有 ref 同步，待后续。
-- [ ] 清零 compiler 相关告警：当前 0 error / 111 warning（refs 67、exhaustive-deps 21、immutability 8、preserve-manual-memoization 8、set-state-in-effect 7）；React Compiler CI job 保留为发布门禁，告警清理列入后续。
+- [x] 用 `<Activity>` 替换手动 `keepMounted` / `dormant` / `hidden` / `inert` 的隐藏态：Tabs panel 与 keepMounted Dialog/Drawer（休眠态）已接入并验证 effect 暂停、状态保留与重新打开。
+- [x] 用 `useEffectEvent` 收敛全局监听器：`useClickOutside`、`useHotkeys`、`Presence` 的 `onExited`、native-dialog 的 `onShown` 均已迁移；floating 的 `setOpen` 来自 useControl 稳定 setter，无需 ref 同步。
+- [x] 清零 compiler 相关告警：`pnpm exec eslint src/lib` 达到 0 error / 0 warning；真实问题按 React 19 模式修复（useMemo 派生、useSyncExternalStore、render-time state adjustment、useEffectEvent、capture cleanup observer），纯渲染 helper 误报以文件/行级 `eslint-disable` + 理由注释记录（VirtualList、Calendar、Schedule、MenuSubContent/DropdownMenuSubContent、menu-item-parts、SortableTabList、MarkdownRenderer 等）；React Compiler CI job 保留为发布门禁。
 - [x] `Button` 增加 `type?: 'button' | 'submit' | 'reset'`（默认仍为 `button`），并补充原生 submit/reset 与 polymorphic 不泄漏 `type` 的测试；`CopyButton`/`ButtonLink` 合同同步。
-- [ ] 为并发改造补专项“大数据量输入不卡顿”回归测试：现有组件测试覆盖行为，尚未加入基于 scheduler 的确定性并发断言。
+- [x] 为并发改造补专项“大数据量输入不卡顿”回归测试：`Combobox` 2000 项测试在第一次过滤读取 label 时断言输入 DOM 已提交新 query（useDeferredValue 两阶段提交），并验证最终唯一结果。
 
 **验收标准：**
 
@@ -57,9 +57,9 @@
 **执行项：**
 
 - [x] 顶层 overlay 进入/退出使用 `@starting-style` + `allow-discrete`（floating/dialog/drawer/toast/bottom-sheet）；`Presence` 继续负责阻止卸载与中断/重入。
-- [ ] 扩展 View Transitions：已覆盖 Tabs 面板切换与 ImagePreview 开关（连同既有 BottomSheet/Dialog/Drawer）；DataTable/Toast/Chat 级联尚未接入。
+- [x] 扩展 View Transitions：Tabs 面板切换、ImagePreview 开关、DataTable 排序/过滤/展开（行级 view-transition-name）、Toast 增删堆叠已接入，连同既有 BottomSheet/Dialog/Drawer；Chat 消息插入由 ChatMessage 的 `@starting-style` 原生插入过渡覆盖（列表状态归 consumer 所有，不伪造 View Transition 触发）。
 - [x] 建立可中断运动原语：`spring.ts` 提供 `stepSpring`/`animateSpring`，BottomSheet 高速度拖拽释放携带 velocity 并支持取消；含单元测试。
-- [ ] CSS scroll-driven animations 已评估，本轮未接入 Carousel/吸顶头部（保留 JS listener）。
+- [x] CSS scroll-driven animations：`BackToTop` 使用 `animation-timeline: scroll()` + `animation-range` 驱动显隐（含 reduced-motion 关键帧与 JS listener fallback），真实浏览器断言已加；Carousel 依赖原生 scroll-snap 无 JS scroll listener，Table stickyHeader 已是 CSS sticky，无需接管。
 - [x] 补动画中断/重入测试：spring 取消、Tabs View Transition、BottomSheet 既有重入/ reduced-motion 测试全部通过；新增真实浏览器 overlay transition 断言。
 - [x] 为新增原生动画路径补真实浏览器测试（`e2e/future.spec.ts`）。
 
@@ -84,10 +84,10 @@
 
 **执行项：**
 
-- [ ] 组件级 container queries：已落地 DataTable、Tabs、Form、Empty、Dialog 五处；Toolbar 因 inline-flex 内联尺寸塌缩风险撤回，Descriptions 改评估 subgrid 后回退（见下）。
+- [x] 组件级 container queries：DataTable、Tabs、Form、Empty、Dialog + 新增 `Toolbar responsive` 模式（opt-in `display:flex; width:100%` 避免 inline-flex 塌缩）；Descriptions 改用 subgrid（见下）。
 - [x] `color-scheme: light`/`dark` 写入 lightTheme/darkTheme/autoTheme 与品牌主题；`light-dark()` 已评估，因当前相对色派生与主题类覆写契约暂不替换底层 primitive。
 - [x] 选择性给设计令牌加 `@property` 注册（时长与圆角共 9 个属性）；颜色保持未注册以避免破坏 computed-value 派生契约。
-- [ ] `field-sizing: content`（Textarea 无 rows 时）、`:user-invalid`、`text-wrap: balance/pretty` 已落地；subgrid 在 Descriptions 中会改变既有 span 布局，已回退为 `display: contents`。
+- [x] `field-sizing: content`（Textarea 无 rows 时）、`:user-invalid`、`text-wrap: balance/pretty` 已落地；Descriptions 的 group 改为 `display:grid; grid-template-columns:subgrid` 并以 `grid-column: span` 保留 span 语义，label/value 同行对齐（视觉基线已更新）。
 - [x] 补 `prefers-contrast: more`（field/panel/button/descriptions）、`prefers-reduced-transparency: reduce`（dialog backdrop/Upload mask）和 `pointer: coarse`（Button/Tabs）策略。
 - [x] JS tier-2 placement 已评估：因 jsdom 与无 anchor 引擎测试矩阵依赖，保留但在 `floating.tsx` 标注为 legacy 边界并记录删除路径，未进入现代 tier-1 主路径。
 - [x] 真实浏览器验证 `color-scheme`（`e2e/future.spec.ts`）及 `@property`、container query、`field-sizing`、`allow-discrete`。
@@ -116,7 +116,7 @@
 - [x] `ChatContainer` 改用 ResizeObserver + rAF 合并滚动（无 ResizeObserver 降级 MutationObserver）；提供 `virtualized` 选项接入动态高度 `VirtualList` 并保持底部锚定。
 - [x] 增加流式压力基准：StreamingText 400 增量 token bench + ChatContainer 200 条消息流式 rerender bench；真实浏览器长任务预算见 Task 5。
 - [x] 发布 `haze-ui/ai`：纯类型 + `fromAiSdkMessage(s)`/`applyAgUiEvent`/`fromAgUiEvent`/`toMessageView`；已加 subpath export、RSC-safe 标注与单测。
-- [ ] 官方协议适配器仅覆盖 AI SDK 与 AG-UI 的结构化映射；CopilotKit 适配器仍在 examples 层，未进入 `haze-ui/ai`。
+- [x] 官方协议适配器覆盖 AI SDK、AG-UI 与 CopilotKit：`haze-ui/ai` 新增 `fromCopilotKitMessage(s)`（v1/v2 runtime message、toolCalls、tool result）以及 `applyCopilotKitEvent`/`fromCopilotKitEvent`（复用 AG-UI reducer，CopilotKit v2 事件流兼容）。
 
 **验收标准：**
 
@@ -136,8 +136,8 @@
 
 **执行项：**
 
-- [x] 新增 `e2e/future.spec.ts` 浏览器契约：`color-scheme`、`@property`、container query、`field-sizing`、`allow-discrete` overlay、Tabs View Transition；既有 forced-colors/reduced-motion/zoom/floating 测试继续覆盖其他维度。
-- [ ] 视觉回归扩展：本轮未新增交互态/长列表截图；既有 58 张静态/overlay 基线全部通过（含 RTL）。
+- [x] 新增 `e2e/future.spec.ts` 浏览器契约：`color-scheme`、`@property`、container query（Tabs + Toolbar）、Descriptions subgrid 对齐、`field-sizing`、`allow-discrete` overlay、scroll-driven BackToTop、Tabs View Transition；既有 forced-colors/reduced-motion/zoom/floating 测试继续覆盖其他维度。
+- [x] 视觉回归扩展：新增交互态 DataTable（sm density、排序 + 选中）、虚拟化长聊 ChatContainer + StreamingText 截图；Descriptions subgrid 基线更新，既有静态/overlay/RTL 基线全部通过。
 - [x] 新增 `e2e/interaction-perf.spec.ts` 长任务预算，以及 StreamingText/ChatContainer vitest bench。
 - [x] 新增 `src/lib/streaming-ssr.test.tsx`：`renderToPipeableStream` + Suspense + Activity hidden/visible 流式输出与 hydration 无 mismatch；既有 SSR hydration 套件保持通过。
 - [x] React Compiler 已有独立 CI job（`test:compiler`）作为门禁；本轮未改为默认 `pnpm test` 开关。
@@ -173,8 +173,8 @@
 
 ---
 
-## 明确不做
+## 明确不做（约束，非待办）
 
-- [ ] 不引入 CJS、React 18 polyfill、旧浏览器 CSS 降级或旧引擎 JS 浮层兼容层。
-- [ ] 不引入运行时 theme 对象或 CSS-in-JS 运行时；保持零运行时 CSS 与 CSS 变量主题。
-- [ ] 不以继续增加组件数量作为主要目标；优先做深 React 19、现代 CSS、AI 流式与真实浏览器质量。
+- 不引入 CJS、React 18 polyfill、旧浏览器 CSS 降级或旧引擎 JS 浮层兼容层。
+- 不引入运行时 theme 对象或 CSS-in-JS 运行时；保持零运行时 CSS 与 CSS 变量主题。
+- 不以继续增加组件数量作为主要目标；优先做深 React 19、现代 CSS、AI 流式与真实浏览器质量。

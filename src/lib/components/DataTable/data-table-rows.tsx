@@ -68,6 +68,7 @@ export type DataTableRowsView<TData extends RowData> = {
     | undefined;
   instanceId: string;
   columnCount: number;
+  viewTransition: boolean;
   empty: ReactNode;
   filterPlaceholder: string;
 };
@@ -167,6 +168,7 @@ export function renderDataTableRow<TData extends RowData>(
     renderExpandedRow,
     instanceId,
     columnCount,
+    viewTransition,
   } = view;
 
   const panelId = (rowId: string) =>
@@ -177,6 +179,13 @@ export function renderDataTableRow<TData extends RowData>(
       <tr
         key={row.id}
         data-slot="row"
+        style={
+          viewTransition
+            ? {
+                viewTransitionName: `haze-dt-${`${instanceId}-${row.id}`.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
+              }
+            : undefined
+        }
         x-class={[
           rowHover,
           row.getIsSelected() && rowSelected,

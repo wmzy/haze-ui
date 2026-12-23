@@ -149,6 +149,7 @@ export default function Tree({
     [loadedChildren, treeData]
   );
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pruned loaded-children map is derived from treeData; syncing keeps the controlled map bounded as nodes disappear.
     if (loaded !== loadedChildren) setLoadedChildren(loaded);
   }, [loaded, loadedChildren]);
 

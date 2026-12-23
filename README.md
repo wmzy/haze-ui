@@ -116,10 +116,18 @@ with no polyfills or fallbacks — the same four engines are the hard CSS floor.
   collapsible `StepTimeline` trace rows cover the agentic-UI patterns.
   `StreamingText mode="live"` consumes incremental token streams without resetting,
   `ChatContainer` exposes an optional dynamic-height `VirtualList` path, and
-  `haze-ui/ai` ships dependency-free message-part contracts plus AI SDK / AG-UI
-  mappers.
+  `haze-ui/ai` ships dependency-free message-part contracts plus AI SDK / AG-UI /
+  CopilotKit mappers.
   → [AI showcase](https://wmzy.github.io/haze-ui/ai-showcase) ·
   [Recipes](https://wmzy.github.io/haze-ui/recipes)
+- **Modern platform primitives** — View Transitions (`viewTransition` on Tabs,
+  ImagePreview, DataTable, Toast and overlay shells), `@starting-style` +
+  `allow-discrete` overlay transitions, CSS scroll-driven `BackToTop`,
+  container-query layouts (opt-in `Toolbar responsive`, DataTable, Tabs, Form,
+  Empty, Dialog), `subgrid` Descriptions, `color-scheme`, typed `@property`
+  tokens, `field-sizing`, `:user-invalid` and contrast/reduced-transparency
+  media policies. React 19 `<Activity>` keeps dormant Dialog/Drawer/Tab content
+  mounted with paused effects.
 - **React Compiler verified** — the whole suite runs green with
   babel-plugin-react-compiler enabled (`pnpm test:compiler`): auto-memoization
   is part of the release gate, not a hope.

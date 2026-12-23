@@ -1,6 +1,7 @@
 import { css } from '@linaria/core';
 import { createRoot } from 'react-dom/client';
 
+import { BackToTop } from '../../src/lib/components/BackToTop';
 import { Descriptions } from '../../src/lib/components/Descriptions';
 import { Popover } from '../../src/lib/components/Popover';
 import { Tab } from '../../src/lib/components/Tabs';
@@ -46,7 +47,7 @@ function App() {
           <Descriptions title='Container descriptions' items={descriptionItems} />
         </div>
         <div id='toolbar-host' style={{ width: 420 }}>
-          <Toolbar aria-label='Container toolbar'>
+          <Toolbar responsive aria-label='Container toolbar'>
             <ToolbarButton>Bold text</ToolbarButton>
             <ToolbarButton>Italic text</ToolbarButton>
             <ToolbarButton>Underline text</ToolbarButton>
@@ -59,6 +60,10 @@ function App() {
       </section>
       <section id='overlay-section' className={lightTheme}>
         <Popover content='Overlay content'>Open overlay</Popover>
+      </section>
+      <section id='scroll-section' className={lightTheme}>
+        <div style={{ height: 900 }} aria-hidden='true' />
+        <BackToTop threshold={80} />
       </section>
       <section id='tabs-section' className={lightTheme}>
         <div id='tabs-host' style={{ width: 640 }}>

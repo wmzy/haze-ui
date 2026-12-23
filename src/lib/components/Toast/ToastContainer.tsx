@@ -7,6 +7,7 @@ import {css} from '@linaria/core';
 import {useState, useCallback, useRef, useEffect} from 'react';
 
 import {Presence} from '../../utils/presence';
+import {useViewTransitionUpdate} from '../../utils/view-transition';
 import {useConfigDefaults} from '../ConfigProvider/useConfigDefaults';
 import {useStrings} from '../LocaleProvider';
 
@@ -28,6 +29,8 @@ type ToastContainerProps = {
   children: ReactNode;
   maxCount?: number;
   placement?: ToastPlacement;
+  /** Animate toast stack reflow through the View Transitions API. */
+  viewTransition?: boolean;
   classNames?: ToastClassNames;
 };
 
@@ -63,6 +66,7 @@ export default function ToastContainer({
   children,
   maxCount: maxCountProp,
   placement: placementProp,
+  viewTransition = false,
   classNames,
 }: ToastContainerProps) {
   const config = useConfigDefaults('Toast');
@@ -75,15 +79,19 @@ export default function ToastContainer({
     toastsRef.current = toasts;
   }, [toasts]);
 
+  const runViewTransition = useViewTransitionUpdate(viewTransition);
+
   const appendToast = useCallback(
     (item: ToastItem) => {
-      setToasts((prev) => {
-        const next = [...prev, item];
-        if (maxCount === undefined || next.length <= maxCount) return next;
-        return next.slice(next.length - maxCount);
+      runViewTransition(() => {
+        setToasts((prev) => {
+          const next = [...prev, item];
+          if (maxCount === undefined || next.length <= maxCount) return next;
+          return next.slice(next.length - maxCount);
+        });
       });
     },
-    [maxCount]
+    [maxCount, runViewTransition]
   );
 
   const addToast = useCallback(
@@ -102,8 +110,10 @@ export default function ToastContainer({
   }, []);
 
   const removeToast = useCallback((id: number) => {
-    setExitingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }, []);
+    runViewTransition(() => {
+      setExitingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    });
+  }, [runViewTransition]);
 
   const unmountToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -151,6 +161,11 @@ export default function ToastContainer({
                 action={t.action}
                 title={t.title}
                 onClose={() => removeToast(t.id)}
+                style={
+                  viewTransition
+                    ? { viewTransitionName: `haze-toast-${t.id}` }
+                    : undefined
+                }
                 classNames={classNames}
               >
                 {deferredKey ? strings[deferredKey] : t.content}

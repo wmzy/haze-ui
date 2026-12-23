@@ -387,6 +387,7 @@ import { Button, ButtonLink, buttonVariants, buttonSizes } from 'haze-ui';
 | `size` | `'sm' \| 'md' \| 'lg'` | — |  |
 | `square` | `boolean` | — |  |
 | `loading` | `boolean \| { icon?: ReactNode; text?: ReactNode; }` | — |  |
+| `type` | `'button' \| 'submit' \| 'reset'` | — |  |
 
 ### ButtonProps
 
@@ -396,6 +397,7 @@ import { Button, ButtonLink, buttonVariants, buttonSizes } from 'haze-ui';
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Size of the button |
 | `square` | `boolean` | `false` | Equal padding on all sides, ideal for icon-only buttons |
 | `loading` | `boolean \| { icon?: ReactNode; text?: ReactNode; }` | — |  |
+| `type` | `'button' \| 'submit' \| 'reset'` | — |  |
 | `as` | `T` | — |  |
 | `disabled` | `boolean` | `false` | Disable the button |
 | `className` | `string` | — | Additional CSS class |
@@ -575,6 +577,7 @@ import { ChatContainer } from 'haze-ui';
 | `autoScroll` | `boolean` | `true` | Automatically scroll to bottom on new content |
 | `unreadLabel` | `ReactNode` | — |  |
 | `className` | `string` | — | Additional CSS class |
+| `virtualized` | `ChatContainerVirtualized<T>` | — |  |
 
 ## ChatInput
 
@@ -1833,6 +1836,7 @@ import { Image, ImagePreviewGroup } from 'haze-ui';
 | `images` | `readonly GalleryImage[]` | — |  |
 | `index` | `ControlOrValue<number>` | — |  |
 | `showThumbnails` | `boolean` | — |  |
+| `viewTransition` | `boolean` | — |  |
 
 ### ImageProps
 
@@ -3455,6 +3459,8 @@ import { StreamingText } from 'haze-ui';
 | `announceInterval` | `number` | — |  |
 | `onComplete` | `() => void` | — | Called when streaming finishes |
 | `showCursor` | `boolean` | `true` | Show blinking cursor during streaming |
+| `mode` | `'replay' \| 'live'` | — |  |
+| `streaming` | `boolean` | — |  |
 | `className` | `string` | — | Additional CSS class |
 
 ## SwipeAction
@@ -3649,6 +3655,7 @@ import { Tabs, TabList, Tab, TabPanel, SortableTabList, tabVariants, listVariant
 | `items` | `TabData[]` | — |  |
 | `destroyInactiveTabPane` | `boolean` | — |  |
 | `lazy` | `boolean` | — |  |
+| `viewTransition` | `boolean` | — |  |
 | `addable` | `TabsAddable` | — |  |
 | `classNames` | `TabsClassNames` | — |  |
 | `className` | `string` | — | Additional CSS class |
