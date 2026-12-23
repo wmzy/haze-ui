@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from '
 import type { ControlOrValue } from 'react-use-control';
 
 import { css } from '@linaria/core';
-import { createContext, useCallback, useContext, useEffect, useId, useRef } from 'react';
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef } from 'react';
 import { useControl } from 'react-use-control';
 
 import { getDirection, inlineAxisKeys } from './direction';
@@ -66,7 +66,10 @@ export function useSubmenu({
     intent.scheduleOpen();
   }, [intent]);
 
-  useEffect(() => {
+  // Layout phase so the handler's open closure tracks the committed DOM: the
+  // hover-intent options are synced the same way, and both must agree before
+  // any pointer event can observe a state change.
+  useLayoutEffect(() => {
     const inRegion = (target: EventTarget | null) =>
       target instanceof Node &&
       Boolean(

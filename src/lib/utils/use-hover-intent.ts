@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef} from 'react';
 
 
 type UseHoverIntentOptions<T> = {
@@ -23,7 +23,10 @@ export function useHoverIntent<T = void>({
   onClose,
 }: UseHoverIntentOptions<T>): HoverIntent<T> {
   const optionsRef = useRef<UseHoverIntentOptions<T>>({openDelay, closeDelay, isOpen, onOpen, onClose});
-  useEffect(() => {
+  // Layout phase, not passive: a state change committed outside a discrete
+  // event (e.g. the open timer) reaches the DOM before passive effects flush,
+  // and a pointer event handled in that gap must already see the new isOpen.
+  useLayoutEffect(() => {
     optionsRef.current = {openDelay, closeDelay, isOpen, onOpen, onClose};
   });
 
