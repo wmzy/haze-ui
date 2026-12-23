@@ -19,6 +19,7 @@ const toolbar = css`
   display: inline-flex;
   align-items: center;
   gap: var(--haze-space-1);
+  max-width: 100%;
 `;
 
 const vertical = css`

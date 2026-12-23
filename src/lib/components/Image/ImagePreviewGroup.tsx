@@ -29,8 +29,12 @@ export default function ImagePreviewGroup({
   preview = true,
   showThumbnails = true,
 }: ImagePreviewGroupProps) {
-  const { enabled: previewEnabled, zoom: zoomEnabled, rotate: rotateEnabled } =
-    resolveImagePreviewConfig(preview);
+  const {
+    enabled: previewEnabled,
+    zoom: zoomEnabled,
+    rotate: rotateEnabled,
+    viewTransition: viewTransitionEnabled,
+  } = resolveImagePreviewConfig(preview);
 
   const [entries, setEntries] = useState<GalleryEntry[]>([]);
   const entriesRef = useRef<GalleryEntry[]>([]);
@@ -85,6 +89,7 @@ export default function ImagePreviewGroup({
           images={entries}
           index={indexCtrl}
           showThumbnails={showThumbnails}
+          viewTransition={viewTransitionEnabled}
         />
       )}
     </ImageGalleryProvider>

@@ -63,7 +63,8 @@ describe('createBrandTheme — declaration shape', () => {
     const firstSemantic = lines.findIndex((line) => line.startsWith('--haze-color-primary:'));
     expect(lastPrimitive).toBeGreaterThan(0);
     expect(lines.filter((line) => line === '')).toEqual([lines[firstSemantic - 1]]);
-    for (const line of lines.filter((line) => line !== '')) {
+    expect(lines[0]).toBe('color-scheme: light;');
+    for (const line of lines.filter((line) => line !== '' && line !== 'color-scheme: light;')) {
       expect(line).toMatch(/^--haze-[a-z0-9-]+: .+;$/);
     }
   });

@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react';
 
 import { css } from '@linaria/core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { CheckboxCore } from '../Checkbox';
 import { useStrings } from '../LocaleProvider';
@@ -122,8 +122,16 @@ export default function TransferCore({
   const [selectedTarget, setSelectedTarget] = useState<string[]>([]);
   const strings = useStrings('transfer');
 
-  const sourceItems = dataSource.filter((item) => !targetKeys.includes(item.key));
-  const targetItems = dataSource.filter((item) => targetKeys.includes(item.key));
+  const { sourceItems, targetItems } = useMemo(() => {
+    const targetSet = new Set(targetKeys);
+    const source: TransferItem[] = [];
+    const target: TransferItem[] = [];
+    for (const item of dataSource) {
+      if (targetSet.has(item.key)) target.push(item);
+      else source.push(item);
+    }
+    return { sourceItems: source, targetItems: target };
+  }, [dataSource, targetKeys]);
 
   const moveToTarget = () => {
     if (selectedSource.length === 0) return;

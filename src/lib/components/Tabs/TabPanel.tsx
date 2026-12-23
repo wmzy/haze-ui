@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Activity } from 'react';
 import { css } from '@linaria/core';
 
 import { useTabsContext } from './TabsContext';
@@ -23,8 +24,14 @@ export default function TabPanel({
   className,
   children,
 }: TabPanelProps) {
-  const { value: current, destroyInactiveTabPane, lazy, activated, classNames } =
-    useTabsContext();
+  const {
+    value: current,
+    destroyInactiveTabPane,
+    lazy,
+    viewTransition,
+    activated,
+    classNames,
+  } = useTabsContext();
   const isActive = current === value;
 
   if (!isActive && lazy && !activated.has(value)) return null;
@@ -32,14 +39,21 @@ export default function TabPanel({
   if (!isActive && destroyInactiveTabPane) return null;
 
   return (
-    <div
-      data-slot='tab-panel'
-      role='tabpanel'
-      id={`tabpanel-${value}`}
-      x-class={[base, !isActive && hidden, className, classNames?.panel]}
-    >
-      {children}
-    </div>
+    <Activity mode={isActive ? 'visible' : 'hidden'} name={`tabpanel:${value}`}>
+      <div
+        data-slot='tab-panel'
+        role='tabpanel'
+        id={`tabpanel-${value}`}
+        x-class={[base, !isActive && hidden, className, classNames?.panel]}
+        style={
+          isActive && viewTransition
+            ? { viewTransitionName: 'haze-tab-panel' }
+            : undefined
+        }
+      >
+        {children}
+      </div>
+    </Activity>
   );
 }
 

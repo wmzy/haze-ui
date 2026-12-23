@@ -55,6 +55,7 @@ export default defineConfig({
         path.resolve(repoRoot, 'e2e/app/components/mobile-overlays.html'),
         path.resolve(repoRoot, 'e2e/app/components/screen-reader.html'),
         path.resolve(repoRoot, 'e2e/app/components/wcag22.html'),
+        path.resolve(repoRoot, 'e2e/app/future.html'),
       ],
     },
   },

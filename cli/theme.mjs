@@ -253,7 +253,7 @@ function themeDeclarations(mode, name, brandScale) {
   lines.push(`--haze-color-focus-ring: ${derivedCss(mode, 'var(--haze-color-primary)', 'focus-ring')};`);
   lines.push('--haze-color-scrim: oklch(0 0 0 / 0.4);');
   lines.push('--haze-color-scrim-strong: oklch(0 0 0 / 0.72);');
-  return `${primitives}\n\n${lines.join('\n')}`;
+  return `color-scheme: ${mode};\n${primitives}\n\n${lines.join('\n')}`;
 }
 
 

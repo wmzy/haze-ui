@@ -94,8 +94,10 @@ describe('type contracts: native-prop Omit lists', () => {
     expectTypeOf<NonNullable<NumberInputProps['value']>>().toEqualTypeOf<Control<number> | number>();
   });
 
-  it('ButtonProps drops the native type attribute (the component owns type)', () => {
-    expectTypeOf<ButtonProps>().not.toHaveProperty('type');
+  it('ButtonProps narrows the native type attribute to form button types', () => {
+    expectTypeOf<NonNullable<ButtonProps['type']>>().toEqualTypeOf<
+      'button' | 'submit' | 'reset'
+    >();
   });
 
   it('CheckboxProps drops the native type attribute', () => {
@@ -121,8 +123,7 @@ describe('type contracts: as polymorphism', () => {
     expectTypeOf<NavLinkProps>().toHaveProperty('href');
   });
 
-  it('drops the wiring-owned type attribute on every button-rooted surface', () => {
-    expectTypeOf<ButtonProps>().not.toHaveProperty('type');
+  it('drops the wiring-owned type attribute on non-Button surfaces', () => {
     expectTypeOf<CopyButtonProps>().not.toHaveProperty('type');
     expectTypeOf<FloatButtonProps>().not.toHaveProperty('type');
     expectTypeOf<ToggleProps>().not.toHaveProperty('type');

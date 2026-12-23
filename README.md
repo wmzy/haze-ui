@@ -63,6 +63,13 @@ The theme class activates the token set — that is the whole setup. For a
 template start, [painless](https://github.com/wmzy/painless) is a RealWorld
 SPA template built on haze-ui — clone it and delete what you don't need.
 
+Heavy features ship as optional peers so the core install stays small:
+install `recharts` for `Chart`, the `@tiptap/*` packages for
+`RichTextEditor`, the `@dnd-kit/*` trio for sortable components, `qrcode`
+for `QRCode` and `libphonenumber-js` for `PhoneInput` only when you import
+them. `react-f0rm`, `@tanstack/react-table` and `lucide-react` ship with
+the core package.
+
 Colors are generated in OKLCH with interaction states derived at runtime via
 CSS relative colors, so the browser floor is Chrome/Edge 119+, Safari 16.4+
 or Firefox 128+ (no HSL/hex fallbacks).
@@ -106,8 +113,11 @@ with no polyfills or fallbacks — the same four engines are the hard CSS floor.
 - **AI / chat component family** — `ChatContainer`, `ChatMessage`,
   `StreamingText`, `ToolCallCard`, `ThinkingIndicator` and `ChatInput` cover
   the agent chat surface; `Plan`, `Queue`, `InlineCitation` and the
-  collapsible `StepTimeline` trace rows cover the agentic-UI patterns, with a
-  unit-tested adapter recipe for the Vercel AI SDK's `useChat`.
+  collapsible `StepTimeline` trace rows cover the agentic-UI patterns.
+  `StreamingText mode="live"` consumes incremental token streams without resetting,
+  `ChatContainer` exposes an optional dynamic-height `VirtualList` path, and
+  `haze-ui/ai` ships dependency-free message-part contracts plus AI SDK / AG-UI
+  mappers.
   → [AI showcase](https://wmzy.github.io/haze-ui/ai-showcase) ·
   [Recipes](https://wmzy.github.io/haze-ui/recipes)
 - **React Compiler verified** — the whole suite runs green with

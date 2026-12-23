@@ -69,6 +69,9 @@ const base = css`
     color: var(--haze-color-text);
   }
 
+  @media (pointer: coarse) {
+    min-block-size: var(--haze-space-10);
+  }
 
   @media (forced-colors: active) {
     &:focus-visible {

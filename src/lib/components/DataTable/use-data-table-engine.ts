@@ -6,7 +6,7 @@ import type { Direction } from '../../utils/direction';
 import type { DataTableColumnDef } from './DataTable';
 import type { DataTableState } from './use-data-table-state';
 
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { useTable } from '@tanstack/react-table';
 
 import { dataTableFeatures } from './features';
@@ -118,9 +118,11 @@ export function useDataTableEngine<TData extends RowData>({
     [columns, sortable, resizable, filterable]
   );
 
+  const deferredFilters = useDeferredValue(filters);
+  const deferredSorting = useDeferredValue(sorting);
   const menuFilteredData = useMemo(
-    () => applyColumnFilters(data, columns, filters),
-    [data, columns, filters]
+    () => applyColumnFilters(data, columns, deferredFilters),
+    [data, columns, deferredFilters]
   );
   const tableData = manual ? data : menuFilteredData;
 
@@ -146,7 +148,7 @@ export function useDataTableEngine<TData extends RowData>({
             | undefined
       : undefined,
     state: {
-      sorting,
+      sorting: manual ? sorting : deferredSorting,
       rowSelection,
       pagination: { pageIndex: page - 1, pageSize: resolvedPageSize },
       expanded,

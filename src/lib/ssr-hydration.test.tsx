@@ -220,6 +220,9 @@ describe('SSR hydration (jsdom)', () => {
       )) {
         region.remove();
       }
+      for (const hidden of visible.querySelectorAll<HTMLElement>('[style]')) {
+        if (hidden.style.display === 'none') hidden.remove();
+      }
       expect(visible.textContent).toBe(serverText);
     } finally {
       errorSpy.mockRestore();

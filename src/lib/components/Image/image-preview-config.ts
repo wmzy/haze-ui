@@ -1,12 +1,14 @@
 export type ImagePreviewConfig = {
   zoom?: boolean;
   rotate?: boolean;
+  viewTransition?: boolean;
 };
 
 type ResolvedImagePreview = {
   enabled: boolean;
   zoom: boolean;
   rotate: boolean;
+  viewTransition: boolean;
 };
 
 export function resolveImagePreviewConfig(
@@ -18,5 +20,6 @@ export function resolveImagePreviewConfig(
     enabled,
     zoom: enabled && options.zoom !== false,
     rotate: enabled && options.rotate !== false,
+    viewTransition: enabled && options.viewTransition === true,
   };
 }

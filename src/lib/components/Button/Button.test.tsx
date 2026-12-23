@@ -1,3 +1,5 @@
+import type { SyntheticEvent } from 'react';
+
 import { expect } from 'vitest';
 import {render, screen, cleanup} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,6 +17,40 @@ describe('Button', () => {
   it('has type="button" by default', () => {
     render(<Button>OK</Button>);
     expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+  });
+
+  it('supports type="submit" and triggers native form submission', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SyntheticEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit">Save</Button>
+      </form>
+    );
+    const submit = screen.getByRole('button', { name: 'Save' });
+    expect(submit).toHaveAttribute('type', 'submit');
+    await user.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('supports type="reset" inside a form', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <input aria-label="name" defaultValue="old" />
+        <Button type="reset">Reset</Button>
+      </form>
+    );
+    const input = screen.getByLabelText('name');
+    await user.clear(input);
+    await user.type(input, 'new');
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('old');
+  });
+
+  it('does not forward type to polymorphic non-button elements', () => {
+    render(<Button as="a" href="/docs" type="submit">Docs</Button>);
+    expect(screen.getByRole('link', { name: 'Docs' })).not.toHaveAttribute('type');
   });
 
   it('applies className', () => {

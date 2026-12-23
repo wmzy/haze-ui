@@ -24,8 +24,10 @@ const isDocsApp = isDemoBuild || (!isLibBuild && !process.env.VITEST);
 
 const libEntries = [
   path.resolve(__dirname, 'src/lib/index.ts'),
-  ...['components', 'form', 'headless', 'hooks', 'icons', 'locales', 'tokens'].flatMap((group) =>
-    readdirSync(path.resolve(__dirname, `src/lib/${group}`), {
+  ...['ai', 'components', 'form', 'headless', 'hooks', 'icons', 'locales', 'tokens'].flatMap((group) => {
+    const groupDir = path.resolve(__dirname, `src/lib/${group}`);
+    if (!existsSync(groupDir)) return [];
+    return readdirSync(groupDir, {
       withFileTypes: true,
     })
       .filter((entry) => entry.isDirectory())
@@ -36,8 +38,8 @@ const libEntries = [
         group === 'components'
           ? []
           : [path.resolve(__dirname, `src/lib/${group}/index.ts`)]
-      )
-  ),
+      );
+  }),
 ].filter((entry) => existsSync(entry));
 
 const enableReactCompiler =

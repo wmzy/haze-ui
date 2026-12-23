@@ -10,6 +10,13 @@ function mockMetrics(el: HTMLElement, scrollHeight: number, clientHeight: number
 
 async function flushMutations() {
   await act(async () => {
+    await new Promise((resolve) => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => resolve(undefined));
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -213,5 +220,73 @@ describe('ChatContainer', () => {
       rules: { region: { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe('ChatContainer — ResizeObserver and virtualized path', () => {
+  it('observes content resizes when ResizeObserver is available', async () => {
+    const callbacks: (() => void)[] = [];
+    class MockResizeObserver {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe() {
+        /* test double */
+      }
+      disconnect() {
+        /* test double */
+      }
+      unobserve() {
+        /* test double */
+      }
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    try {
+      const { container } = render(
+        <ChatContainer>
+          <div>Msg 1</div>
+        </ChatContainer>
+      );
+      const el = container.firstChild as HTMLElement;
+      mockMetrics(el, 1000, 200);
+      await flushMutations();
+      expect(callbacks.length).toBeGreaterThan(0);
+
+      el.scrollTop = 800;
+      act(() => {
+        el.dispatchEvent(new Event('scroll'));
+      });
+      mockMetrics(el, 1400, 200);
+      act(() => {
+        callbacks[0]!();
+      });
+      await flushMutations();
+
+      expect(el.scrollTop).toBe(1400);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('renders only the visible window in virtualized mode and anchors at the bottom', () => {
+    const items = Array.from({ length: 100 }, (_, index) => `message ${index}`);
+    render(
+      <ChatContainer
+        virtualized={{
+          items,
+          height: 240,
+          itemHeight: 40,
+          overscan: 2,
+          renderItem: (item, index) => <div key={index}>{item}</div>,
+        }}
+      />
+    );
+
+    expect(document.querySelector("[data-slot='virtual-list']")).toBeInTheDocument();
+    expect(screen.getByText('message 99')).toBeInTheDocument();
+    expect(screen.queryByText('message 0')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-slot="item"]').length).toBeLessThan(20);
   });
 });

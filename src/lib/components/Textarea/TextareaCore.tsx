@@ -1,5 +1,7 @@
 import type { ComponentPropsWithoutRef, Ref } from 'react';
 
+import { css } from '@linaria/core';
+
 import { fieldChrome, fieldResizeHandle, fieldSizes, nativeFieldChrome } from '../../utils/field-skin';
 
 type TextareaCoreProps = {
@@ -10,6 +12,14 @@ type TextareaCoreProps = {
   className?: string;
   ref?: Ref<HTMLTextAreaElement>;
 } & Omit<ComponentPropsWithoutRef<'textarea'>, 'value' | 'onChange' | 'size'>;
+
+const nativeFieldSizing = css`
+  @supports (field-sizing: content) {
+    &:not([rows]) {
+      field-sizing: content;
+    }
+  }
+`;
 
 export default function TextareaCore({
   value,
@@ -24,7 +34,14 @@ export default function TextareaCore({
     <textarea
       ref={ref}
       data-slot='textarea'
-      x-class={[fieldChrome, nativeFieldChrome, fieldResizeHandle, fieldSizes[size], className]}
+      x-class={[
+        fieldChrome,
+        nativeFieldChrome,
+        fieldResizeHandle,
+        fieldSizes[size],
+        nativeFieldSizing,
+        className,
+      ]}
       value={value}
       onChange={(e) => {
         onChange(e.target.value);

@@ -20,6 +20,7 @@ import {
 } from '../../utils/pointer-capture';
 import { Presence } from '../../utils/presence';
 import { useMergedRefs } from '../../utils/refs';
+import { animateSpring } from '../../utils/spring';
 import { useTouchScrollGuard } from '../../utils/touch-scroll-guard';
 import { useViewTransitionFlip } from '../../utils/view-transition';
 import { useVisualViewportInset } from '../../utils/viewport';
@@ -64,13 +65,22 @@ const sheet = css`
   font-family: var(--haze-font-sans);
   color: var(--haze-color-text);
   box-shadow: var(--haze-shadow-xl);
+  transform: translateY(0);
+  transition: transform var(--haze-duration-fast) var(--haze-ease);
 
   [data-state='open'] & {
     animation: haze-sheet-in var(--haze-duration-normal) var(--haze-ease);
   }
 
   [data-state='closed'] & {
+    transform: translateY(100%);
     animation: haze-sheet-out var(--haze-duration-fast) var(--haze-ease);
+  }
+
+  @starting-style {
+    [data-state='open'] & {
+      transform: translateY(100%);
+    }
   }
 
   @keyframes haze-sheet-in {
@@ -115,6 +125,10 @@ type SwipeState = {
   pointerId: number;
   startY: number;
   dragging: boolean;
+  lastY: number;
+  lastTime: number;
+  startTime: number;
+  velocity: number;
 };
 
 function isAtScrollTop(target: EventTarget | null, root: HTMLElement): boolean {
@@ -160,6 +174,12 @@ export default function BottomSheet({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const setSheet = useMergedRefs(setScope, sheetRef);
   const swipeRef = useRef<SwipeState | null>(null);
+  const springCancelRef = useRef<(() => void) | null>(null);
+
+  const cancelSpring = useCallback(() => {
+    springCancelRef.current?.();
+    springCancelRef.current = null;
+  }, []);
 
   const {claim: claimScrollGuard, release: releaseScrollGuard} =
     useTouchScrollGuard((event) => {
@@ -175,6 +195,7 @@ export default function BottomSheet({
     });
 
   const takeGesture = (sheet: HTMLDivElement, pointerId: number) => {
+    cancelSpring();
     capturePointer(sheet, pointerId);
     sheet.style.transition = 'none';
     sheet.style.userSelect = 'none';
@@ -187,7 +208,37 @@ export default function BottomSheet({
     releaseScrollGuard();
   };
 
-  const springBack = (sheet: HTMLDivElement) => {
+  const springBack = (
+    sheet: HTMLDivElement,
+    fromOffset = 0,
+    velocity = 0
+  ) => {
+    cancelSpring();
+    const rest = kbInset > 0 ? -kbInset : 0;
+    const from = fromOffset - kbInset;
+    if (Math.abs(velocity) > 0.35) {
+      sheet.style.transition = 'none';
+      springCancelRef.current = animateSpring({
+        from,
+        to: rest,
+        velocity: velocity * 1000,
+        onUpdate: (value) => {
+          sheet.style.transform =
+            Math.abs(value) < 0.05 && rest === 0
+              ? ''
+              : `translateY(${value}px)`;
+        },
+        onComplete: () => {
+          sheet.style.transition = '';
+          sheet.style.transform = rest === 0 ? '' : `translateY(${rest}px)`;
+          springCancelRef.current = null;
+        },
+        skip: () =>
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      });
+      return;
+    }
     sheet.style.transition =
       'transform var(--haze-duration-fast) var(--haze-ease)';
     sheet.style.transform = kbInset > 0 ? `translateY(${-kbInset}px)` : '';
@@ -201,7 +252,16 @@ export default function BottomSheet({
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || swipeRef.current) return;
-    swipeRef.current = { pointerId: e.pointerId, startY: e.clientY, dragging: false };
+    cancelSpring();
+    swipeRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      dragging: false,
+      lastY: e.clientY,
+      lastTime: e.timeStamp,
+      startTime: e.timeStamp,
+      velocity: 0,
+    };
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -209,6 +269,12 @@ export default function BottomSheet({
     const sheet = sheetRef.current;
     if (!swipe || !sheet || swipe.pointerId !== e.pointerId) return;
     const dy = e.clientY - swipe.startY;
+    const dt = e.timeStamp - swipe.lastTime;
+    if (dt > 0) {
+      swipe.velocity = (e.clientY - swipe.lastY) / dt;
+      swipe.lastY = e.clientY;
+      swipe.lastTime = e.timeStamp;
+    }
     if (!swipe.dragging) {
       if (dy <= SWIPE_SLOP || !isAtScrollTop(e.target, sheet)) return;
       swipe.dragging = true;
@@ -229,12 +295,17 @@ export default function BottomSheet({
       Math.min(SWIPE_DISMISS_DISTANCE, sheet.getBoundingClientRect().height / 4)
     );
     const offset = Math.max(0, e.clientY - swipe.startY);
+    const velocity = e.timeStamp - swipe.startTime >= 24 ? swipe.velocity : 0;
     sheet.style.transition = '';
-    if (offset >= threshold) {
+    if (
+      offset >= threshold ||
+      (velocity > 0.6 && offset > threshold * 0.5)
+    ) {
+      cancelSpring();
       handleClose();
       return;
     }
-    springBack(sheet);
+    springBack(sheet, offset, velocity);
   };
 
   const handlePointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -243,11 +314,12 @@ export default function BottomSheet({
     if (!swipe || !sheet || swipe.pointerId !== e.pointerId) return;
     swipeRef.current = null;
     releaseGesture(sheet, e.pointerId);
-    if (swipe.dragging) springBack(sheet);
+    if (swipe.dragging) springBack(sheet, 0, 0);
   };
 
   useEffect(() => {
     if (open) return;
+    cancelSpring();
     swipeRef.current = null;
     const sheet = sheetRef.current;
     if (sheet) {
@@ -255,7 +327,9 @@ export default function BottomSheet({
       sheet.style.transition = '';
     }
     releaseScrollGuard();
-  }, [open, releaseScrollGuard]);
+  }, [open, releaseScrollGuard, cancelSpring]);
+
+  useEffect(() => cancelSpring, [cancelSpring]);
 
   return (
     <Presence present={open}>

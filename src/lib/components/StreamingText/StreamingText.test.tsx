@@ -58,9 +58,9 @@ describe('StreamingText', () => {
     const { container } = render(
       <StreamingText text={text} speed={1} showCursor={false} />,
     );
-    for (const _tick of text) {
+    Array.from({ length: text.length }).forEach(() => {
       act(() => { vi.advanceTimersByTime(1); });
-    }
+    });
     const wrapperEl = container.firstChild as HTMLElement;
     const viewport = wrapperEl.lastElementChild as HTMLElement;
     const chunks = Array.from(viewport.children);
@@ -95,7 +95,7 @@ describe('StreamingText', () => {
     });
     observer.observe(viewport, { characterData: true, childList: true, subtree: true });
 
-    for (const _tick of text) {
+    for (let remaining = text.length; remaining > 0; remaining -= 1) {
       await act(async () => {
         vi.advanceTimersByTime(1);
         await Promise.resolve();
@@ -182,9 +182,9 @@ describe('StreamingText screen-reader announcements', () => {
       />,
     );
     const region = screen.getByRole('status');
-    for (const _tick of text) {
+    Array.from({ length: text.length }).forEach(() => {
       act(() => { vi.advanceTimersByTime(10); });
-    }
+    });
     expect(region).toHaveTextContent('All done now');
     act(() => { vi.advanceTimersByTime(400); });
     expect(region).toHaveTextContent('All done now');
@@ -194,7 +194,7 @@ describe('StreamingText screen-reader announcements', () => {
     const { rerender } = render(
       <StreamingText text="first" speed={10} showCursor={false} />,
     );
-    for (const _tick of 'first') {
+    for (let tick = 0; tick < 5; tick += 1) {
       act(() => { vi.advanceTimersByTime(10); });
     }
     expect(screen.getByRole('status')).toHaveTextContent('first');
@@ -202,7 +202,7 @@ describe('StreamingText screen-reader announcements', () => {
     rerender(<StreamingText text="second" speed={10} showCursor={false} />);
     const region = screen.getByRole('status');
     expect(region.textContent).not.toBe('first');
-    for (const _tick of 'second') {
+    for (let tick = 0; tick < 6; tick += 1) {
       act(() => { vi.advanceTimersByTime(10); });
     }
     expect(region).toHaveTextContent('second');
@@ -212,5 +212,116 @@ describe('StreamingText screen-reader announcements', () => {
     render(<StreamingText text="" speed={10} />);
     act(() => { vi.advanceTimersByTime(100); });
     expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+});
+
+describe('StreamingText live mode', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('preserves the visible prefix when upstream text grows', () => {
+    const { container, rerender } = render(
+      <StreamingText mode="live" text="Hel" speed={100} showCursor={false} />
+    );
+    const content = () =>
+      container.querySelector("[data-slot='content']")!.textContent;
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(content()).toBe('H');
+
+    rerender(
+      <StreamingText mode="live" text="Hello" speed={100} showCursor={false} />
+    );
+    expect(content()).toBe('H');
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(content()).toBe('He');
+  });
+
+  it('does not starve the timer when tokens arrive faster than speed', () => {
+    const { container, rerender } = render(
+      <StreamingText mode="live" text="A" speed={100} showCursor={false} />
+    );
+    const content = () =>
+      container.querySelector("[data-slot='content']")!.textContent;
+
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    rerender(
+      <StreamingText mode="live" text="AB" speed={100} showCursor={false} />
+    );
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(content()).toBe('A');
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(content()).toBe('AB');
+  });
+
+  it('renders immediately with speed <= 0 and waits for streaming=false', () => {
+    const onComplete = vi.fn();
+    const { container, rerender } = render(
+      <StreamingText
+        mode="live"
+        speed={0}
+        streaming
+        text="Hello"
+        onComplete={onComplete}
+        showCursor
+      />
+    );
+    const root = container.firstChild as HTMLElement;
+    expect(root.querySelector("[data-slot='content']")!.textContent).toBe('Hello');
+    expect(root.querySelector("[data-slot='content']")).toHaveAttribute('aria-busy', 'true');
+    expect(onComplete).not.toHaveBeenCalled();
+
+    rerender(
+      <StreamingText
+        mode="live"
+        speed={0}
+        streaming={false}
+        text="Hello"
+        onComplete={onComplete}
+        showCursor
+      />
+    );
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(root.querySelector("[data-slot='content']")).not.toHaveAttribute('aria-busy');
+  });
+
+  it('restarts when live text is replaced by an unrelated string', () => {
+    const { container, rerender } = render(
+      <StreamingText mode="live" text="Hello" speed={10} showCursor={false} />
+    );
+    const content = () =>
+      container.querySelector("[data-slot='content']")!.textContent;
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    expect(content()).toBe('He');
+
+    rerender(
+      <StreamingText mode="live" text="Bye" speed={10} showCursor={false} />
+    );
+    expect(content()).toBe('');
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    expect(content()).toBe('B');
   });
 });

@@ -232,7 +232,7 @@ describe('ChatMessage', () => {
             <StreamingText text="Done" speed={10} showCursor={false} />
           </ChatMessage>,
         );
-        for (const _tick of 'Done') {
+        for (let tick = 0; tick < 4; tick += 1) {
           act(() => { vi.advanceTimersByTime(10); });
         }
         expect(screen.getAllByText('Done').length).toBeGreaterThan(1);

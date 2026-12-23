@@ -67,13 +67,26 @@ export const floatingHidden = css`
 `;
 
 const floatingAnimated = css`
+  opacity: 1;
+  transition:
+    opacity var(--haze-duration-fast) var(--haze-ease),
+    display var(--haze-duration-fast) var(--haze-ease) allow-discrete,
+    overlay var(--haze-duration-fast) var(--haze-ease) allow-discrete;
+
   &[data-state='open'] {
     animation: haze-floating-in var(--haze-duration-fast) var(--haze-ease);
   }
 
   &[data-state='closed'] {
+    opacity: 0;
     animation: haze-floating-out var(--haze-duration-fast) var(--haze-ease)
       forwards;
+  }
+
+  @starting-style {
+    &[data-state='open'] {
+      opacity: 0;
+    }
   }
 
   @keyframes haze-floating-in {
@@ -265,6 +278,13 @@ const anchoredLogicalPlacements = {
   right: anchoredLogicalRight,
 } as const;
 
+/**
+ * Legacy tier-2 placement: only reached when the engine lacks native
+ * popover/anchor positioning (including jsdom). Future-facing builds whose
+ * browser floor includes anchor positioning can delete this map,
+ * `placeFloatingPanel` and the `fallback*` classes without touching tier 1;
+ * the tier-1 path never reads them.
+ */
 const fallbackPlacements = {
   bottom: fallbackBottom,
   'bottom-span': fallbackBottomSpan,
@@ -606,6 +626,7 @@ function shiftInto(
   return Math.min(Math.max(start, min), max) - start;
 }
 
+/** Legacy JS placement for engines without CSS anchor positioning. */
 export function placeFloatingPanel(
   panel: HTMLElement,
   trigger: HTMLElement,

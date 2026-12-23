@@ -8,7 +8,7 @@ import type { Control, ControlOrValue } from 'react-use-control';
 import type { TreeNodeData, TreeVirtualizedConfig } from '../Tree/types';
 
 import { css } from '@linaria/core';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { isControl, useControl, useThru, watch } from 'react-use-control';
 
 import { FloatingPanel, useFloating } from '../../utils/floating';
@@ -226,6 +226,7 @@ export default function TreeSelect({
   );
 
   const [query, setQuery] = usePanelQuery(open);
+  const deferredQuery = useDeferredValue(query);
 
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -403,7 +404,7 @@ export default function TreeSelect({
             disabled={disabled}
             virtualized={virtualized}
             loadData={handleLoadData}
-            searchValue={showSearch && query !== '' ? query : undefined}
+            searchValue={showSearch && deferredQuery !== '' ? deferredQuery : undefined}
             selectedKeys={multiple ? undefined : keysControl}
             checkedKeys={multiple ? keysControl : undefined}
             expandedKeys={

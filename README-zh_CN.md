@@ -60,6 +60,11 @@ export function App() {
 [painless](https://github.com/wmzy/painless) 是基于 haze-ui 的 RealWorld SPA
 模板——克隆下来删掉不需要的部分，即是成品形态的客户端应用。
 
+重型能力以可选 peer 分发，让核心安装面保持轻量：只有 import 时才安装
+`recharts`（Chart）、`@tiptap/*`（RichTextEditor）、`@dnd-kit/*`（可排序组件）、
+`qrcode`（QRCode）和 `libphonenumber-js`（PhoneInput）；`react-f0rm`、
+`@tanstack/react-table` 与 `lucide-react` 随核心包安装。
+
 颜色由 OKLCH 生成、交互态在运行时以 CSS 相对色推导，因此浏览器基线为
 Chrome/Edge 119+、Safari 16.4+ 或 Firefox 128+（无 HSL/hex 回退）。
 
@@ -94,7 +99,9 @@ polyfill/回退——同一四引擎即硬性 CSS 底线。
 - **AI / 聊天组件族**——`ChatContainer`、`ChatMessage`、`StreamingText`、
   `ToolCallCard`、`ThinkingIndicator`、`ChatInput` 覆盖 agent 聊天界面；
   `Plan`、`Queue`、`InlineCitation` 与可折叠的 `StepTimeline` trace 行
-  覆盖 agentic 交互模式，并附 Vercel AI SDK `useChat` 的单测适配 recipe。
+  覆盖 agentic 交互模式。`StreamingText mode="live"` 直接消费增量 token 流而不重置，
+  `ChatContainer` 提供可选动态高度 `VirtualList` 路径，`haze-ui/ai` 提供零依赖的
+  message-part 契约与 AI SDK / AG-UI 映射器。
   → [AI 展示](https://wmzy.github.io/haze-ui/ai-showcase) ·
   [Recipes](https://wmzy.github.io/haze-ui/recipes)
 - **React Compiler 已验证**——开启 babel-plugin-react-compiler 跑全量测试

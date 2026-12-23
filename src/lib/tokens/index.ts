@@ -3,6 +3,7 @@ export {spacing} from './spacing';
 export {compact} from './density';
 export {motion} from './motion';
 export {motionPresets} from './motion';
+export {typedProperties} from './properties';
 export type {MotionPreset} from './motion';
 export {typography} from './typography';
 export {PRIMITIVES, SEMANTIC_COLOR_TOKENS, createBrandTheme} from './palette';

@@ -41,13 +41,27 @@ const base = css`
   line-height: var(--haze-leading-normal);
   box-shadow: var(--haze-shadow-lg);
   pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--haze-duration-fast) var(--haze-ease),
+    transform var(--haze-duration-fast) var(--haze-ease);
 
   &[data-state='open'] {
     animation: toastIn var(--haze-duration-normal) var(--haze-ease);
   }
 
   &[data-state='closed'] {
+    opacity: 0;
+    transform: translateY(-8px);
     animation: toastOut var(--haze-duration-fast) var(--haze-ease);
+  }
+
+  @starting-style {
+    &[data-state='open'] {
+      opacity: 0;
+      transform: translateY(8px);
+    }
   }
 
   @keyframes toastIn {

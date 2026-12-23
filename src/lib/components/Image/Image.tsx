@@ -69,8 +69,12 @@ export default function Image({
   ...rest
 }: ImageProps) {
   const [error, markFailed] = useFailedSrc(src);
-  const { enabled: previewEnabled, zoom: zoomEnabled, rotate: rotateEnabled } =
-    resolveImagePreviewConfig(preview);
+  const {
+    enabled: previewEnabled,
+    zoom: zoomEnabled,
+    rotate: rotateEnabled,
+    viewTransition: viewTransitionEnabled,
+  } = resolveImagePreviewConfig(preview);
   const [, setPreviewOpen, previewOpenCtrl] = useControl(undefined, false);
 
   const gallery = useImageGallery();
@@ -132,6 +136,7 @@ export default function Image({
           open={previewOpenCtrl}
           zoom={zoomEnabled}
           rotate={rotateEnabled}
+          viewTransition={viewTransitionEnabled}
         />
       )}
     </>

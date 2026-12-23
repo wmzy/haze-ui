@@ -45,6 +45,12 @@ const base = css`
   &::-webkit-scrollbar {
     display: none;
   }
+
+  @container tabs (max-width: 30rem) {
+    & [role='tab'] {
+      padding-inline: var(--haze-space-2);
+    }
+  }
 `;
 
 const grow = css`

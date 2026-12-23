@@ -1,8 +1,6 @@
 import type { ComponentPropsWithoutRef, Ref } from 'react';
 import type { StatusColor } from '../../utils/status-skin';
 
-import { css } from '@linaria/core';
-
 import {
   barBase,
   barSizes,

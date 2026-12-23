@@ -23,7 +23,6 @@ import {
   axisKeyDelta,
   endPointerDrag,
   gripMirrored,
-  PARK_DELTA,
 } from '../../utils/grip-gesture';
 import { gripBase, gripHorizontal, gripVertical } from '../../utils/grip-skin';
 import { clamp, quantize } from '../../utils/math';

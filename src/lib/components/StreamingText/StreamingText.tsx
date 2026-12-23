@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useRef } from 'react';
+import { memo, useState, useEffect, useEffectEvent, useRef } from 'react';
 import { css } from '@linaria/core';
 
 import { useStreamingAnnouncements } from '../../hooks/useStreamingAnnouncements';
@@ -10,6 +10,18 @@ type StreamingTextProps = {
   announceInterval?: number;
   onComplete?: () => void;
   showCursor?: boolean;
+  /**
+   * `replay` animates a fixed string from the beginning and restarts when
+   * `text` changes. `live` treats `text` as an incremental model stream:
+   * extensions keep the visible prefix and never restart the reveal.
+   */
+  mode?: 'replay' | 'live';
+  /**
+   * Optional live-stream lifecycle flag. While `true` the cursor stays
+   * visible and `onComplete` waits; set it to `false` when the upstream
+   * stream closes. In `live` mode with `speed <= 0`, text renders immediately.
+   */
+  streaming?: boolean;
   className?: string;
 };
 
@@ -70,9 +82,16 @@ export default function StreamingText({
   announceInterval,
   onComplete,
   showCursor = true,
+  mode = 'replay',
+  streaming = false,
   className,
 }: StreamingTextProps) {
-  const [displayed, setDisplayed] = useState('');
+  const immediateLive = mode === 'live' && speed <= 0;
+  const [displayed, setDisplayed] = useState(() =>
+    immediateLive ? text : ''
+  );
+  const [prevText, setPrevText] = useState(text);
+  const [restartKey, setRestartKey] = useState(0);
   const doneRef = useRef(false);
 
   const chunksRef = useRef<StreamChunks>({ finalized: [], tail: '' });
@@ -85,35 +104,54 @@ export default function StreamingText({
   const { finalized, tail } = chunksRef.current;
   const chunks = tail ? [...finalized, tail] : finalized;
 
-  const [prevText, setPrevText] = useState(text);
   if (text !== prevText) {
     setPrevText(text);
-    setDisplayed('');
+    const grew = mode === 'live' && text.startsWith(prevText);
+    if (immediateLive) {
+      setDisplayed(text);
+    } else if (!grew) {
+      setDisplayed('');
+      if (mode === 'live') setRestartKey((key) => key + 1);
+    } else if (displayed.length > text.length) {
+      setDisplayed(text);
+    }
   }
 
-  const isDone = displayed.length >= text.length;
+  const isDone = displayed.length >= text.length && !streaming;
+
+  const complete = useEffectEvent(() => {
+    onComplete?.();
+  });
 
   useEffect(() => {
-    if (isDone) {
-      if (!doneRef.current) {
-        doneRef.current = true;
-        onComplete?.();
-      }
+    if (!isDone) {
+      doneRef.current = false;
       return;
     }
-    doneRef.current = false;
+    if (doneRef.current) return;
+    doneRef.current = true;
+    complete();
+  }, [isDone]);
+
+  const advance = useEffectEvent(() => {
+    if (displayed.length >= text.length) return;
+    appendStreamChar(chunksRef.current, text.charAt(displayed.length));
+    setDisplayed(text.slice(0, displayed.length + 1));
+  });
+
+  useEffect(() => {
+    if (isDone || immediateLive) return;
     const timer = setTimeout(() => {
-      appendStreamChar(chunksRef.current, text.charAt(displayed.length));
-      setDisplayed(text.slice(0, displayed.length + 1));
+      advance();
     }, speed);
     return () => clearTimeout(timer);
-  }, [isDone, displayed, text, speed, onComplete]);
+  }, [isDone, immediateLive, displayed, speed]);
 
   const announced = useStreamingAnnouncements({
     active: !isDone,
     getText: () => displayed,
     intervalMs: announceInterval,
-    resetKey: text,
+    resetKey: mode === 'live' ? `live:${restartKey}` : text,
   });
 
   return (

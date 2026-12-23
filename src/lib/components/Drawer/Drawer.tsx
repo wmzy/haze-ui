@@ -39,13 +39,35 @@ const overlay = css`
   max-height: 100vh;
   max-width: 100vw;
   overflow: auto;
+  opacity: 1;
+  transform: translate(0, 0);
+  transition:
+    opacity var(--haze-duration-fast) var(--haze-ease),
+    transform var(--haze-duration-fast) var(--haze-ease),
+    display var(--haze-duration-fast) var(--haze-ease) allow-discrete,
+    overlay var(--haze-duration-fast) var(--haze-ease) allow-discrete;
 
   &[open][data-state='open'] {
     animation: haze-drawer-in var(--haze-duration-normal) var(--haze-ease);
   }
 
   &[open][data-state='closed'] {
+    opacity: 0;
+    transform: translate(
+      var(--haze-drawer-from-x, 0),
+      var(--haze-drawer-from-y, 0)
+    );
     animation: haze-drawer-out var(--haze-duration-fast) var(--haze-ease);
+  }
+
+  @starting-style {
+    &[open][data-state='open'] {
+      opacity: 0;
+      transform: translate(
+        var(--haze-drawer-from-x, 0),
+        var(--haze-drawer-from-y, 0)
+      );
+    }
   }
 
 

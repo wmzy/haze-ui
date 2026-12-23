@@ -11,6 +11,10 @@ export const panelSurface = css`
   font-size: var(--haze-text-sm);
   box-shadow: var(--haze-shadow-lg);
 
+  @media (prefers-contrast: more) {
+    border-color: var(--haze-color-text-secondary);
+  }
+
   @media (forced-colors: active) {
     border-color: CanvasText;
   }
@@ -22,6 +26,10 @@ export const panelSurfaceBare = css`
   border-radius: var(--haze-radius-lg);
   background: var(--haze-color-bg);
   box-shadow: var(--haze-shadow-lg);
+
+  @media (prefers-contrast: more) {
+    border-color: var(--haze-color-text-secondary);
+  }
 
   @media (forced-colors: active) {
     border-color: CanvasText;

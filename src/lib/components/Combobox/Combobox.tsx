@@ -6,7 +6,7 @@ import type { VirtualListHandle } from '../VirtualList';
 import type { ComboboxOptionData } from './combobox-options';
 
 import { css } from '@linaria/core';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { useControl } from 'react-use-control';
 
 
@@ -242,11 +242,11 @@ export default function Combobox<T extends string | number = string>({
   }, [dataOptions, created]);
 
   const trimmedQuery = query.trim();
-  const filtered = onSearch
-    ? effectiveOptions
-    : trimmedQuery === ''
-      ? effectiveOptions
-      : effectiveOptions.filter((o) => labelMatchesQuery(o.label, query));
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(() => {
+    if (onSearch || deferredQuery.trim() === '') return effectiveOptions;
+    return effectiveOptions.filter((o) => labelMatchesQuery(o.label, deferredQuery));
+  }, [onSearch, effectiveOptions, deferredQuery]);
 
   const showCreateItem = pickerShowsCreateRow({
     creatable,

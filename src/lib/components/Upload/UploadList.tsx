@@ -241,6 +241,11 @@ const cardMask = css`
   box-sizing: border-box;
   background: color-mix(in srgb, var(--haze-color-bg) 72%, transparent);
   backdrop-filter: blur(2px);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--haze-color-bg);
+    backdrop-filter: none;
+  }
 `;
 
 const cardMaskPercent = css`

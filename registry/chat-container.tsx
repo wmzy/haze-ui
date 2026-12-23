@@ -4,6 +4,7 @@ import { ChatContainer } from 'haze-ui';
 
 import 'haze-ui/css/tokens.css';
 import 'haze-ui/css/chat-container.css';
+import 'haze-ui/css/virtual-list.css';
 
 export { ChatContainer };
 export type { ChatContainerProps } from 'haze-ui';

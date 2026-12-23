@@ -1,11 +1,13 @@
-import type { ReactNode, Ref } from 'react';
+import type { Dispatch, ReactNode, Ref, SetStateAction } from 'react';
 import type { ControlOrValue } from 'react-use-control';
 import type { TabsClassNames, TabsVariant, TabsAddable } from './TabsContext';
 import type { TabStatus } from './Tab';
 
 import { css } from '@linaria/core';
+import { useCallback } from 'react';
 import { useControl } from 'react-use-control';
 
+import { useViewTransitionUpdate } from '../../utils/view-transition';
 import { warnItemsChildrenConflict } from '../../utils/warn-items-children';
 
 import { TabsProvider } from './TabsContext';
@@ -30,6 +32,7 @@ type TabsProps = {
   items?: TabData[];
   destroyInactiveTabPane?: boolean;
   lazy?: boolean;
+  viewTransition?: boolean;
   addable?: TabsAddable;
   classNames?: TabsClassNames;
   className?: string;
@@ -41,6 +44,8 @@ const base = css`
   display: flex;
   flex-direction: column;
   font-family: var(--haze-font-sans);
+  container-type: inline-size;
+  container-name: tabs;
 `;
 
 export default function Tabs({
@@ -49,6 +54,7 @@ export default function Tabs({
   items,
   destroyInactiveTabPane = false,
   lazy = false,
+  viewTransition = false,
   addable,
   classNames,
   className,
@@ -56,6 +62,13 @@ export default function Tabs({
   children,
 }: TabsProps) {
   const [value, setValue] = useControl(valueControl, '');
+  const runViewTransition = useViewTransitionUpdate(viewTransition);
+  const transitionSetValue = useCallback<Dispatch<SetStateAction<string>>>(
+    (action) => {
+      runViewTransition(() => setValue(action));
+    },
+    [runViewTransition, setValue]
+  );
   const activated = useActivatedTabs(value, lazy);
 
   const useItems = items !== undefined;
@@ -94,10 +107,11 @@ export default function Tabs({
       <TabsProvider
         value={{
           value,
-          setValue,
+          setValue: transitionSetValue,
           variant,
           destroyInactiveTabPane,
           lazy,
+          viewTransition,
           activated,
           addable,
           classNames,

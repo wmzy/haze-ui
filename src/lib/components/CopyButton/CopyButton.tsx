@@ -30,7 +30,7 @@ type CopyButtonOwnProps = {
 type CopyButtonProps<T extends ElementType = 'button'> = CopyButtonOwnProps & {
   children?: ReactNode | ((copied: boolean) => ReactNode);
   as?: T;
-} & Omit<ButtonProps<T>, keyof CopyButtonOwnProps | 'children' | 'as'>;
+} & Omit<ButtonProps<T>, keyof CopyButtonOwnProps | 'children' | 'as' | 'type'>;
 
 export default function CopyButton<T extends ElementType = 'button'>({
   value,

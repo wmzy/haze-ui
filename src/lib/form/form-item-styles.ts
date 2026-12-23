@@ -6,11 +6,14 @@ export const item = css`
   flex-direction: column;
   align-items: stretch;
   gap: var(--haze-space-1);
+  container-type: inline-size;
+  container-name: form-item;
 `;
 
 export const itemHorizontal = css`
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--haze-space-2);
 `;
@@ -31,16 +34,26 @@ export const controlColumn = css`
   flex: 1;
   min-width: 0;
   gap: var(--haze-space-1);
+
+  @container form-item (max-width: 24rem) {
+    flex-basis: 100%;
+  }
 `;
 
 export const labelText = css`
   font-size: var(--haze-text-sm);
   color: var(--haze-color-text);
+  text-wrap: pretty;
 `;
 
 export const labelColumn = css`
   flex-shrink: 0;
   padding-block-start: var(--haze-space-2);
+
+  @container form-item (max-width: 24rem) {
+    flex-basis: 100%;
+    padding-block-start: 0;
+  }
 `;
 
 export const errorText = css`

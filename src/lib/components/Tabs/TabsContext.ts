@@ -22,6 +22,7 @@ type TabsContextValue = {
   variant: TabsVariant;
   destroyInactiveTabPane: boolean;
   lazy: boolean;
+  viewTransition: boolean;
   activated: ReadonlySet<string>;
   addable: TabsAddable | undefined;
   classNames: TabsClassNames | undefined;

@@ -801,6 +801,11 @@
             "name": "loading",
             "type": "boolean | { icon?: ReactNode; text?: ReactNode; }",
             "required": false
+          },
+          {
+            "name": "type",
+            "type": "'button' | 'submit' | 'reset'",
+            "required": false
           }
         ],
         "ButtonProps": [
@@ -822,6 +827,11 @@
           {
             "name": "loading",
             "type": "boolean | { icon?: ReactNode; text?: ReactNode; }",
+            "required": false
+          },
+          {
+            "name": "type",
+            "type": "'button' | 'submit' | 'reset'",
             "required": false
           },
           {
@@ -1316,7 +1326,7 @@
           {
             "name": "children",
             "type": "ReactNode",
-            "required": true
+            "required": false
           },
           {
             "name": "autoScroll",
@@ -1331,6 +1341,11 @@
           {
             "name": "className",
             "type": "string",
+            "required": false
+          },
+          {
+            "name": "virtualized",
+            "type": "ChatContainerVirtualized<T>",
             "required": false
           }
         ]
@@ -4800,6 +4815,11 @@
           },
           {
             "name": "showThumbnails",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "viewTransition",
             "type": "boolean",
             "required": false
           }
@@ -9049,6 +9069,16 @@
             "required": false
           },
           {
+            "name": "mode",
+            "type": "'replay' | 'live'",
+            "required": false
+          },
+          {
+            "name": "streaming",
+            "type": "boolean",
+            "required": false
+          },
+          {
             "name": "className",
             "type": "string",
             "required": false
@@ -9536,6 +9566,11 @@
           },
           {
             "name": "lazy",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "viewTransition",
             "type": "boolean",
             "required": false
           },

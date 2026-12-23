@@ -37,7 +37,7 @@ type ButtonLinkProps = {
   square?: boolean;
   loading?: boolean | { icon?: ReactNode; text?: ReactNode };
   ref?: Ref<HTMLAnchorElement>;
-} & ComponentPropsWithoutRef<'a'>;
+} & Omit<ComponentPropsWithoutRef<'a'>, 'type'>;
 
 // eslint-disable-next-line @typescript-eslint/no-deprecated -- 声明点本身必须引用自己的类型
 export default function ButtonLink({ size: sizeProp, ref, ...props }: ButtonLinkProps) {

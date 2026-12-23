@@ -51,7 +51,7 @@ describe('Tabs', () => {
     render(<TabsFixture />);
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(2);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2);
   });
 
   it('shows the active panel based on initial value', () => {
@@ -185,7 +185,7 @@ describe('Tabs classNames slots', () => {
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab).toHaveClass('t-tab');
     }
-    for (const panel of screen.getAllByRole('tabpanel')) {
+    for (const panel of screen.getAllByRole('tabpanel', { hidden: true })) {
       expect(panel).toHaveClass('t-panel');
     }
   });
@@ -196,7 +196,7 @@ describe('Tabs classNames slots', () => {
       container.firstChild as HTMLElement,
       screen.getByRole('tablist'),
       ...screen.getAllByRole('tab'),
-      ...screen.getAllByRole('tabpanel'),
+      ...screen.getAllByRole('tabpanel', { hidden: true }),
     ];
     for (const el of parts) {
       expect(el.className).toBe(el.className.trim());
@@ -585,7 +585,7 @@ describe('Tabs items (data-driven)', () => {
     render(<Tabs value="one" items={sampleItems} />);
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(3);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3);
     expect(screen.getByRole('tab', { name: 'Item One' })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -686,7 +686,7 @@ describe('Tabs destroyInactiveTabPane', () => {
     render(<TabsFixture destroyInactiveTabPane />);
     expect(screen.getByText('Panel 1')).toBeInTheDocument();
     expect(screen.queryByText('Panel 2')).toBeNull();
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(1);
     await user.click(screen.getByRole('tab', { name: 'Tab 2' }));
     expect(screen.getByText('Panel 2')).toBeInTheDocument();
     expect(screen.queryByText('Panel 1')).toBeNull();
@@ -702,7 +702,7 @@ describe('Tabs lazy panels', () => {
     render(<TabsFixture lazy />);
     expect(screen.getByText('Panel 1')).toBeInTheDocument();
     expect(screen.queryByText('Panel 2')).toBeNull();
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(1);
   });
 
   it('mounts a panel on first activation and keeps it alive afterwards', async () => {
@@ -711,9 +711,9 @@ describe('Tabs lazy panels', () => {
     await user.click(screen.getByRole('tab', { name: 'Tab 2' }));
     expect(screen.getByText('Panel 2')).toBeInTheDocument();
     expect(screen.getByText('Panel 1')).toBeInTheDocument();
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2);
     await user.click(screen.getByRole('tab', { name: 'Tab 1' }));
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2);
   });
 
   it('preserves panel state across switches once a lazy panel has mounted', async () => {
@@ -754,12 +754,12 @@ describe('Tabs lazy panels', () => {
   it('applies lazy to the items path', async () => {
     const user = userEvent.setup();
     render(<Tabs value="one" lazy items={sampleItems} />);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(1);
     expect(screen.getByText('Panel One')).toBeInTheDocument();
     expect(screen.queryByText('Panel Two')).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Item Two' }));
     expect(screen.getByText('Panel Two')).toBeInTheDocument();
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2);
     expect(screen.queryByText('Panel Three')).toBeNull();
   });
 

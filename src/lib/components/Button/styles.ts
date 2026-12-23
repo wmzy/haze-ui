@@ -27,6 +27,15 @@ export const base = css`
     pointer-events: none;
   }
 
+  @media (pointer: coarse) {
+    min-block-size: var(--haze-space-10);
+    min-inline-size: var(--haze-space-10);
+  }
+
+  @media (prefers-contrast: more) {
+    border-color: var(--haze-color-text-secondary);
+  }
+
   @media (forced-colors: active) {
     border-color: ButtonText;
 

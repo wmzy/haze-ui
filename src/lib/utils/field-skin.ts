@@ -49,9 +49,26 @@ export const nativeFieldChrome = css`
     box-shadow: 0 0 0 3px var(--haze-color-focus-ring);
   }
 
+  &:user-invalid {
+    border-color: var(--haze-color-danger);
+  }
+
+  &:user-invalid:focus {
+    box-shadow: 0 0 0 3px var(--haze-color-danger-subtle);
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  @media (prefers-contrast: more) {
+    border-color: var(--haze-color-text-secondary);
+
+    &:focus {
+      border-width: 2px;
+      box-shadow: 0 0 0 3px var(--haze-color-primary);
+    }
   }
 
   @media (forced-colors: active) {

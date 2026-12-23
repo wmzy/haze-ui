@@ -344,7 +344,9 @@ function themeDeclarations(mode: Mode, scales: ThemeScales, semanticTokens: read
     .flatMap(([family, steps]) => steps.map((value, index) => `--haze-${family}-${index + 1}: ${value};`))
     .join('\n');
   const semantic = semanticTokens.map((token) => `${token.name}: ${token.css[mode]};`).join('\n');
-  return `${primitives}\n\n${semantic}`;
+  // Tell the browser which native UI scheme this block belongs to so
+  // scrollbars, platform popups and native controls follow the theme too.
+  return `color-scheme: ${mode};\n${primitives}\n\n${semantic}`;
 }
 
 function brandDeclarations(family: BrandFamily, mode: Mode): string {

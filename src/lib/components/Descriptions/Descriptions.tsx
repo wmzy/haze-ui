@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { CSSProperties, ComponentPropsWithoutRef, ReactNode } from 'react';
 
 import { css } from '@linaria/core';
 
@@ -28,10 +28,12 @@ const titleStyle = css`
   margin: 0 0 var(--haze-space-3);
   font-size: var(--haze-text-base);
   font-weight: var(--haze-weight-semibold);
+  text-wrap: balance;
 `;
 
 const listDefault = css`
   display: grid;
+  grid-template-columns: repeat(var(--haze-descriptions-columns, 3), auto minmax(0, 1fr));
   column-gap: var(--haze-space-3);
   row-gap: var(--haze-space-1);
   margin: 0;
@@ -39,6 +41,7 @@ const listDefault = css`
 
 const listBordered = css`
   display: grid;
+  grid-template-columns: repeat(var(--haze-descriptions-columns, 3), auto minmax(0, 1fr));
   column-gap: 1px;
   row-gap: 1px;
   margin: 0;
@@ -46,6 +49,10 @@ const listBordered = css`
   border: 1px solid var(--haze-color-border);
   border-radius: var(--haze-radius-md);
   overflow: hidden;
+
+  @media (prefers-contrast: more) {
+    border-color: var(--haze-color-text-secondary);
+  }
 `;
 
 const group = css`
@@ -98,7 +105,7 @@ export default function Descriptions({
       <dl
         data-slot="list"
         x-class={[bordered ? listBordered : listDefault]}
-        style={{ gridTemplateColumns: `repeat(${columnCount}, auto minmax(0, 1fr))` }}
+        style={{ '--haze-descriptions-columns': columnCount } as CSSProperties}
       >
         {items.map(({ key, label, children, span = 1 }) => {
           const spanned = Math.min(Math.max(span, 1), columnCount);

@@ -16,9 +16,24 @@ const base = css`
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
   padding: var(--haze-space-8) var(--haze-space-4);
   color: var(--haze-color-text-muted);
   font-family: var(--haze-font-sans);
+  container-type: inline-size;
+  container-name: empty;
+
+  @container empty (max-width: 20rem) {
+    & [data-slot='description'] {
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    & [data-slot='illustration'] > svg {
+      width: var(--haze-space-12);
+      height: var(--haze-space-12);
+    }
+  }
 `;
 
 const imageStyle = css`

@@ -4,6 +4,14 @@ import { css } from '@linaria/core';
 export const root = css`
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+  container-name: data-table;
+
+  @container data-table (max-width: 32rem) {
+    & [data-slot='toolbar'] {
+      justify-content: flex-start;
+    }
+  }
 `;
 
 export const scrollArea = css`

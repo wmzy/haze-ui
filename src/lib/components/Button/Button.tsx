@@ -20,6 +20,8 @@ type ButtonOwnProps = {
   size?: 'sm' | 'md' | 'lg';
   square?: boolean;
   loading?: boolean | { icon?: ReactNode; text?: ReactNode };
+  /** Native button type. Defaults to `button`; use `submit` inside React 19 form actions. */
+  type?: 'button' | 'submit' | 'reset';
 };
 
 type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
@@ -31,6 +33,7 @@ export default function Button<T extends ElementType = 'button'>({
   size: sizeProp,
   square = false,
   loading: loadingProp = false,
+  type = 'button',
   as,
   className,
   children,
@@ -53,7 +56,7 @@ export default function Button<T extends ElementType = 'button'>({
   return (
     <Tag
       {...(isNativeButton
-        ? { type: 'button' as const, disabled: busyProps.disabled }
+        ? { type, disabled: busyProps.disabled }
         : { 'aria-disabled': busyProps.disabled || undefined })}
       data-slot={isNativeButton ? 'button' : 'button-link'}
       data-loading={busy || undefined}

@@ -44,6 +44,7 @@ type ImagePreviewProps = {
   images?: readonly GalleryImage[];
   index?: ControlOrValue<number>;
   showThumbnails?: boolean;
+  viewTransition?: boolean;
 };
 
 const overlay = css`
@@ -258,6 +259,7 @@ export default function ImagePreview({
   images,
   index: indexControl,
   showThumbnails = true,
+  viewTransition = false,
 }: ImagePreviewProps) {
   const [open, setOpen] = useControl(openControl, false);
   const [index, setIndex] = useControl(indexControl, 0);
@@ -286,7 +288,7 @@ export default function ImagePreview({
   const {setDialogRef, dialogProps} = useNativeDialogShell({
     open,
     setOpen,
-    viewTransition: false,
+    viewTransition,
     onClose: resetTransform,
     keepMounted: false,
     onShown: () => closeRef.current?.focus(),

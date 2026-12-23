@@ -222,10 +222,14 @@ semantics and mirrored floating placements under \`dir="rtl"\`. Peer range
 npm i haze-ui
 \`\`\`
 
-Only \`react\` and \`react-dom\` are peers. Every engine — \`react-f0rm\` (forms),
-\`@tanstack/react-table\` (DataTable), \`recharts\` (Chart), the \`@dnd-kit\` trio
-(sortable tags), \`qrcode\` (QRCode) — is a regular dependency installed with
-haze-ui, and bundlers still tree-shake the ones your imports never reach.
+Required peers are \`react\` and \`react-dom\`. Core engines —
+\`react-f0rm\` (forms), \`@tanstack/react-table\` (DataTable), \`lucide-react\`
+(icons) — arrive as regular dependencies. Heavy optional features are
+**optional peers** so the core install stays small and upgrades independently:
+install \`recharts\` for Chart, the \`@tiptap/*\` set for RichTextEditor, the
+\`@dnd-kit/*\` trio for sortable surfaces, \`qrcode\` for QRCode and
+\`libphonenumber-js\` for PhoneInput. Bundlers still tree-shake anything your
+imports never reach.
 
 shadcn CLI users can instead \`pnpm dlx shadcn@latest add wmzy/haze-ui/<item>\`
 — this repo is a GitHub registry (root \`registry.json\`); each item installs a
@@ -315,6 +319,24 @@ APIs (\`useFieldArray\`, \`useWatch\`, \`setValue\`/\`getValue\`/\`getValues\`/\
 dependency: import everything from \`haze-ui\` and let the regular dependency resolve
 underneath.
 
+## AI runtime contracts
+
+\`haze-ui/ai\` is a dependency-free, transport-agnostic layer for the AI surfaces:
+structural message/part types (text, reasoning, tool calls, citations, approvals,
+files, errors), \`fromAiSdkMessage\`/\`fromAiSdkMessages\` (accepts AI SDK v5-like
+\`UIMessage\` parts structurally, no \`ai\` import), pure
+\`applyAgUiEvent\`/\`fromAgUiEvent\` reducers for AG-UI text/reasoning/tool/run
+events, and \`toMessageView\` for collapsing a contract into the props
+\`ChatMessage\`/\`ToolCallCard\`/\`ApprovalCard\` need. Network, thread state and
+transport stay in the app.
+
+\`StreamingText\` supports two modes: \`replay\` (default; animates a fixed string and
+restarts on change) and \`live\` (incremental model streams: extends the visible
+prefix without resetting; \`streaming\` keeps cursor/busy state and delays
+\`onComplete\`; \`speed={0}\` renders new text immediately). \`ChatContainer\` observes
+content with ResizeObserver + rAF (no per-token subtree MutationObserver) and
+accepts a \`virtualized\` dynamic-height \`VirtualList\` path for long threads.
+
 ## AI-friendly distribution
 
 - \`haze-ui/registry.json\` (npm artifact; also at <https://unpkg.com/haze-ui/registry.json>)
@@ -335,9 +357,11 @@ A self-contained, machine-executable setup protocol — every step is copy-paste
    npm i haze-ui
    \`\`\`
 
-   \`react\` and \`react-dom\` are the only peers; all engine packages (form,
-   table, chart, dnd, qr) arrive as regular dependencies and never enter
-   the bundle for components you don't import.
+   \`react\` and \`react-dom\` are required peers; form/table/icons arrive as
+   regular dependencies. Chart, RichTextEditor, sortable DnD, QRCode and
+   PhoneInput dependencies are optional peers — install the matching package
+   only when you import that feature (e.g. \`recharts\` for Chart). Nothing
+   optional enters the bundle unless imported.
 
    Peer range is \`react: ^19.0.0\`; there is no React 18 compatibility layer.
 

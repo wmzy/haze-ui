@@ -152,6 +152,7 @@ export function ActivityRailItem({
     <button
       type='button'
       data-slot='activity-rail-item'
+      data-rail-slot={slot}
       aria-label={label}
       aria-current={active ? 'true' : undefined}
       onClick={(event) => {

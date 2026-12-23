@@ -146,9 +146,7 @@ describe('useDarkMode', () => {
     expect(document.documentElement.className).not.toContain(darkTheme);
 
     const ref = { current: null as HTMLElement | null };
-    const { result: refResult } = renderHook(() =>
-      useDarkMode({ storageKey: KEY, target: ref })
-    );
+    renderHook(() => useDarkMode({ storageKey: KEY, target: ref }));
     expect(ref.current).toBeNull();
 
     const Probe = ({ target }: { target: { current: HTMLElement | null } }) => {
