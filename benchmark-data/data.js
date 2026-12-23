@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798002123370,
+  "lastUpdate": 1798026602498,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1496,6 +1496,90 @@ window.BENCHMARK_DATA = {
             "value": 573.71,
             "unit": "ops/s",
             "extra": "±6.2 ops/s (rme 1.08%, n=559)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "committer": {
+            "email": "1256573276@qq.com",
+            "name": "wmzy",
+            "username": "wmzy"
+          },
+          "distinct": true,
+          "id": "c396dc972572d9e1fb2b4750d0aec905649bc3b1",
+          "message": "feat: added calendar system adapter support to date pickers\n\n- wired HazeDateAdapter through Calendar, Datepicker, DateRangePicker,\n  and DateTimePicker with ConfigProvider defaults.\n- added four locale packs (nl, pl, tr, vi) and the getLocalePack\n  resolver to the locales entry.",
+          "timestamp": "2026-12-23T19:45:16+08:00",
+          "tree_id": "dd0eaa9fd2df8f0398b5f54eb6f7512aab8cee5b",
+          "url": "https://github.com/wmzy/haze-ui/commit/c396dc972572d9e1fb2b4750d0aec905649bc3b1"
+        },
+        "date": 1798026601453,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 178.877666,
+            "unit": "ms",
+            "extra": "±12.750286 ms (rme 7.13%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 5.67,
+            "unit": "ops/s",
+            "extra": "±0.37 ops/s (rme 6.48%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 107.401784,
+            "unit": "ms",
+            "extra": "±5.599542 ms (rme 5.21%, n=19)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 9.4,
+            "unit": "ops/s",
+            "extra": "±0.41 ops/s (rme 4.37%, n=19)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.325206,
+            "unit": "ms",
+            "extra": "±0.005861 ms (rme 1.80%, n=3075)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 3285.68,
+            "unit": "ops/s",
+            "extra": "±20.2 ops/s (rme 0.61%, n=3075)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 1.032467,
+            "unit": "ms",
+            "extra": "±0.05603 ms (rme 5.43%, n=969)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 1164.86,
+            "unit": "ops/s",
+            "extra": "±21.11 ops/s (rme 1.81%, n=969)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.103392,
+            "unit": "ms",
+            "extra": "±0.017819 ms (rme 1.61%, n=907)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 940.05,
+            "unit": "ops/s",
+            "extra": "±9.49 ops/s (rme 1.01%, n=907)"
           }
         ]
       }
