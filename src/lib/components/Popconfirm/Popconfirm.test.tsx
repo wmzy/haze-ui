@@ -212,10 +212,13 @@ describe('Popconfirm', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     act(() => resolveConfirm());
-    await waitFor(() =>
-      expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    );
-    expect(trigger).toHaveFocus();
+    // The promise-driven close is a non-sync update: React commits the DOM
+    // (aria-expanded) first and flushes passive effects — where the focus
+    // scope returns focus — in a later task, so focus must be awaited too.
+    await waitFor(() => {
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it('keeps the panel open when an async confirm rejects, lifting busy', async () => {
