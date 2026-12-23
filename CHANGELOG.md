@@ -1,5 +1,18 @@
 # Changelog
 
+# [1.37.0](https://github.com/wmzy/haze-ui/compare/v1.36.0...v1.37.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* sync hover intent state at commit so submenu close is not lost ([ff01f07](https://github.com/wmzy/haze-ui/commit/ff01f0781189395a99069383f8c1a7601eeff304))
+
+
+### Features
+
+* added AI runtime contracts, live streaming, and optional peers ([fadbe0e](https://github.com/wmzy/haze-ui/commit/fadbe0e3b264f01b8673c32924a52c3b35e03191))
+* added CopilotKit adapters and modern platform primitives ([80fd778](https://github.com/wmzy/haze-ui/commit/80fd7789480a468e11e0c3f834dece412aff8e68))
+
 # [1.36.0](https://github.com/wmzy/haze-ui/compare/v1.35.2...v1.36.0) (2026-12-23)
 
 
