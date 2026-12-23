@@ -1,0 +1,1 @@
+import{b as e}from"./index-C6ivMjQw.js";function t(t,n,r){let[i,a]=e(t,n);return[i,e=>{a(e),r?.(e)}]}export{t};

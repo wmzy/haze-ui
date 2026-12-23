@@ -1,0 +1,1 @@
+import{gt as e,pt as t}from"./index-C6ivMjQw.js";var n=e(t(),1);function r(...e){return t=>{for(let n of e)n&&(typeof n==`function`?n(t):n.current=t)}}function i(e,t,i){return(0,n.useMemo)(()=>r(e,t,i),[e,t,i])}function a(e){return i(e)}export{a as n,i as r,r as t};

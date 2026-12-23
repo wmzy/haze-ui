@@ -1,0 +1,1 @@
+import{G as e,dt as t,v as n}from"./index-C6ivMjQw.js";var r=`haze-badge-styles__base`,i=n,a={sm:`haze-badge-styles__sm`,md:`haze-badge-styles__md`},o=t();function s({color:t=`default`,size:n=`md`,className:s,style:c,children:l,ref:u}){return(0,o.jsx)(`span`,{ref:u,"data-slot":`badge`,style:c,className:e([r,i[t],a[n],s]),children:l})}export{i as n,a as r,s as t};

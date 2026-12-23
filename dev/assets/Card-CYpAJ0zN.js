@@ -1,0 +1,1 @@
+import{G as e,dt as t}from"./index-C6ivMjQw.js";var n=t(),r=`haze-Card__base`,i=`haze-Card__anchorShape`,a={elevated:`haze-Card__elevated`,outlined:`haze-Card__outlined`,filled:`haze-Card__filled`};function o({variant:t=`elevated`,as:o,className:s,children:c,...l}){return(0,n.jsx)(o??`div`,{"data-slot":`card`,...l,className:e([r,a[t],o!==void 0&&i,s]),children:c})}export{o as t};
