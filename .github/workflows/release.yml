@@ -181,11 +181,16 @@ jobs:
           dir="$(mktemp -d)"
           cd "$dir"
           # barrel 静态 import 全部 peer；npm 只会自动安装非可选 peer
-          # （react），可选 peer 与未声明的 react-dom 需显式装上。
-          npm install --no-audit --no-fund \
-            "haze-ui@$VERSION" react@^19 react-dom@^19 \
-            @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities \
-            @tanstack/react-table recharts
+          # （react / react-dom），可选 peer 需显式装上。清单取自 registry 上
+          # 已发布版本的 peerDependencies，不在 workflow 里维护第二份名单。
+          npm view "haze-ui@$VERSION" peerDependencies --json > peers.json
+          peers="$(node -p "
+            Object.entries(require('./peers.json'))
+              .map(([name, range]) => name + '@' + range)
+              .join(' ')
+          ")"
+          echo "installing peers: $peers"
+          npm install --no-audit --no-fund "haze-ui@$VERSION" $peers
           node --input-type=module -e "
             import { existsSync } from 'node:fs';
             import { fileURLToPath } from 'node:url';
