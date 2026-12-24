@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.1](https://github.com/wmzy/haze-ui/compare/v1.37.0...v1.37.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** install every declared peer in the release smoke ([4edc8af](https://github.com/wmzy/haze-ui/commit/4edc8af6d484f38d7e7d343a7c1b3d63db069927))
+
 # [1.37.0](https://github.com/wmzy/haze-ui/compare/v1.36.0...v1.37.0) (2026-12-23)
 
 
