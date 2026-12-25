@@ -312,3 +312,13 @@ Keeps tests discoverable and close to the code they test. Moving tests to a sepa
 ### Why barrel exports (index.ts)?
 
 Single import path for consumers: `import { Button, Switch } from 'haze-ui'`. The barrel re-exports from each component's file. This is a public API contract — don't add internal utilities to barrels.
+
+### What is explicitly out of scope?
+
+haze-ui targets modern React/CSS platforms and does not optimize for the legacy ecosystem. Don't propose:
+
+- CJS output, React 18 polyfills, legacy-browser CSS fallbacks, or JS floating compatibility layers for old engines.
+- Runtime theme objects or CSS-in-JS runtimes — styling stays zero-runtime with CSS-variable theming.
+- Adding components as a goal in itself — depth (React 19 concurrency, modern CSS, AI streaming, real-browser quality) comes first.
+
+The platform and architecture decisions behind this, including alternatives that were evaluated and rejected (e.g. `light-dark()`, typed `@property` colors, removing the legacy JS placement tier), are recorded in `docs/architecture-decisions.md`. Check the relevant section before changing those areas.
