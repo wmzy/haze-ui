@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798460624401,
+  "lastUpdate": 1798462641219,
   "repoUrl": "https://github.com/wmzy/haze-ui",
   "entries": {
     "Benchmark": [
@@ -1904,6 +1904,112 @@ window.BENCHMARK_DATA = {
             "value": 753.2,
             "unit": "ops/s",
             "extra": "±8.43 ops/s (rme 1.12%, n=727)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "wmzy",
+            "username": "wmzy",
+            "email": "1256573276@qq.com"
+          },
+          "committer": {
+            "name": "wmzy",
+            "username": "wmzy",
+            "email": "1256573276@qq.com"
+          },
+          "id": "b7b4856fbfb88d1874353cec3b09a5b5a970d44a",
+          "message": "docs: overhauled developer docs and hardened CI release pipeline\n\n- Translated architecture decisions to English and added the Chinese\n  version.\n- Promoted React Compiler lint rules from warn to error.\n- Added CI gates for fresh registry output and stable docs redeploys.",
+          "timestamp": "2026-12-28T12:22:29Z",
+          "url": "https://github.com/wmzy/haze-ui/commit/b7b4856fbfb88d1874353cec3b09a5b5a970d44a"
+        },
+        "date": 1798462640251,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ChatContainer · rerenders 200 messages with a streaming tail update · 200 messages + streaming rerender · latency",
+            "value": 4.879712,
+            "unit": "ms",
+            "extra": "±0.29244 ms (rme 5.99%, n=308)"
+          },
+          {
+            "name": "ChatContainer · rerenders 200 messages with a streaming tail update · 200 messages + streaming rerender · throughput",
+            "value": 229.02,
+            "unit": "ops/s",
+            "extra": "±5.67 ops/s (rme 2.48%, n=308)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · latency",
+            "value": 218.388961,
+            "unit": "ms",
+            "extra": "±14.087063 ms (rme 6.45%, n=15)"
+          },
+          {
+            "name": "DataTable · renders 1000 rows · mount + unmount 1000 rows · throughput",
+            "value": 4.63,
+            "unit": "ops/s",
+            "extra": "±0.27 ops/s (rme 5.86%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · latency",
+            "value": 236.242329,
+            "unit": "ms",
+            "extra": "±14.408343 ms (rme 6.10%, n=15)"
+          },
+          {
+            "name": "DataTable · rerenders 1000 rows on sorting flips · sorting flip rerender (asc ⇄ desc) · throughput",
+            "value": 4.28,
+            "unit": "ops/s",
+            "extra": "±0.24 ops/s (rme 5.55%, n=15)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · latency",
+            "value": 0.46092,
+            "unit": "ms",
+            "extra": "±0.009121 ms (rme 1.98%, n=2170)"
+          },
+          {
+            "name": "Select · toggles the floating panel open and closed · open + close cycle (50 options) · throughput",
+            "value": 2326.61,
+            "unit": "ops/s",
+            "extra": "±17.24 ops/s (rme 0.74%, n=2170)"
+          },
+          {
+            "name": "StreamingText · appends 400 incremental live tokens · 400 live-immediate token updates · latency",
+            "value": 67.464812,
+            "unit": "ms",
+            "extra": "±3.06735 ms (rme 4.55%, n=30)"
+          },
+          {
+            "name": "StreamingText · appends 400 incremental live tokens · 400 live-immediate token updates · throughput",
+            "value": 15.01,
+            "unit": "ops/s",
+            "extra": "±0.61 ops/s (rme 4.08%, n=30)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · latency",
+            "value": 1.231809,
+            "unit": "ms",
+            "extra": "±0.051365 ms (rme 4.17%, n=812)"
+          },
+          {
+            "name": "VirtualList · renders 5000 items · mount + unmount 5000 items (windowed) · throughput",
+            "value": 907.28,
+            "unit": "ops/s",
+            "extra": "±15.15 ops/s (rme 1.67%, n=812)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · latency",
+            "value": 1.51823,
+            "unit": "ms",
+            "extra": "±0.033697 ms (rme 2.22%, n=659)"
+          },
+          {
+            "name": "VirtualList · moves the window on scroll · scroll event → window rerender · throughput",
+            "value": 690.08,
+            "unit": "ops/s",
+            "extra": "±8.95 ops/s (rme 1.30%, n=659)"
           }
         ]
       }
