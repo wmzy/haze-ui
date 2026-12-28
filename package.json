@@ -144,8 +144,8 @@
     "@tiptap/starter-kit": "^3.35.2",
     "libphonenumber-js": "^1.13.18",
     "qrcode": "^1.5.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "recharts": "^3.11.3"
   },
   "peerDependenciesMeta": {

@@ -86,9 +86,10 @@ with no polyfills or fallbacks — the same four engines are the hard CSS floor.
 
 ## Highlights
 
-- **React 19 only, by design** — ref-as-prop, native `popover`/anchor-positioning
-  overlays and the RSC-aware `'use client'` split build on React 19's shapes;
-  there is no React 18 compatibility layer (peer range `react: ^19.0.0`).
+- **React 19.2+ only, by design** — ref-as-prop, native `popover`/anchor-positioning
+  overlays and the RSC-aware `'use client'` split build on React 19's shapes, and
+  `<Activity>` / `useEffectEvent` pin the floor at 19.2; there is no React 18
+  compatibility layer (peer range `react: ^19.2.0`).
   → [Getting started](https://wmzy.github.io/haze-ui/getting-started)
 - **Accessibility as a release gate** — an axe case in every component test
   suite, Playwright e2e across Chromium/Firefox/WebKit plus a phone-viewport

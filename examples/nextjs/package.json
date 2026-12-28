@@ -10,9 +10,9 @@
   "dependencies": {
     "@linaria/core": "^8.2.0",
     "haze-ui": "link:../..",
-    "next": "^15.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "react-f0rm": "^1.4.0"
   },
   "devDependencies": {

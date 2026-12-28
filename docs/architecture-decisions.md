@@ -24,6 +24,7 @@
 - `VirtualList` 有意保持同步，不接 deferred / transition：滚动索引正确性优先于让出主线程。
 - 隐藏态用 `<Activity>` 休眠（effect 暂停、状态保留）：Tabs 面板（`src/lib/components/Tabs/TabPanel.tsx`）与 `keepMounted` 的 Dialog / Drawer。
 - effect 里的回调统一经 `useEffectEvent` 读到最新的 props/state：`src/lib/hooks/useClickOutside.ts`、`src/lib/hooks/useHotkeys.ts`、`Presence` 的 `onExited`、`native-dialog` 的 `onShown`、`StreamingText`。floating 的 `setOpen` 是 `useControl` 返回的稳定 setter，无需额外同步。
+- 平台下限随之钉在 React 19.2：`<Activity>` 与 `useEffectEvent` 都是 19.2 才有的稳定导出，所以 `package.json` 的 peer 是 `react` / `react-dom` `^19.2.0`。再抬下限时同步：`README.md`、`README-zh_CN.md`、`scripts/generate-llms*.mjs`（并重生成 `llms*.txt`）、GettingStarted 的 CDN import map、`examples/*`。注意 Next App Router 编译的是 next 内置的 React canary 而非 `package.json` 的 react，所以 `examples/nextjs` 的 next 主版本也要满足下限。
 - `Button` 开放 `type?: 'button' | 'submit' | 'reset'`（默认仍为 `button`），原生 `<form action>` / `useActionState` 直接可用，不再需要 `requestSubmit` 绕路。
 
 **Lint 约定**（`react-hooks` 的 React Compiler 规则）

@@ -516,8 +516,8 @@ test('Switch toggles aria-checked on click', async () => {
     <script type="importmap">
       {
         "imports": {
-          "react": "https://esm.sh/react@19.1.0",
-          "react-dom/client": "https://esm.sh/react-dom@19.1.0/client",
+          "react": "https://esm.sh/react@19.2.0",
+          "react-dom/client": "https://esm.sh/react-dom@19.2.0/client",
           "haze-ui": "https://esm.sh/haze-ui@1.33.0?external=react,react-dom"
         }
       }

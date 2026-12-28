@@ -1,6 +1,6 @@
 # Haze UI — Next.js App Router example
 
-A minimal, hand-written Next.js 15 project (no `create-next-app`) exercising
+A minimal, hand-written Next.js 16 project (no `create-next-app`) exercising
 `Button`, `ButtonLink`, `Switch`, `Datepicker`, and `Toast` from haze-ui, in
 two CSS-consumption modes (full bundle and per-component subpaths), plus an
 `/actions-demo` route running real `'use server'` actions against haze-ui
@@ -18,23 +18,22 @@ pnpm build
 # 2. install and run the example (it is an independent install root)
 cd examples/nextjs
 pnpm install
-pnpm dev                  # webpack dev server      → http://localhost:3000
-pnpm dev --turbopack      # Turbopack dev server    → http://localhost:3000
+pnpm dev                  # Turbopack dev server    → http://localhost:3000
+pnpm dev --webpack        # webpack dev server      → http://localhost:3000
 
-pnpm build                # webpack production build
-pnpm build --turbopack    # Turbopack production build (Next 15.5 flag)
+pnpm build                # Turbopack production build (Next 16 default)
+pnpm build --webpack      # webpack production build
 pnpm start                # serve either production build
 ```
 
-## Turbopack status: works (verified), with one required config entry
+## Turbopack status: works (the Next 16 default), with one required config entry
 
-Both `next dev --turbopack` and `next build --turbopack` (Next 15.5) compile
-and serve this example. Verified on this checkout with: `curl` returning 200
-for `/` and `/per-component-css`, SSR HTML containing haze-ui's linaria
-classes (`haze-styles__base`, `haze-colors__lightTheme`), the route CSS chunk
-containing every imported family (`SwitchCore`/`Toast`/`Calendar`/
-`DatepickerCore`), and a headless-browser pass toggling the `Switch` and
-firing a `Toast` after hydration.
+Turbopack is Next 16's default bundler and `--webpack` is the opt-out; all
+four commands above compile and serve this example. Verified on this checkout
+with: `curl` returning 200 for `/`, `/per-component-css`, and
+`/actions-demo`; SSR HTML containing haze-ui's linaria classes
+(`haze-styles__base`, `haze-colors__lightTheme`); and, after hydration in a
+headless browser, toggling the `Switch` and firing a `Toast`.
 
 The one thing Turbopack needs that webpack does not: `turbopack.root` (and
 the matching `outputFileTracingRoot`) pinned to the haze-ui repository root
@@ -56,6 +55,13 @@ the repository root. Webpack follows the symlink without complaint.
 - `next.config.ts` needs no `transpilePackages`: the `link:../..` dependency
   is a live symlink to the repository root, exposing haze-ui's prebuilt
   ESM + CSS through its package exports map.
+- Next 16 is a floor, not a preference: haze-ui builds on React 19.2's
+  `<Activity>` and `useEffectEvent`, and an App Router build compiles against
+  the React bundled inside `next`, never the `react` in `package.json`. Next
+  15 bundles a pre-19.2 canary (`19.2.0-canary-0bdb9206-20250818`, which
+  exports neither), so `next build` fails there with `Attempted import
+  error: 'Activity' is not exported from 'react'` whichever React version is
+  installed. Next 16.5 bundles `19.3.0-canary-…`, which exports both.
 - `app/per-component-css/page.tsx` renders the same component set as the
   home page but documents the per-component CSS imports it needs (see
   below).
@@ -130,7 +136,8 @@ Notes:
   directly — keep its version in step with the root repo (currently
   `^1.4.0`; 1.1.x predates `useFormState` and the `ActionErrorResult`
   action typing).
-- Requires Node >= 18.18 (Next 15). `next-env.d.ts`, `.next/`, and the
-  lockfile are generated on first install/dev run; `next-env.d.ts` and
-  `.next/` are git-ignored, the lockfile is not — commit it if you want
+- Requires Node >= 20.9 (Next 16). `next-env.d.ts`, `AGENTS.md`, `.next/`, and
+  the lockfile are generated on first install/dev run; `next-env.d.ts`,
+  `AGENTS.md` (Next's own agent-rules block, rewritten by every `next dev`),
+  and `.next/` are git-ignored, the lockfile is not — commit it if you want
   reproducible installs.

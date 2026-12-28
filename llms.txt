@@ -13,7 +13,7 @@ against `--haze-*` design tokens. ESM-only, `preserveModules` dist, tree-shakeab
 (tokens + presentational components) ship without it and render as React Server
 Components. RTL is systemic: logical CSS properties, mirrored horizontal-key
 semantics and mirrored floating placements under `dir="rtl"`. Peer range
-`react: ^19.0.0` — no React 18 compatibility layer.
+`react: ^19.2.0` — no React 18 compatibility layer.
 
 ## Install
 
@@ -504,7 +504,7 @@ A self-contained, machine-executable setup protocol — every step is copy-paste
    only when you import that feature (e.g. `recharts` for Chart). Nothing
    optional enters the bundle unless imported.
 
-   Peer range is `react: ^19.0.0`; there is no React 18 compatibility layer.
+   Peer range is `react: ^19.2.0`; there is no React 18 compatibility layer.
 
 2. Load CSS — the JS entry imports no stylesheet, so pick one mode:
 

@@ -61,7 +61,7 @@ function renderHeader(componentCount, typeTableCount) {
 
 ## Install
 
-Peer range \`react: ^19.0.0\` — no React 18 compatibility layer.
+Peer range \`react: ^19.2.0\` — no React 18 compatibility layer.
 
 \`\`\`sh
 npm i haze-ui

@@ -79,9 +79,9 @@ polyfill/回退——同一四引擎即硬性 CSS 底线。
 
 ## 亮点
 
-- **有意只支持 React 19**——ref-as-prop、原生 `popover`/anchor 定位、RSC 感知的
-  `'use client'` 拆分都基于 React 19 形态；没有 React 18 兼容层
-  （peer 依赖 `^19.0.0`）。
+- **有意只支持 React 19.2+**——ref-as-prop、原生 `popover`/anchor 定位、RSC 感知的
+  `'use client'` 拆分都基于 React 19 形态，`<Activity>` / `useEffectEvent` 把下限
+  钉在 19.2；没有 React 18 兼容层（peer 依赖 `^19.2.0`）。
 - **无障碍是发布门禁**——每个组件测试套件都有 axe 用例；Playwright e2e 覆盖
   Chromium/Firefox/WebKit 与手机视口工程；像素级视觉基线；macOS CI 上的真实
   VoiceOver 冒烟套件。

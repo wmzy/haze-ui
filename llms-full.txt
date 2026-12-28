@@ -8,7 +8,7 @@
 
 ## Install
 
-Peer range `react: ^19.0.0` — no React 18 compatibility layer.
+Peer range `react: ^19.2.0` — no React 18 compatibility layer.
 
 ```sh
 npm i haze-ui
@@ -1119,6 +1119,7 @@ import { DataTable, dataTableToCsv, dataTableSum, dataTableAvg, dataTableCount }
 | `sorting` | `ControlOrValue<SortingState>` | — |  |
 | `pageSize` | `number` | — |  |
 | `page` | `ControlOrValue<number>` | — |  |
+| `viewTransition` | `boolean` | — |  |
 | `manual` | `boolean` | — |  |
 | `pageCount` | `number` | — |  |
 | `onPageChange` | `(page: number) => void` | — |  |
@@ -3998,6 +3999,7 @@ import { Toast, ToastContainer, useToast, toast } from 'haze-ui';
 | `children` | `ReactNode` | — |  |
 | `maxCount` | `number` | — |  |
 | `placement` | `ToastPlacement` | — |  |
+| `viewTransition` | `boolean` | — |  |
 | `classNames` | `ToastClassNames` | — |  |
 
 ### ToastProps
@@ -4118,6 +4120,7 @@ import { Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggle } from 'haze-ui
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `orientation` | `'vertical' \| 'horizontal'` | — |  |
+| `responsive` | `boolean` | — |  |
 | `className` | `string` | — |  |
 | `children` | `ReactNode` | — |  |
 
