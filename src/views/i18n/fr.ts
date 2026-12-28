@@ -831,7 +831,7 @@ export const fr: DeepPartial<SiteStrings> = {
       ],
       note: [
         'Épinglez une version réelle — ici ',
-        { code: '1.33.0' },
+        { code: '{version}' },
         ' ; la dernière est sur npm. Le paramètre ',
         { code: '?external=react,react-dom' },
         ' garde haze-ui sur l’unique copie de React de l’import map — deux instances de React cassent les hooks. Le mode CDN échange la justesse de l’outillage contre zéro configuration ; passez à une vraie installation avant de construire une application.',

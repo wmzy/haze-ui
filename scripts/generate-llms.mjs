@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { defaultRoot, invokedDirectly, runCli, wroteLine } from './cli-utils.mjs';
+import { defaultRoot, invokedDirectly, readJson, runCli, wroteLine } from './cli-utils.mjs';
 import { readComponentGroups } from './component-groups.mjs';
 import { LLMS_BLURBS } from './component-descriptions.mjs';
 import { RSC_SAFE_MODULES } from './rsc-safe.mjs';
@@ -199,7 +199,7 @@ on the size scale.
 `;
 }
 
-const preamble = (componentCount, rscSafeCount) => `# Haze UI
+const preamble = (componentCount, groupCount, rscSafeCount, reactPeer) => `# Haze UI
 
 > React 19 UI component library built on the \`ControlOrValue<T>\` protocol: every stateful
 > component accepts one state prop (\`checked?: Control<T> | T\`) that works controlled *and*
@@ -208,13 +208,13 @@ const preamble = (componentCount, rscSafeCount) => `# Haze UI
 - [Full API reference (llms-full.txt)](llms-full.txt): every component's props, types,
   defaults and descriptions in one generated file.
 
-${componentCount} components in 9 groups (see below), styled with Linaria (zero-runtime CSS-in-JS)
+${componentCount} components in ${groupCount} groups (see below), styled with Linaria (zero-runtime CSS-in-JS)
 against \`--haze-*\` design tokens. ESM-only, \`preserveModules\` dist, tree-shakeable.
 \`'use client'\` is pre-injected on interactive modules; ${rscSafeCount} static, hook-free modules
 (tokens + presentational components) ship without it and render as React Server
 Components. RTL is systemic: logical CSS properties, mirrored horizontal-key
 semantics and mirrored floating placements under \`dir="rtl"\`. Peer range
-\`react: ^19.2.0\` — no React 18 compatibility layer.
+\`react: ${reactPeer}\` — no React 18 compatibility layer.
 
 ## Install
 
@@ -255,7 +255,7 @@ map (with family absorption and a \`noCss\` list) — tooling should read it ins
 re-deriving file names.
 `;
 
-const closing = ({ headless, hooks, icons }) => `## Design tokens
+const closing = ({ headless, hooks, icons, reactPeer }) => `## Design tokens
 
 Colors are generated in **OKLCH** from \`src/lib/tokens/palette.ts\`: 12-step primitive
 scales (gray/blue/green/amber/red × light/dark) plus semantic aliases. Interaction
@@ -378,7 +378,7 @@ A self-contained, machine-executable setup protocol — every step is copy-paste
    only when you import that feature (e.g. \`recharts\` for Chart). Nothing
    optional enters the bundle unless imported.
 
-   Peer range is \`react: ^19.2.0\`; there is no React 18 compatibility layer.
+   Peer range is \`react: ${reactPeer}\`; there is no React 18 compatibility layer.
 
 2. Load CSS — the JS entry imports no stylesheet, so pick one mode:
 
@@ -436,10 +436,12 @@ maintained by hand.
 export function generateLlms(rootDir = defaultRoot()) {
   const groups = readComponentGroups(rootDir).groups;
   const componentCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  return `${preamble(componentCount, RSC_SAFE_MODULES.size)}\n${renderComponents(groups)}\n${closing({
+  const { react: reactPeer } = readJson(rootDir, 'package.json').peerDependencies;
+  return `${preamble(componentCount, groups.length, RSC_SAFE_MODULES.size, reactPeer)}\n${renderComponents(groups)}\n${closing({
     headless: renderHeadless(parseHeadless(rootDir)),
     hooks: renderHooks(parseHooks(rootDir)),
     icons: renderIcons(parseIcons(rootDir)),
+    reactPeer,
   })}`;
 }
 

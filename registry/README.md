@@ -54,10 +54,11 @@ with your own components. To pin a release, append a tag or commit SHA:
 
 ## Items
 
-Generated coverage: **every styled export of the main barrel** — 149 css
-families in the current build, one item per family — plus the `base` meta
-item, the hand-curated `haze-tokens` doc and 8 vendored full-page blocks
-(165 items total). Multi-export families
+Generated coverage: **every styled export of the main barrel** — 156 css
+families in the current build, one item per family — plus the `tokens` lib
+item, the `base` meta item, the hand-curated `haze-tokens` doc and 11 vendored
+full-page blocks (170 items total; `src/lib/docs-consistency.test.ts` checks
+these three numbers against `registry.json`). Multi-export families
 ship together (e.g. `tabs` → `Tabs`/`TabList`/`Tab`/`TabPanel`,
 `resizable` → `Resizable*` plus the `Splitter*` aliases, `toast` →
 `Toast`, `ToastContainer`, `useToast`, `toast()`), and the `tokens` item
@@ -71,17 +72,7 @@ A few examples:
 | `base` | The whole design system: theme tokens + every component wrapper (`registryDependencies` on all component items) |
 | `tokens` | Theme classes: `lightTheme`/`darkTheme` + `spacing` + `typography` |
 | `haze-tokens` | Token onboarding guide installed as `docs/haze-tokens.md` |
-| `login-block` | Vendored login page (see "Blocks" below) |
-| `dashboard-block` | Vendored SaaS dashboard page (see "Blocks" below) |
-| `crud-block` | Vendored master–detail CRUD page (see "Blocks" below) |
-| `settings-block` | Vendored workspace settings page (see "Blocks" below) |
-| `form-wizard-block` | Vendored multi-step setup wizard (see "Blocks" below) |
-| `filter-list-block` | Vendored filterable catalog page (see "Blocks" below) |
-| `profile-block` | Vendored member profile page (see "Blocks" below) |
-| `data-table-block` | Vendored data-table console page (see "Blocks" below) |
-| `kanban-block` | Vendored kanban board page (see "Blocks" below) |
-| `chat-block` | Vendored AI chat workspace page (see "Blocks" below) |
-| `ai-workbench-block` | Vendored AI review workbench page (see "Blocks" below) |
+| `*-block` (11) | Vendored full-page blocks — see "Blocks" below |
 | `button` | `Button`, `ButtonLink` re-exports |
 | `input` | `Input`, `InputCore` (form-bindable core) |
 | `dialog` | `Dialog` (native `<dialog>`, controllable `open`) |
@@ -142,7 +133,7 @@ Component items are thin wrappers (the implementation stays in the `haze-ui`
 npm package). **Blocks are the opposite**: full-page compositions vendored
 into your project as source you own and edit — the shadcn block contract.
 They are generated from the docs-site
-[Blocks gallery](https://wmzy.github.io/haze-ui/#/blocks)
+[Blocks gallery](https://wmzy.github.io/haze-ui/blocks)
 (`src/views/Blocks/blocks/`), which is deliberately self-contained: only
 `@/lib` + npm imports, all layout glue as inline styles over `--haze-*`
 tokens, so the vendored file builds and themes in a plain consumer project.

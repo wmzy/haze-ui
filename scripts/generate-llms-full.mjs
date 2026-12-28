@@ -16,6 +16,10 @@ const loadSources = (rootDir) => {
 
 const escapeCell = (text) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
 
+// The React floor has exactly one source: package.json's peer range.
+const reactPeerOf = (rootDir) =>
+  readJson(rootDir, 'package.json').peerDependencies.react;
+
 const codeCell = (text) => `\`${escapeCell(text)}\``;
 
 function renderTable(rows) {
@@ -50,18 +54,18 @@ function renderComponent(name, entry, docsByType) {
   return lines.join('\n');
 }
 
-function renderHeader(componentCount, typeTableCount) {
+function renderHeader(componentCount, typeTableCount, reactPeer) {
   return `# Haze UI — Full API Reference
 
-> Complete props reference for all ${componentCount} Haze UI components in one
-> file (${typeTableCount} type tables), generated from the library source. Do not
-> edit by hand — regenerate with \`node scripts/generate-llms-full.mjs\`. For the
+> Complete props reference for ${componentCount} Haze UI components in one
+> file (${typeTableCount} type tables), generated from the library source. Do
+> not edit by hand — regenerate with \`node scripts/generate-llms-full.mjs\`. For the
 > curated index with overviews, design tokens and architecture notes, see
 > [llms.txt](llms.txt).
 
 ## Install
 
-Peer range \`react: ^19.2.0\` — no React 18 compatibility layer.
+Peer range \`react: ${reactPeer}\` — no React 18 compatibility layer.
 
 \`\`\`sh
 npm i haze-ui
@@ -100,7 +104,7 @@ extractor cannot see (\`className\`, \`...rest\`, \`children\`) close each table
 `;
 }
 
-function buildDocument(components, docsByType) {
+function buildDocument(components, docsByType, reactPeer) {
   const names = Object.keys(components).sort();
   const typeTableCount = names.reduce(
     (sum, name) => sum + typeEntries(components[name]).length,
@@ -111,17 +115,17 @@ function buildDocument(components, docsByType) {
     .map((name) => renderComponent(name, components[name], docsByType))
     .join('\n');
 
-  return `${renderHeader(names.length, typeTableCount)}\n${body}`;
+  return `${renderHeader(names.length, typeTableCount, reactPeer)}\n${body}`;
 }
 
 export function generateLlmsFull(rootDir = defaultRoot()) {
   const { components, docsByType } = loadSources(rootDir);
-  return buildDocument(components, docsByType);
+  return buildDocument(components, docsByType, reactPeerOf(rootDir));
 }
 
 export function writeLlmsFull(rootDir = defaultRoot()) {
   const { components, docsByType } = loadSources(rootDir);
-  const content = buildDocument(components, docsByType);
+  const content = buildDocument(components, docsByType, reactPeerOf(rootDir));
   const outFile = path.join(rootDir, 'llms-full.txt');
   const unchanged =
     existsSync(outFile) &&

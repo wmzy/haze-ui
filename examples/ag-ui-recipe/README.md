@@ -87,16 +87,10 @@ user message into its scripted reply.
 
 ## Notes
 
-- `haze-ui` is linked with `link:../..` — a live symlink to the repository
-  root. Re-running `pnpm build` in the repo root immediately changes what
-  the recipe serves (`dist/` must exist). No reinstall needed.
-- The comment-only `pnpm-workspace.yaml` here makes this directory an
-  isolated install root: without it, `pnpm install` walks up and silently
-  installs the repository root (verified with pnpm 11).
-- `resolve.dedupe: ['react', 'react-dom']` in `vite.config.ts` is load
-  bearing: because `haze-ui` resolves through the repo root's
-  `node_modules`, its peer deps would otherwise bind the root's react copy
-  and produce two React instances.
+Shared wiring (the `link:../..` symlink, the isolated install root, React
+dedupe and the styling model) is documented once in
+[examples/README.md](../README.md). Example-specific:
+
 - `rxjs` is pinned to the **exact** version `@ag-ui/client` depends on
   (`7.8.1`, not `^7.8.1`): two rxjs copies in the same graph make the
   `Observable<BaseEvent>` return type of `run()` structurally incompatible
@@ -105,6 +99,3 @@ user message into its scripted reply.
   (`onRunFinishedEvent` outcome `interrupt`, resolved via `runAgent({
   resume })`); the mock's CUSTOM-event + Subject gate keeps the same UI
   (`ApprovalCard`) without the backend machinery.
-- `app.css` is plain consumer CSS referencing `--haze-*` tokens — the
-  intended consumer styling model: import `haze-ui/styles.css`, apply the
-  `lightTheme` / `spacing` / `typography` classes, style against tokens.

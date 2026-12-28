@@ -34,6 +34,7 @@ jobs:
     outputs:
       published: ${{ steps.release.outputs.published }}
       version: ${{ steps.release.outputs.version }}
+      channel: ${{ steps.release.outputs.channel }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -43,8 +44,6 @@ jobs:
           persist-credentials: false
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
 
       - uses: actions/setup-node@v7
         with:
@@ -73,9 +72,13 @@ jobs:
           # "Published release <version> on <channel> channel"（semver 的 prerelease
           # 段可含点号，捕获到下一个空格为止）。
           version="$(sed -nE 's/.*Published release ([0-9][^ ]+) on .* channel.*/\1/p' semantic-release.log | tail -n 1)"
+          # semantic-release names the main branch's channel "default"
+          # ("Published release 1.37.1 on default channel"); beta is "beta".
+          channel="$(sed -nE 's/.*Published release [0-9][^ ]+ on (.*) channel.*/\1/p' semantic-release.log | tail -n 1)"
           if [ -n "$version" ]; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "channel=$channel" >> "$GITHUB_OUTPUT"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
@@ -101,8 +104,6 @@ jobs:
           persist-credentials: false
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
 
       - uses: actions/setup-node@v7
         with:
@@ -204,3 +205,22 @@ jobs:
             }
             console.log('smoke ok —', Object.keys(mod).length, 'exports; css:', css);
           "
+
+  # 稳定版文档站（gh-pages 根）按通道契约只在 release 上重建，但 semantic-release
+  # 用 GITHUB_TOKEN 创建的 release 不会触发其它 workflow（GitHub 禁止默认 token
+  # 递归触发），deploy.yml 的 `on: release` 因此从未运行——稳定站曾停在 v1.33.0，
+  # 落后 npm latest 四个 minor。发布成功后显式 dispatch deploy.yml 的 stable 通道。
+  # ref 用 main 而不是版本 tag：github-pages 环境的部署保护规则只放行 main
+  # （tag ref 会被 "not allowed to deploy" 直接拒绝），而发布刚结束时 main 就是
+  # 发布提交。预发布通道（beta）不进。
+  docs-stable:
+    needs: release
+    if: needs.release.outputs.published == 'true' && needs.release.outputs.channel == 'default'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Deploy stable docs for v${{ needs.release.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy.yml --ref main -f channel=stable

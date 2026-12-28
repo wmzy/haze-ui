@@ -1,8 +1,8 @@
 # Haze UI — Full API Reference
 
-> Complete props reference for all 162 Haze UI components in one
-> file (306 type tables), generated from the library source. Do not
-> edit by hand — regenerate with `node scripts/generate-llms-full.mjs`. For the
+> Complete props reference for 162 Haze UI components in one
+> file (306 type tables), generated from the library source. Do
+> not edit by hand — regenerate with `node scripts/generate-llms-full.mjs`. For the
 > curated index with overviews, design tokens and architecture notes, see
 > [llms.txt](llms.txt).
 

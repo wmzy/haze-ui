@@ -154,18 +154,23 @@ export function fill(
 export function Rich({
   text,
   codeClass,
+  values,
 }: {
   text: RichText;
   codeClass?: string;
+  /** `{key}` placeholders inside string and code segments — see `fill`. */
+  values?: Record<string, string | number>;
 }) {
+  const resolve = (segment: string) =>
+    values ? fill(segment, values) : segment;
   return (
     <>
       {text.map((seg, i) => {
-        if (typeof seg === 'string') return seg;
+        if (typeof seg === 'string') return resolve(seg);
         if ('code' in seg) {
           return (
             <code key={i} className={codeClass}>
-              {seg.code}
+              {resolve(seg.code)}
             </code>
           );
         }

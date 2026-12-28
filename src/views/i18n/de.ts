@@ -831,7 +831,7 @@ export const de: DeepPartial<SiteStrings> = {
       ],
       note: [
         'Eine echte Version pinnen — hier ',
-        { code: '1.33.0' },
+        { code: '{version}' },
         '; die aktuellste Version steht auf npm. Das Flag ',
         { code: '?external=react,react-dom' },
         ' hält haze-ui auf der einen React-Kopie der Import Map — zwei React-Instanzen brechen Hooks. Der CDN-Modus tauscht Werkzeug-Korrektheit gegen Null Setup; vor dem Bau einer App auf eine echte Installation umsteigen.',

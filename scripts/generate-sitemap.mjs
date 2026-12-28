@@ -79,9 +79,12 @@ export function generateSitemapRoutes(rootDir = defaultRoot()) {
       'generate-sitemap: demo registry in src/views/ComponentDetail/index.tsx is empty'
     );
   }
+  // Every `:param` route shares the demo registry's slugs (`/components/:name`
+  // and `/api/:componentId`): expand each per component so the sitemap never
+  // advertises a literal `:param` path.
   return staticRoutes.flatMap((route) =>
-    route === COMPONENT_ROUTE
-      ? componentRoutes.map((name) => `/components/${name}`)
+    route.includes('/:')
+      ? componentRoutes.map((name) => route.replace(/\/:[^/]+$/, `/${name}`))
       : [route]
   );
 }

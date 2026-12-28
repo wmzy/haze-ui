@@ -81,20 +81,10 @@ are intentionally not rendered in this recipe.
 
 ## Notes
 
-- `haze-ui` is linked with `link:../..` — a live symlink to the repository
-  root. Re-running `pnpm build` in the repo root immediately changes what
-  the recipe serves (`dist/` must exist). No reinstall needed.
-- The comment-only `pnpm-workspace.yaml` here makes this directory an
-  isolated install root: without it, `pnpm install` walks up and silently
-  installs the repository root (verified with pnpm 11). pnpm 11's
-  supply-chain age gate appends a `minimumReleaseAgeExclude` block to that
-  file when a freshly published dependency is resolved — the repository
-  root's own `pnpm-workspace.yaml` uses the same pattern; keep the entries.
-- `resolve.dedupe: ['react', 'react-dom']` in `vite.config.ts` is load
-  bearing: because `haze-ui` resolves through the repo root's
-  `node_modules`, its peer deps would otherwise bind the root's react copy
-  and produce two React instances.
-- `app.css` is plain consumer CSS referencing `--haze-*` tokens — this is
-  the intended consumer styling model: import `haze-ui/styles.css`, apply
-  the `lightTheme` / `spacing` / `typography` classes, use any CSS you like
-  against the tokens.
+Shared wiring (the `link:../..` symlink, the isolated install root, React
+dedupe and the styling model) is documented once in
+[examples/README.md](../README.md). Example-specific:
+
+- pnpm's supply-chain age gate may append a `minimumReleaseAgeExclude` block
+  to `pnpm-workspace.yaml` when a freshly published dependency is resolved —
+  keep those entries.

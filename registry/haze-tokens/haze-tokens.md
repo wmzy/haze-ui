@@ -29,7 +29,7 @@ The `haze-ui` package (installed as a dependency of this item) exposes the
 stylesheet through package exports:
 
 ```js
-// Full sheet: tokens + every component (~12kB gzipped)
+// Full sheet: tokens + every component
 import 'haze-ui/styles.css';
 
 // or tokens only, then each component you use:
@@ -67,15 +67,24 @@ the npm package remains the single distribution channel for the stylesheet.
 
 ## Tailwind interop
 
-The tokens are plain CSS custom properties, so they interoperate with a
-Tailwind v4 `@theme` block:
+The tokens are plain CSS custom properties, so they map into a Tailwind v4
+theme. Use `@theme inline` so every generated utility carries the `var()`
+reference itself and each token resolves inside your themed subtree (a plain
+`:root` override does not register the theme key, so no `bg-primary` utility
+is generated):
 
 ```css
 @import 'tailwindcss';
 
-:root {
+@theme inline {
   --color-primary: var(--haze-color-primary);
+  --color-primary-hover: var(--haze-color-primary-hover);
+  --color-bg: var(--haze-color-bg);
+  --color-text: var(--haze-color-text);
+  --color-border: var(--haze-color-border);
 }
 ```
 
-Full documentation: <https://github.com/wmzy/haze-ui#readme>
+Full documentation: <https://wmzy.github.io/haze-ui/tokens> (token
+reference) and <https://wmzy.github.io/haze-ui/getting-started> (Tailwind
+setup).

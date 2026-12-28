@@ -51,8 +51,6 @@ jobs:
           fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
 
       - uses: actions/setup-node@v7
         with:
@@ -153,6 +151,9 @@ jobs:
           # 而无法在 /v/{version}/ 下运行）。
           BABEL_ENV=development BUILD_DEMO=true pnpm exec vite build \
             --base="/haze-ui/v/$VERSION/" --outDir "dist/v/$VERSION"
+          # Same per-route shells as the root build: deep links into an
+          # archived version are served with 200 instead of the 404 fallback.
+          node scripts/generate-route-shells.mjs "dist/v/$VERSION" --base="/haze-ui/v/$VERSION/"
           cp src/generated/version.json "dist/v/$VERSION/version.json"
           cp llms.txt llms-full.txt "dist/v/$VERSION/"
           echo "Archived /v/$VERSION/."

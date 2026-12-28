@@ -808,7 +808,7 @@ export const ja: DeepPartial<SiteStrings> = {
       ],
       note: [
         '実際のバージョンを固定してください——ここでは ',
-        { code: '1.33.0' },
+        { code: '{version}' },
         '。最新は npm で確認します。',
         { code: '?external=react,react-dom' },
         ' フラグにより haze-ui は import map の 1 つの React を再利用します——React が 2 つあると hooks が壊れます。CDN モードはツールチェーンの保証と引き換えにゼロ設定を得るものです。アプリを本格的に構築する前に通常のインストールへ切り替えてください。',

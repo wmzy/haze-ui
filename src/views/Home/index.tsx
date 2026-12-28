@@ -22,9 +22,9 @@ import {
   useControl,
 } from '@/lib';
 
-import propsJson from '@/generated/props.json';
 import sizeReportJson from '@/generated/size-report.json';
 import { fill, useSiteLocale } from '@/views/i18n';
+import { COMPONENT_GROUPS } from '@/views/Layout/component-groups';
 
 const wrapper = css`
   background: var(--haze-color-bg);
@@ -470,7 +470,12 @@ type SizeReport = {
 
 const sizeReport = sizeReportJson as SizeReport;
 
-const componentCount = Object.keys(propsJson.components).length;
+// The user-facing count: the sidebar contract (same source as the READMEs
+// and llms.txt), not the docgen subset in props.json.
+const componentCount = COMPONENT_GROUPS.reduce(
+  (sum, group) => sum + group.items.length,
+  0
+);
 
 const formatBytes = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;

@@ -118,35 +118,26 @@ current values, which keeps the agent's snapshot fresh for free.
 
 ## Differences from the sibling recipes
 
-| | ai-sdk-recipe | ag-ui-recipe | this recipe |
-| --- | --- | --- | --- |
-| what CopilotKit/the SDK provides | chat transport (`useChat`) | agent event stream | **in-app copilot framework**: provider + chat UI + agent↔UI bridge |
-| haze-ui's role | renders the chat (ChatMessage, ToolCallCard…) | renders telemetry | the **controlled app itself**; CopilotKit brings its own chat UI |
-| server | Vite middleware in `vite.config.ts` (one process) | none (browser mock) | separate Node runtime server (`server.ts`, two processes) |
-| state direction | SDK → UI | agent events → UI | **bidirectional**: UI → agent (`useAgentContext`) and agent → UI (`useFrontendTool`) |
+The three AI recipes are compared in
+[examples/README.md](../README.md#how-the-three-ai-recipes-relate); in one
+line, this recipe is the one where haze-ui is the **controlled app itself**
+and CopilotKit brings its own chat UI — state flows both ways (`useAgentContext`
+UI → agent, `useFrontendTool` agent → UI).
 
 ## Notes
 
-- `haze-ui` is linked with `link:../..` — a live symlink to the repository
-  root. Re-running `pnpm build` in the repo root immediately changes what
-  the recipe serves (`dist/` must exist). No reinstall needed.
-- The comment-only `pnpm-workspace.yaml` here makes this directory an
-  isolated install root: without it, `pnpm install` walks up and silently
-  installs the repository root (verified with pnpm 11). Its `allowBuilds`
-  block explicitly denies esbuild's and `@scarf/scarf`'s build scripts —
-  esbuild's binary ships as a platform optional dependency and
-  `@scarf/scarf` is telemetry — so installs don't stop on the
-  ignored-builds prompt. pnpm may append a `minimumReleaseAgeExclude`
-  block for freshly published dependencies; keep those entries.
-- `resolve.dedupe: ['react', 'react-dom']` in `vite.config.ts` is load
-  bearing: because `haze-ui` resolves through the repo root's
-  `node_modules`, its peer deps would otherwise bind the root's react copy
-  and produce two React instances.
+Shared wiring (the `link:../..` symlink, the isolated install root, React
+dedupe and the styling model) is documented once in
+[examples/README.md](../README.md). Example-specific:
+
+- The `allowBuilds` block in `pnpm-workspace.yaml` explicitly denies
+  esbuild's and `@scarf/scarf`'s build scripts — esbuild's binary ships as a
+  platform optional dependency and `@scarf/scarf` is telemetry — so installs
+  don't stop on the ignored-builds prompt. pnpm may append a
+  `minimumReleaseAgeExclude` block for freshly published dependencies; keep
+  those entries.
 - CopilotKit v1 (`@copilotkit/react-ui`, `useCopilotAction`,
   `useCopilotReadable`) is deprecated; this recipe uses the v2 API
   (`/v2` subpath of `@copilotkit/react-core`) per the current docs. The
   v1→v2 hook mapping used here: `useCopilotReadable` → `useAgentContext`,
   `useCopilotAction` → `useFrontendTool`.
-- `app.css` is plain consumer CSS referencing `--haze-*` tokens — the
-  intended consumer styling model: import `haze-ui/styles.css`, apply the
-  `lightTheme` / `spacing` / `typography` classes, style against tokens.

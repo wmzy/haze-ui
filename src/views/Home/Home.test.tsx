@@ -5,12 +5,16 @@ import userEvent from '@testing-library/user-event';
 
 import { MemoryRouter } from '@native-router/react';
 
-import propsJson from '@/generated/props.json';
 import sizeReportJson from '@/generated/size-report.json';
+
+import { COMPONENT_GROUPS } from '@/views/Layout/component-groups';
 
 import Home from './index';
 
-const componentCount = Object.keys(propsJson.components).length;
+const componentCount = COMPONENT_GROUPS.reduce(
+  (sum, group) => sum + group.items.length,
+  0
+);
 
 const formatBytes = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;

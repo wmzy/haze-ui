@@ -3,7 +3,17 @@ import { useControl } from 'react-use-control';
 
 import { Segmented } from '@/lib';
 import { Rich, useSiteLocale } from '@/views/i18n';
+import { versionInfo } from '@/views/version-info';
 import { page, intro, section } from '@/views/ComponentDetail/styles';
+
+import { peerDependencies } from '../../../package.json';
+
+// CDN pins follow package.json (the React peer floor) and this docs build's
+// own version — never hardcode them here.
+const reactFloor = peerDependencies.react.replace(/^[~^]/, '');
+const cdnVersion = /^v?\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(versionInfo.version)
+  ? versionInfo.version.replace(/^v/, '')
+  : 'latest';
 
 const FRAMEWORKS = [
   { value: 'vite', label: 'Vite' },
@@ -510,15 +520,15 @@ test('Switch toggles aria-checked on click', async () => {
         <pre className={codeBlock}>{`<!doctype html>
 <html>
   <head>
-    <!-- tokens + styles: one stylesheet, pinned to a real version -->
-    <link rel="stylesheet" href="https://unpkg.com/haze-ui@1.33.0/styles.css" />
+    <!-- tokens + styles: one stylesheet, pinned to the docs build's version -->
+    <link rel="stylesheet" href="https://unpkg.com/haze-ui@${cdnVersion}/styles.css" />
     <!-- components: esm.sh, with React kept external to the import map -->
     <script type="importmap">
       {
         "imports": {
-          "react": "https://esm.sh/react@19.2.0",
-          "react-dom/client": "https://esm.sh/react-dom@19.2.0/client",
-          "haze-ui": "https://esm.sh/haze-ui@1.33.0?external=react,react-dom"
+          "react": "https://esm.sh/react@${reactFloor}",
+          "react-dom/client": "https://esm.sh/react-dom@${reactFloor}/client",
+          "haze-ui": "https://esm.sh/haze-ui@${cdnVersion}?external=react,react-dom"
         }
       }
     </script>
@@ -538,7 +548,7 @@ test('Switch toggles aria-checked on click', async () => {
   </body>
 </html>`}</pre>
         <div className={note}>
-          <Rich text={gs.cdn.note} codeClass={inlineCode} />
+          <Rich text={gs.cdn.note} codeClass={inlineCode} values={{ version: cdnVersion }} />
         </div>
       </div>
     </div>

@@ -10,15 +10,16 @@ English | [简体中文](./README-zh_CN.md)
 [![Scorecard](https://api.scorecard.dev/projects/github.com/wmzy/haze-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/wmzy/haze-ui)
 
 haze-ui is a React 19 component library styled with Linaria (zero-runtime
-CSS-in-JS) against `--haze-*` design tokens: 162 components in 9 groups,
+CSS-in-JS) against `--haze-*` design tokens: 163 components in 9 groups,
 ESM-only with a tree-shakeable `preserveModules` dist, RTL by construction,
 and an RSC-aware split (`'use client'` is pre-injected only on interactive
 modules, so the static subset renders as React Server Components). Every
 stateful component speaks the same `ControlOrValue<T>` protocol — one prop,
 `checked?: Control<T> | T`, covers controlled *and* uncontrolled usage.
-Only `react` and `react-dom` (v19) are peers; every engine (react-f0rm,
-TanStack Table, recharts, dnd-kit, qrcode) is a regular dependency that
-tree-shakes away when your imports never reach it.
+Only `react` and `react-dom` (v19.2+) are required peers; the core engines
+(react-f0rm, TanStack Table, lucide-react) are regular dependencies and the
+heavy ones (recharts, tiptap, dnd-kit, qrcode, libphonenumber-js) are
+optional peers — anything your imports never reach tree-shakes away.
 
 ## Quickstart
 
@@ -48,20 +49,24 @@ Install the plugin with `npm i -D vite-plugin-haze-ui`.
 Then render your first component:
 
 ```jsx
-import { lightTheme, Button } from 'haze-ui';
+import { lightTheme, spacing, typography, Button } from 'haze-ui';
 
 export function App() {
   return (
-    <main className={lightTheme}>
+    <main className={`${lightTheme} ${spacing} ${typography}`}>
       <Button onClick={() => console.log('haze!')}>Start</Button>
     </main>
   );
 }
 ```
 
-The theme class activates the token set — that is the whole setup. For a
-template start, [painless](https://github.com/wmzy/painless) is a RealWorld
-SPA template built on haze-ui — clone it and delete what you don't need.
+Those three classes are the whole setup: `lightTheme` carries the color
+tokens, `spacing` and `typography` the spacing and type scales — components
+reference all three, and the token classes are scoped (a component rendered
+outside them loses its padding and font sizes). Swap in `darkTheme` for dark
+mode. For a template start, [painless](https://github.com/wmzy/painless) is
+a RealWorld SPA template built on haze-ui — clone it and delete what you
+don't need.
 
 Heavy features ship as optional peers so the core install stays small:
 install `recharts` for `Chart`, the `@tiptap/*` packages for
@@ -166,7 +171,9 @@ with no polyfills or fallbacks — the same four engines are the hard CSS floor.
 | Getting started | <https://wmzy.github.io/haze-ui/getting-started> |
 | Migration guide (AntD / shadcn) | <https://wmzy.github.io/haze-ui/guides/migration> |
 | llms.txt / full API for AI readers | <https://wmzy.github.io/haze-ui/llms.txt> |
-| MCP server — ships as a bin of this package (`npx haze-ui-mcp`) | <https://wmzy.github.io/haze-ui/help> |
+| MCP server — ships as a bin of this package (`npx haze-ui-mcp`) | <https://wmzy.github.io/haze-ui/help> · [mcp/README.md](./mcp/README.md) |
+| Theme CLI — ships as a bin of this package (`npx haze-ui-theme --primary <hex>`) | generates the full brand token set (light + dark classes) from one seed color |
+| Examples — Next.js App Router, AI SDK, AG-UI, CopilotKit | [examples/README.md](./examples/README.md) |
 | shadcn registry | [registry/README.md](./registry/README.md) — `pnpm dlx shadcn@latest add wmzy/haze-ui/button` |
 | painless (RealWorld SPA template) | <https://github.com/wmzy/painless> — GitHub |
 | vite-plugin-haze-ui (CSS auto-injection) | <https://www.npmjs.com/package/vite-plugin-haze-ui> — npm |

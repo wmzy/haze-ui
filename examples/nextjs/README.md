@@ -33,7 +33,9 @@ four commands above compile and serve this example. Verified on this checkout
 with: `curl` returning 200 for `/`, `/per-component-css`, and
 `/actions-demo`; SSR HTML containing haze-ui's linaria classes
 (`haze-styles__base`, `haze-colors__lightTheme`); and, after hydration in a
-headless browser, toggling the `Switch` and firing a `Toast`.
+headless browser, toggling the `Switch`, opening the `Datepicker` panel (the
+popover attribute is present and the calendar is visible, zero console
+errors), and firing a `Toast`.
 
 The one thing Turbopack needs that webpack does not: `turbopack.root` (and
 the matching `outputFileTracingRoot`) pinned to the haze-ui repository root
@@ -70,17 +72,16 @@ the repository root. Webpack follows the symlink without complaint.
 
 haze-ui ships its CSS in two shapes:
 
-- **Full bundle** — `import 'haze-ui/styles.css'` (one file, every
-  component). Simplest and the right default for apps that use haze-ui
-  broadly; the aggregate is 346 KB raw / 37 KB gzipped across ~135
-  families.
+- **Full bundle** — `import 'haze-ui/styles.css'` (one file, every component
+  family — 156 at the time of writing — in about 62 KB gzipped). Simplest
+  and the right default for apps that use haze-ui broadly.
 - **Per-component subpaths** — `import 'haze-ui/css/button.css'` etc., with
   `haze-ui/css/tokens.css` always required (it defines the
   `lightTheme`/`spacing`/`typography` classes plus every `--haze-*` custom
   property the component classes reference). Use this when a route only
   needs a handful of components and you want its CSS proportional to what
-  it renders — the seven files the demo route imports total 80 KB raw /
-  7.4 KB gzipped.
+  it renders — the seven files the demo route imports come to about 105 KB
+  raw / 9.5 KB gzipped, roughly a sixth of the aggregate.
 
 To assemble the file list for a route, read `haze-ui/css-manifest.json`:
 `families` maps each export to its CSS family, and `dependencies` lists the
@@ -109,33 +110,20 @@ Notes:
   `haze-ui` imports. Next.js (webpack or Turbopack) has no equivalent hook
   point, so in Next you import the subpaths by hand as shown above.
 
-## Known limitations
+## Notes
 
-- **Datepicker panel fails to open in any real-browser SSR context**
-  (verified identical under webpack dev, Turbopack dev, and both production
-  builds — bundler-independent). In dev React 19 also logs a hydration
-  attribute mismatch for it. Root cause: haze-ui's floating-panel tier
-  detection runs during render, returns "no native popover" on the server,
-  and React 19 does not patch attribute mismatches after hydration — so the
-  panel element never receives its `popover` attribute and
-  `showPopover()` throws `Not supported on elements that are not popovers`.
-  Server-only rendering, `Switch`, and `Toast` (the non-floating
-  components) work fine. Tracked upstream in the haze-ui repository.
-- `haze-ui` is linked with `link:../..` — a live symlink. Re-running
-  `pnpm build` in the repo root immediately changes what the example
-  serves; no reinstall is needed (`dist/` must exist: run the root build
-  once after cloning).
-- The comment-only `pnpm-workspace.yaml` in this directory makes it an
-  isolated install root. Without it, `pnpm install` here walks up to the
-  repository root and silently installs the parent project instead
-  (verified with pnpm 11).
-- `@linaria/core` and `react-f0rm` are declared as direct dependencies:
-  they are haze-ui peers, and the `haze-ui` barrel re-exports
-  `FormItem`/`Form`/`useForm`, so bundlers must resolve them. The
-  `/actions-demo` route also imports `useFormState` from `react-f0rm`
-  directly — keep its version in step with the root repo (currently
-  `^1.4.0`; 1.1.x predates `useFormState` and the `ActionErrorResult`
-  action typing).
+The `link:../..` symlink and the isolated-install-root trick are shared with
+every example and documented once in [examples/README.md](../README.md).
+Example-specific:
+
+- `react-f0rm` is a direct dependency because `/actions-demo` imports
+  `useFormState` from it directly — haze-ui itself ships `react-f0rm` as a
+  regular dependency, so the barrel's `FormItem`/`Form`/`useForm` need
+  nothing extra. Keep its version in step with the root repo (`^1.5.0`;
+  1.1.x predates `useFormState` and the `ActionErrorResult` action typing).
+- `@linaria/core` is listed but nothing in `app/` imports it, and haze-ui's
+  `dist/` carries no runtime Linaria import — it is a leftover that can go
+  the next time the lockfile is regenerated.
 - Requires Node >= 20.9 (Next 16). `next-env.d.ts`, `AGENTS.md`, `.next/`, and
   the lockfile are generated on first install/dev run; `next-env.d.ts`,
   `AGENTS.md` (Next's own agent-rules block, rewritten by every `next dev`),

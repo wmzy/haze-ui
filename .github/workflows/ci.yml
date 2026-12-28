@@ -12,8 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -42,6 +40,18 @@ jobs:
           exit "$code"
       - run: pnpm typecheck
       - run: pnpm build
+      # Tracked build outputs must be fresh: `pnpm build` regenerates the
+      # shadcn registry (registry.json + registry/) from source and
+      # dist/css-manifest.json, and semantic-release commits only CHANGELOG.md
+      # — a stale copy advertises an API that no longer exists.
+      - name: Generated registry is fresh (no diff after build)
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet --stat -- registry.json registry/; then
+            git --no-pager diff --stat -- registry.json registry/
+            echo "::error::registry.json / registry/ are stale — run pnpm build and commit the output"
+            exit 1
+          fi
       - run: npm run size
       # Packaging/type-resolution gates: publint checks the exports map
       # against actually packed files (caught the dead design-tokens/*/*
@@ -89,8 +99,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -107,8 +115,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -157,8 +163,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -205,8 +209,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -238,8 +240,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -268,8 +268,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10
       - uses: actions/setup-node@v7
         with:
           node-version: 24

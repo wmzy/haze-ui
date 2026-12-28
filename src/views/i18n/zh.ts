@@ -771,7 +771,7 @@ export const zh: DeepPartial<SiteStrings> = {
       ],
       note: [
         '请固定真实版本——这里用 ',
-        { code: '1.33.0' },
+        { code: '{version}' },
         '，最新版以 npm 为准。',
         { code: '?external=react,react-dom' },
         ' 参数让 haze-ui 复用 import map 里的那份 React——两份 React 会让 hooks 报错。CDN 模式用零配置换取工具链保障，正式建应用前请改回真实安装。',

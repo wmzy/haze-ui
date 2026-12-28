@@ -846,7 +846,7 @@ export const en = {
       ],
       note: [
         'Pin a real version — ',
-        { code: '1.33.0' },
+        { code: '{version}' },
         ' here; check npm for the latest. The ',
         { code: '?external=react,react-dom' },
         ' flag keeps haze-ui on the import map’s single React copy — two React instances break hooks. CDN mode trades tooling correctness for zero setup; switch to a real install before building an app.',

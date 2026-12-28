@@ -1,12 +1,14 @@
 # shadcn Registry Index 收录准备（@haze-ui namespace）
 
+> **状态：未提交**（2026-12-28 核对：<https://ui.shadcn.com/r/registries.json> 仍无 `@haze-ui`，只有不相干的 `@hazeglow`）。这是一次性的操作记录，不是项目文档——目录收录 PR 合并后删除本文件。文中的条目数量以 `registry/README.md` 为准，不在此重复。
+
 提交 shadcn/ui [Registry Directory](https://ui.shadcn.com/docs/registry/registry-index)
 收录 PR 所需的全部材料。**不能代提 PR**——需要用户 GitHub 身份；本文档备齐后按步骤操作即可。
 
 - 目标仓库：`shadcn-ui/ui`（https://github.com/shadcn-ui/ui）
 - 收录后效果：`shadcn add @haze-ui/<item>` / `shadcn search` 直接可用（namespace 形态，无需先改 `components.json`）
 - 注意：GitHub repo 形态（`shadcn add wmzy/haze-ui/<item>`）**不需要**收录即可用——收录是为了
-  `@haze-ui` namespace 入口 + 官方目录曝光（479+ registries 的发现页 / search 流量）
+  `@haze-ui` namespace 入口 + 官方目录曝光（registry 目录的发现页 / search 流量）
 
 ## 1. 元数据（directory entry）
 
@@ -25,7 +27,7 @@ https://ui.shadcn.com/r/registries.json 全部 479 条，无 `@haze-ui`，仅有
   "name": "@haze-ui",
   "homepage": "https://wmzy.github.io/haze-ui/",
   "url": "https://cdn.jsdelivr.net/gh/wmzy/haze-ui@main/registry/{name}.json",
-  "description": "150+ accessible React components and full-page blocks on controllable state and OKLCH design tokens: forms, data tables, AI chat kit, dashboard/CRUD/login blocks. npm-distributed, thin-wrapper shadcn integration.",
+  "description": "160+ accessible React components and full-page blocks on controllable state and OKLCH design tokens: forms, data tables, AI chat kit, dashboard/CRUD/login blocks. npm-distributed, thin-wrapper shadcn integration.",
   "author": "wmzy",
   "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><path d='M6 22a5 5 0 0 1 .8-9.93A7.5 7.5 0 0 1 21.4 10.5 5.5 5.5 0 0 1 22 21.5z' stroke='var(--foreground)' stroke-width='2.2' stroke-linejoin='round' fill='var(--foreground)' fill-opacity='.12'/><path d='M10 26h12M13 29h7' stroke='var(--foreground)' stroke-width='2.2' stroke-linecap='round'/></svg>"
 }
@@ -60,7 +62,7 @@ registry: add @haze-ui
 Adds the **@haze-ui** registry to the registry directory.
 
 [haze-ui](https://github.com/wmzy/haze-ui) is an open-source (MIT) React component
-library — 150+ accessible components plus full-page blocks (login, dashboard,
+library — 160+ accessible components plus full-page blocks (login, dashboard,
 master–detail CRUD) — built on a controllable-state pattern (`Control<T> | T` via
 react-use-control) and OKLCH design tokens. It ships as a normal npm package with
 per-component CSS subpaths; the registry items install thin wrapper files, so
@@ -90,7 +92,7 @@ Validated locally with `pnpm validate:registries`.
 
 - [ ] `pnpm build` 通过（generate-registry 自校验含 blocks：files 存在、registryDependencies
       解析到本库 items、npm deps 与 vendored 源 import 一致）
-- [ ] `main` 分支上 `registry.json`（根 index）与 `registry/<item>.json`（154 项）为最新构建产物
+- [ ] `main` 分支上 `registry.json`（根 index）与 `registry/<item>.json`（全部条目，数量见 `registry/README.md`）为最新构建产物
       —— jsDelivr `@main` 即时镜像仓库文件
 - [ ] 抽查 CDN 可达：`https://cdn.jsdelivr.net/gh/wmzy/haze-ui@main/registry.json` 与
       `.../registry/login-block.json` 返回 200

@@ -73,6 +73,7 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@10.34.10",
   "browserslist": [
     "chrome >= 119",
     "edge >= 119",
@@ -85,11 +86,10 @@
   "scripts": {
     "start": "vite",
     "build": "BUILD_LIB=true vite build && node scripts/split-css.mjs && node scripts/generate-registry.mjs && node scripts/generate-design-tokens.mjs && node scripts/generate-mcp-docs.mjs && tsc -p tsconfig.lib.json && tsc-alias -p tsconfig.lib.json && node scripts/fix-dts-extensions.mjs && node scripts/generate-licenses.mjs",
-    "build:demo": "node scripts/generate-versions.mjs && node scripts/write-version.mjs && node scripts/generate-llms.mjs && BABEL_ENV=development BUILD_DEMO=true vite build && cp dist/index.html dist/404.html && cp llms.txt dist/ && cp llms-full.txt dist/ && cp src/generated/version.json dist/version.json",
+    "build:demo": "node scripts/generate-versions.mjs && node scripts/write-version.mjs && node scripts/generate-llms.mjs && BABEL_ENV=development BUILD_DEMO=true vite build && cp dist/index.html dist/404.html && node scripts/generate-route-shells.mjs && cp llms.txt dist/ && cp llms-full.txt dist/ && cp src/generated/version.json dist/version.json",
     "commit": "lint-staged && git-cz -n",
     "coverage": "vitest run --coverage",
     "lint": "eslint --fix src *.mjs",
-    "deploy": "npm run build:demo && gh-pages -d dist",
     "test": "vitest run",
     "bench": "vitest bench --run",
     "test:compiler": "HAZE_REACT_COMPILER=1 vitest run --maxWorkers=4",
@@ -239,7 +239,6 @@
     "culori": "^4.0.2",
     "eslint": "^10.17.0",
     "eslint-plugin-compat": "^7.0.2",
-    "gh-pages": "^6.3.0",
     "husky": "^9.1.7",
     "jest-axe": "^11.0.0",
     "jscodeshift": "^17.4.1",
