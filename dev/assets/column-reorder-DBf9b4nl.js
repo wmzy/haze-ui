@@ -1,0 +1,1 @@
+import{n as e,s as t,t as n}from"./sortable-Cvd7WU-U.js";import{dt as r}from"./index-Ox7Hn0RX.js";var i=r();function a({ids:n,onMove:r,children:a}){return(0,i.jsx)(e,{ids:n,strategy:t,onMove:r,children:a})}export{n as ColumnReorderItem,a as ColumnReorderRegion};

@@ -1,0 +1,1 @@
+import{b as e,dt as t}from"./index-B1mlbLqu.js";import{t as n}from"./CheckboxCore-NO1LBpF3.js";var r=t();function i({checked:t,className:i,label:a,onChange:o,ref:s,...c}){let[l,u]=e(t,!1);return(0,r.jsx)(n,{ref:s,checked:l,onChange:u,onNativeChange:o,className:i,label:a,...c})}export{i as t};
